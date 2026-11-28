@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.6.1
-**Data:** 26 de novembro de 2026
+**Versão:** 2.6.2
+**Data:** 28 de novembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.6.1:** o RF-1001 passa a dizer o conjunto que a marcação do modo repositório vigia: além de `packages/` e `conhecimento/`, `tools/`, `package.json`, `bun.lock`, `tsconfig.base.json`, `bunfig.toml`, `.gitignore` e os arquivos de premissas de interpretação, com arquivo escondido do índice e commit sem branch remota também marcados, e integridade não verificável fora de repositório git (D-122). Patch pelo critério da D-078: o modo repositório já está no escopo da v1, e muda o que a marcação dele confere. Sem alteração de estrutura de input nem de premissa.
 
 **Alterações desde 2.6.0:** a sonda da `ddm` entra com o modelo de retenção da D-114 e a projeção por ano da D-116. `bancos-b3` vai para 0.5.0, com `acoes_ex_tesouraria`, `base_nominal_ou_real`, `roe_projetado_por_ano`, `crescimento_perpetuidade`, `crescimento_rwa` e `basileia_alvo` por ano, o R-104 novo e o R-103 valendo para as duas engines de bancos. O RF-507 passa a ter validador de entrada e guarda de saída (D-121), o RF-115 passa a exigir faixa nos mesmos termos do cálculo (D-114), e o RF-422 registra a projeção por ano (D-116). Patch pelo critério da D-078: mudança de input, de premissa e de regra dura dentro do escopo, como na D-084.
 
@@ -465,7 +467,7 @@ Valor ponderado                 R$ 41,69
 
 | ID | Requisito |
 |---|---|
-| RF-1001 | Ferramentas MCP são o único canal de escrita disponível ao agente no modo app. No modo repositório, o agente escreve só na pasta de análise fora do versionamento, e o cálculo passa pelo comando do projeto, que marca o resultado, com o hash do commit, quando há arquivo de `packages/` ou `conhecimento/` modificado em relação ao commit (D-118) |
+| RF-1001 | Ferramentas MCP são o único canal de escrita disponível ao agente no modo app. No modo repositório, o agente escreve só na pasta de análise fora do versionamento, e o cálculo passa pelo comando do projeto, que marca o resultado, com o hash do commit, quando há arquivo modificado em relação ao commit em `packages/`, `conhecimento/`, `tools/`, `package.json`, `bun.lock`, `tsconfig.base.json`, `bunfig.toml`, `.gitignore` ou `docs/premissas-de-interpretacao-*.md`, inclusive arquivo novo e arquivo escondido do índice, ou quando nenhuma branch remota contém o commit; fora de repositório git, o resultado sai com integridade não verificável (D-118, D-122) |
 | RF-1002 | Nenhuma ferramenta aceita valor calculado pelo agente. Apenas fatos com procedência |
 | RF-1003 | Nenhuma ferramenta permite gravar premissa em nome do usuário (RP-006), nem criar ou alterar playbook, heurística, nota, evento ou faixa (RP-008) |
 | RF-1004 | Alterações de estado via MCP refletem no Electron sem recarga manual |

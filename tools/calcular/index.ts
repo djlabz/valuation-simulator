@@ -1,0 +1,241 @@
+#!/usr/bin/env bun
+/**
+ * Comando de cálculo do modo repositório (D-118, D-122, D-123, RF-1001).
+ *
+ *   bun run calcular <arquivo de entrada>
+ *
+ * Lê o arquivo de entrada, confere playbook e modelo, monta a entrada da engine,
+ * roda o ponto único validado, lê as premissas BLOQUEANTES em aberto, confere a
+ * integridade do repositório e grava o resultado em analises/, sem sobrescrever.
+ *
+ * Exit 0: resultado gravado. Exit 1: erro de entrada, de premissa, de regra dura,
+ * de leitura das premissas de interpretação ou de gravação, com JSON no stderr e
+ * nada gravado. Exit 2: uso errado.
+ *
+ * Este arquivo e os módulos ao lado fazem I/O e leem o relógio de propósito: a
+ * pureza é da engine (RF-501), e o comando é quem fala com o disco e com o git.
+ */
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { isAbsolute, join, relative, resolve } from 'node:path'
+import {
+  EntradaDdm,
+  ErroDePremissa,
+  ErroDeRegraDura,
+  R_102,
+  R_103,
+  R_104,
+  VERSAO_ENGINE_DDM,
+  executarDdm,
+} from '@valuation/dominio'
+import { z } from 'zod'
+import { ErroDeLeituraDePremissas, bloqueantesAbertas } from './bloqueantes'
+import { Cabecalho, ErroDeEntrada, type Problema, carregarPlaybook, montarEntrada } from './entrada'
+import { verificarIntegridade } from './integridade'
+import {
+  AVISO_BLOQUEANTES,
+  ErroDeGravacao,
+  FORMATO,
+  NATUREZA,
+  ResultadoDoComando,
+  gravarResultado,
+  nomeDoArquivo,
+} from './resultado'
+
+/**
+ * Pares playbook e modelo que o comando sabe rodar. A ddm de bancos roda por
+ * executarDdm, e só por ele (D-121, D-124). A fcff_por_concessao fica fora até
+ * existir regra de tradução entre o playbook de transmissão e a entrada da engine,
+ * e o ponto único dela (D-123).
+ */
+const IMPLEMENTACOES = {
+  'bancos-b3': {
+    ddm: {
+      engine: 'ddm' as const,
+      versao_engine: VERSAO_ENGINE_DDM,
+      esquema: EntradaDdm.shape as unknown as Record<string, z.ZodType>,
+      executar: executarDdm,
+      // a ordem em que executarDdm roda: R-104 antes da engine, R-102 e R-103 depois
+      regras_duras_executadas: [R_104, R_102, R_103],
+      arquivo_premissas: 'docs/premissas-de-interpretacao-ddm.md',
+    },
+  },
+} as const
+
+export type ErroDoComando =
+  | { erro: 'uso'; mensagem: string }
+  | { erro: 'entrada'; problemas: Problema[] }
+  | { erro: 'premissa'; campo: string; mensagem: string }
+  | { erro: 'regra_dura'; regra: string; mensagem: string; motivo: string }
+  | { erro: 'calculo'; mensagem: string }
+  | { erro: 'premissas_de_interpretacao'; mensagem: string }
+  | { erro: 'gravacao'; mensagem: string }
+
+export type Saida =
+  | { ok: true; arquivo: string; resultado: ResultadoDoComando }
+  | { ok: false; erro: ErroDoComando }
+
+function falha(erro: ErroDoComando): Saida {
+  return { ok: false, erro }
+}
+
+function caminhoParaExibir(raiz: string, arquivo: string): string {
+  const rel = relative(raiz, arquivo)
+  return rel.startsWith('..') || isAbsolute(rel) ? arquivo : rel
+}
+
+export function executarComando(parametros: {
+  raiz: string
+  arquivoDeEntrada: string
+  agora: Date
+}): Saida {
+  const { raiz, agora } = parametros
+  const arquivo = resolve(parametros.arquivoDeEntrada)
+
+  let bytes: Buffer
+  try {
+    bytes = readFileSync(arquivo)
+  } catch {
+    return falha({ erro: 'uso', mensagem: `não consegui ler ${parametros.arquivoDeEntrada}` })
+  }
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+
+  let bruto: unknown
+  try {
+    bruto = JSON.parse(bytes.toString('utf8'))
+  } catch (erro) {
+    return falha({
+      erro: 'entrada',
+      problemas: [{ caminho: '(arquivo)', mensagem: `JSON inválido: ${(erro as Error).message}` }],
+    })
+  }
+
+  const cabecalho = Cabecalho.safeParse(bruto)
+  if (!cabecalho.success) {
+    return falha({
+      erro: 'entrada',
+      problemas: cabecalho.error.issues.map((i) => ({
+        caminho: i.path.map(String).join('.') || '(arquivo)',
+        mensagem: i.message,
+      })),
+    })
+  }
+  const { playbook: idPlaybook, modelo } = cabecalho.data
+
+  try {
+    const playbook = carregarPlaybook(raiz, idPlaybook)
+    if (!playbook.modelos_habilitados.includes(modelo)) {
+      return falha({
+        erro: 'entrada',
+        problemas: [
+          {
+            caminho: 'modelo',
+            mensagem:
+              `RF-206: o modelo "${modelo}" não está entre os habilitados no playbook ` +
+              `${idPlaybook}: ${playbook.modelos_habilitados.join(', ')}`,
+          },
+        ],
+      })
+    }
+    const doPlaybook = (IMPLEMENTACOES as Record<string, Record<string, (typeof IMPLEMENTACOES)['bancos-b3']['ddm']>>)[
+      idPlaybook
+    ]
+    const implementacao = doPlaybook?.[modelo]
+    if (implementacao === undefined) {
+      return falha({
+        erro: 'entrada',
+        problemas: [
+          {
+            caminho: 'modelo',
+            mensagem:
+              `D-123: o comando ainda não calcula "${modelo}" para o playbook ${idPlaybook}. ` +
+              'Hoje ele roda só a ddm de bancos-b3',
+          },
+        ],
+      })
+    }
+
+    const montada = montarEntrada(bruto, playbook, implementacao.esquema)
+
+    // As BLOQUEANTES antes do cálculo: se o arquivo de premissas não puder ser
+    // lido, nada é calculado e nada é gravado (falha fechada, D-123)
+    const textoPremissas = readFileSync(join(raiz, implementacao.arquivo_premissas), 'utf8')
+    const abertas = bloqueantesAbertas(textoPremissas, implementacao.arquivo_premissas)
+
+    const resultadoDaEngine = implementacao.executar(montada.entrada)
+    const integridade = verificarIntegridade(raiz)
+
+    const resultado = ResultadoDoComando.parse({
+      formato: FORMATO,
+      natureza: NATUREZA,
+      calculado_em: agora.toISOString(),
+      entrada: { arquivo: caminhoParaExibir(raiz, arquivo), sha256 },
+      integridade,
+      playbook: { id: playbook.id, versao: playbook.versao },
+      modelo,
+      engine: { nome: implementacao.engine, versao: implementacao.versao_engine },
+      regras_duras_executadas: [...implementacao.regras_duras_executadas],
+      premissas_de_interpretacao: {
+        arquivo: implementacao.arquivo_premissas,
+        aviso: AVISO_BLOQUEANTES,
+        bloqueantes_abertas: abertas,
+      },
+      fatos: montada.fatos,
+      premissas_do_usuario: { origem: 'informado pelo usuário', valores: montada.premissas_do_usuario },
+      resultado: resultadoDaEngine,
+    })
+    const caminho = gravarResultado(raiz, nomeDoArquivo(agora, idPlaybook, modelo, sha256), resultado)
+    return { ok: true, arquivo: caminho, resultado }
+  } catch (erro) {
+    if (erro instanceof ErroDeEntrada) return falha({ erro: 'entrada', problemas: erro.problemas })
+    if (erro instanceof z.ZodError) {
+      return falha({
+        erro: 'entrada',
+        problemas: erro.issues.map((i) => ({
+          caminho: i.path.map(String).join('.') || '(entrada)',
+          mensagem: i.message,
+        })),
+      })
+    }
+    if (erro instanceof ErroDeRegraDura) {
+      return falha({ erro: 'regra_dura', regra: erro.regra, mensagem: erro.message, motivo: erro.motivo })
+    }
+    if (erro instanceof ErroDePremissa) {
+      return falha({ erro: 'premissa', campo: erro.campo, mensagem: erro.message })
+    }
+    if (erro instanceof ErroDeLeituraDePremissas) {
+      return falha({ erro: 'premissas_de_interpretacao', mensagem: erro.message })
+    }
+    if (erro instanceof ErroDeGravacao) return falha({ erro: 'gravacao', mensagem: erro.message })
+    if (erro instanceof RangeError || erro instanceof TypeError) {
+      // aritmética recusada pelos tipos de dinheiro: divisor zero, texto que não é decimal
+      return falha({ erro: 'calculo', mensagem: erro.message })
+    }
+    throw erro
+  }
+}
+
+function main(argumentos: string[]): number {
+  if (argumentos.length !== 1) {
+    console.error(JSON.stringify({ erro: 'uso', mensagem: 'uso: bun run calcular <arquivo de entrada>' }))
+    return 2
+  }
+  const raiz = resolve(import.meta.dirname, '..', '..')
+  const saida = executarComando({ raiz, arquivoDeEntrada: argumentos[0] as string, agora: new Date() })
+  if (!saida.ok) {
+    console.error(JSON.stringify(saida.erro, null, 2))
+    return saida.erro.erro === 'uso' ? 2 : 1
+  }
+  const r = saida.resultado
+  console.log(`resultado gravado em ${saida.arquivo}`)
+  console.log(`commit: ${r.integridade.commit ?? 'não verificável'}`)
+  for (const marcacao of r.integridade.marcacoes) console.log(`marcação: ${marcacao}`)
+  console.log(`premissas de interpretação: ${r.premissas_de_interpretacao.arquivo}`)
+  console.log(r.premissas_de_interpretacao.aviso)
+  for (const p of r.premissas_de_interpretacao.bloqueantes_abertas) {
+    console.log(`  BLOQUEANTE ${p.id}. ${p.titulo} Estado: ${p.estado}`)
+  }
+  return 0
+}
+
+if (import.meta.main) process.exit(main(process.argv.slice(2)))

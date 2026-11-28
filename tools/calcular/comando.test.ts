@@ -1,0 +1,229 @@
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { executarDdm } from '../../packages/dominio/src/validadores/executar-ddm'
+import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
+import { executarComando } from './index'
+import { NATUREZA, ResultadoDoComando } from './resultado'
+
+const RAIZ = resolve(import.meta.dirname, '..', '..')
+const EXEMPLO = join(import.meta.dirname, 'exemplo-ddm-sintetico.json')
+const AGORA = new Date('2026-11-28T12:00:00Z')
+
+const pastas: string[] = []
+afterEach(() => {
+  for (const pasta of pastas.splice(0)) rmSync(pasta, { recursive: true, force: true })
+})
+
+/**
+ * Raiz temporária com o que o comando lê do repositório: os playbooks e os dois
+ * arquivos de premissas. Fora de git, então a integridade sai não verificável.
+ */
+function raizTemporaria(): string {
+  const raiz = mkdtempSync(join(tmpdir(), 'comando-'))
+  pastas.push(raiz)
+  for (const arquivo of [
+    'conhecimento/playbooks/bancos-b3.yaml',
+    'conhecimento/playbooks/transmissao-energia-b3.yaml',
+    'docs/premissas-de-interpretacao-ddm.md',
+  ]) {
+    mkdirSync(dirname(join(raiz, arquivo)), { recursive: true })
+    copyFileSync(join(RAIZ, arquivo), join(raiz, arquivo))
+  }
+  return raiz
+}
+
+function entradaCom(raiz: string, alterar: (e: Record<string, any>) => void): string {
+  const e = JSON.parse(readFileSync(EXEMPLO, 'utf8'))
+  alterar(e)
+  const caminho = join(raiz, 'entrada.json')
+  writeFileSync(caminho, JSON.stringify(e))
+  return caminho
+}
+
+function resultadosEm(raiz: string): string[] {
+  try {
+    return readdirSync(join(raiz, 'analises'))
+  } catch {
+    return []
+  }
+}
+
+describe('o comando no exemplo', () => {
+  it('grava um resultado que passa pelo próprio schema e traz o resultado da engine sem alteração', () => {
+    const raiz = raizTemporaria()
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
+    expect(saida.arquivo).toMatch(/^analises\/20261128-120000-bancos-b3-ddm-[0-9a-f]{8}\.resultado\.json$/)
+    const gravado = ResultadoDoComando.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
+    expect(gravado.resultado).toEqual(executarDdm(BANCO_TRES_ANOS))
+    expect(gravado.natureza).toBe(NATUREZA)
+    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.5.0' })
+    expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.1.0' })
+    expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-102', 'R-103'])
+    expect(gravado.premissas_do_usuario.origem).toBe('informado pelo usuário')
+  })
+
+  it('carrega o arquivo de premissas e as BLOQUEANTES abertas', () => {
+    const raiz = raizTemporaria()
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
+    const p = saida.resultado.premissas_de_interpretacao
+    expect(p.arquivo).toBe('docs/premissas-de-interpretacao-ddm.md')
+    expect(p.bloqueantes_abertas.map((b) => b.id)).toEqual(['A1', 'A3', 'A4', 'A5'])
+  })
+
+  it('fora de git, sai com integridade não verificável', () => {
+    const raiz = raizTemporaria()
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
+    expect(saida.resultado.integridade.repositorio_git).toBe(false)
+    expect(saida.resultado.integridade.codigo_ou_conhecimento_modificado).toBeNull()
+  })
+
+  it('RF-804: segunda execução no mesmo instante falha sem sobrescrever; em outro instante grava outro arquivo', () => {
+    const raiz = raizTemporaria()
+    const primeira = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(primeira.ok).toBe(true)
+    const repetida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(repetida).toEqual({ ok: false, erro: { erro: 'gravacao', mensagem: expect.stringMatching(/^RF-804/) } })
+    const outra = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: new Date('2026-11-28T12:00:01Z') })
+    expect(outra.ok).toBe(true)
+    expect(resultadosEm(raiz)).toHaveLength(2)
+  })
+})
+
+describe('RF-507, erro sai estruturado e nada é gravado', () => {
+  it('R-104: crescimento da perpetuidade igual ao Ke', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.premissas_do_usuario.crescimento_perpetuidade = '0.13'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: {
+        erro: 'regra_dura',
+        regra: 'R-104',
+        mensagem: expect.stringMatching(/^R-104: /),
+        motivo: expect.any(String),
+      },
+    })
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('premissa ausente', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      delete e.premissas_do_usuario.horizonte_anos
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida.ok).toBe(false)
+    if (!saida.ok) expect(saida.erro.erro).toBe('entrada')
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('lista por ano de tamanho diferente do horizonte, pela superRefine da engine', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.premissas_do_usuario.horizonte_anos = 2
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida.ok).toBe(false)
+    if (!saida.ok && saida.erro.erro === 'entrada') {
+      expect(saida.erro.problemas.map((p) => p.mensagem).join('\n')).toMatch(/D-114, D-116/)
+    }
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('arquivo de premissas sem a seção BLOQUEANTE: falha fechada, sem cálculo', () => {
+    const raiz = raizTemporaria()
+    writeFileSync(join(raiz, 'docs/premissas-de-interpretacao-ddm.md'), '# Premissas\n\n## ROBUSTEZ\n')
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'premissas_de_interpretacao', mensagem: expect.stringMatching(/BLOQUEANTE" não encontrada/) },
+    })
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+})
+
+describe('RF-206, D-123, o par playbook e modelo', () => {
+  it('modelo fora de modelos_habilitados é recusado por RF-206', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.modelo = 'fcff_normalizado'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'entrada', problemas: [{ caminho: 'modelo', mensagem: expect.stringMatching(/^RF-206/) }] },
+    })
+  })
+
+  it('excess_return, habilitado em bancos-b3 e sem implementação, é recusado', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.modelo = 'excess_return'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'entrada', problemas: [{ caminho: 'modelo', mensagem: expect.stringMatching(/^D-123/) }] },
+    })
+  })
+
+  it('ddm em transmissão, habilitada no playbook, é recusada: a ddm que existe é a de bancos', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.playbook = 'transmissao-energia-b3'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'entrada', problemas: [{ caminho: 'modelo', mensagem: expect.stringMatching(/^D-123/) }] },
+    })
+  })
+
+  it('fcff_por_concessao fica fora do comando nesta versão', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.playbook = 'transmissao-energia-b3'
+      e.modelo = 'fcff_por_concessao'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida.ok).toBe(false)
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('playbook com caminho no id é recusado antes de ler o disco', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.playbook = '../../etc/passwd'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'entrada', problemas: [{ caminho: 'playbook', mensagem: expect.any(String) }] },
+    })
+  })
+})
+
+describe('D-124, a porta pública do dominio não exporta a engine crua', () => {
+  it('calcularDdm e calcularFcffPorConcessao não estão no index', async () => {
+    const porta = await import('@valuation/dominio')
+    expect(porta).not.toHaveProperty('calcularDdm')
+    expect(porta).not.toHaveProperty('calcularFcffPorConcessao')
+    expect(porta).toHaveProperty('executarDdm')
+  })
+})
+
+describe('o CLI', () => {
+  it('sem argumento sai com exit 2', () => {
+    const r = spawnSync('bun', [join(import.meta.dirname, 'index.ts')], { encoding: 'utf8' })
+    expect(r.status).toBe(2)
+    expect(JSON.parse(r.stderr)).toEqual({ erro: 'uso', mensagem: 'uso: bun run calcular <arquivo de entrada>' })
+  })
+})

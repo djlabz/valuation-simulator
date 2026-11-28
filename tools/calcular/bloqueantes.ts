@@ -1,0 +1,94 @@
+/**
+ * Leitura das premissas BLOQUEANTES em aberto no arquivo de premissas de
+ * interpretação de uma engine (D-105, D-123).
+ *
+ * O arquivo é markdown escrito à mão, então a leitura é estreita e falha fechada:
+ * seção ausente, seção sem item ou item sem estado lançam, e o comando não grava
+ * resultado. Lista vazia por defeito de leitura diria que o resultado é
+ * confiável, que é o erro que este módulo existe para não cometer.
+ *
+ * O formato lido é o que os dois arquivos de premissas já usam:
+ *
+ *   ## BLOQUEANTE
+ *   ### A1. Título
+ *   **Estado:** ABERTA.
+ *
+ * Aberta é toda premissa cujo estado não começa com CONFERIDA, com ou sem
+ * negrito. O estado é copiado como está, o parágrafo inteiro que começa em
+ * **Estado:**, com as quebras de linha trocadas por espaço, sem resumo.
+ */
+
+export interface PremissaBloqueante {
+  id: string
+  titulo: string
+  estado: string
+}
+
+export class ErroDeLeituraDePremissas extends Error {
+  constructor(arquivo: string, mensagem: string) {
+    super(`${arquivo}: ${mensagem}. Sem a lista de BLOQUEANTES o resultado não sai (D-123)`)
+    this.name = 'ErroDeLeituraDePremissas'
+  }
+}
+
+const TITULO_DA_SECAO = '## BLOQUEANTE'
+const ITEM = /^### ([A-Za-z]+\d+)\. (.+)$/
+const ESTADO = /^\*\*Estado:\*\*\s*(.+)$/
+const CONFERIDA = /^\**CONFERIDA\b/
+
+export function lerBloqueantes(texto: string, arquivo: string): PremissaBloqueante[] {
+  const linhas = texto.split(/\r?\n/)
+  const inicio = linhas.findIndex((linha) => linha.trim() === TITULO_DA_SECAO)
+  if (inicio === -1) {
+    throw new ErroDeLeituraDePremissas(arquivo, `seção "${TITULO_DA_SECAO}" não encontrada`)
+  }
+  const fimRelativo = linhas.slice(inicio + 1).findIndex((linha) => /^## /.test(linha))
+  const secao = fimRelativo === -1 ? linhas.slice(inicio + 1) : linhas.slice(inicio + 1, inicio + 1 + fimRelativo)
+
+  const itens: PremissaBloqueante[] = []
+  let atual: { id: string; titulo: string; estado: string | null } | null = null
+  // o parágrafo do estado continua nas linhas seguintes até a primeira linha vazia
+  let lendoEstado = false
+  const fechar = () => {
+    if (atual === null) return
+    if (atual.estado === null) {
+      throw new ErroDeLeituraDePremissas(arquivo, `premissa ${atual.id} sem linha **Estado:**`)
+    }
+    itens.push({ id: atual.id, titulo: atual.titulo, estado: atual.estado })
+  }
+  for (const linha of secao) {
+    const item = ITEM.exec(linha)
+    if (item !== null) {
+      fechar()
+      lendoEstado = false
+      atual = { id: item[1] as string, titulo: (item[2] as string).trim(), estado: null }
+      continue
+    }
+    if (/^### /.test(linha)) {
+      throw new ErroDeLeituraDePremissas(arquivo, `título de premissa fora do formato: "${linha}"`)
+    }
+    if (lendoEstado && atual !== null && atual.estado !== null) {
+      if (linha.trim() === '') {
+        lendoEstado = false
+      } else {
+        atual.estado = `${atual.estado} ${linha.trim()}`
+      }
+      continue
+    }
+    const estado = ESTADO.exec(linha)
+    if (estado !== null && atual !== null && atual.estado === null) {
+      atual.estado = (estado[1] as string).trim()
+      lendoEstado = true
+    }
+  }
+  fechar()
+  if (itens.length === 0) {
+    throw new ErroDeLeituraDePremissas(arquivo, `seção "${TITULO_DA_SECAO}" sem nenhuma premissa`)
+  }
+  return itens
+}
+
+/** As BLOQUEANTES cujo estado não começa com CONFERIDA. */
+export function bloqueantesAbertas(texto: string, arquivo: string): PremissaBloqueante[] {
+  return lerBloqueantes(texto, arquivo).filter((p) => !CONFERIDA.test(p.estado))
+}

@@ -1,0 +1,172 @@
+# GUIA-AGENTE-OPERADOR.md
+
+Guia do agente que **opera o cálculo** no modo repositório (D-118, RNF-007). Vale para Claude
+Code, Codex, Copilot ou qualquer agente que o usuário use com este repositório clonado.
+
+Se a tarefa é **desenvolver o projeto** (mexer em engine, playbook, conhecimento, documento ou
+teste), este guia não é o seu: leia `CLAUDE.md` e `AGENTS.md`.
+
+Este guia não ensina valuation. O que o cálculo precisa e de onde cada dado vem está no playbook
+do setor (`conhecimento/playbooks/<setor>.yaml`), e o que a engine assume sem conferência está no
+arquivo de premissas de interpretação dela (`docs/premissas-de-interpretacao-<engine>.md`).
+
+---
+
+## 1. Os papéis
+
+| Quem | Faz |
+|---|---|
+| A engine, pelo comando | Calcula. É a única que calcula |
+| Você, o agente operador | Lê o playbook, lista o que falta, pede documentos, extrai fato com procedência, pesquisa fato externo com fonte e data, monta o arquivo de entrada, roda o comando e mostra o resultado |
+| O usuário | Escolhe **toda** premissa. Nenhum número de premissa sai de você |
+
+As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
+
+---
+
+## 2. O fluxo
+
+1. **Identifique o setor e o playbook.** Os playbooks estão em `conhecimento/playbooks/`. Use
+   `deteccao` do playbook para propor qual se aplica, e confirme com o usuário. O modelo vem de
+   `modelos_habilitados` daquele playbook, e nunca de fora da lista.
+2. **Confira se o comando roda o par.** Hoje o comando calcula só `bancos-b3` com `ddm`. Outro par
+   é recusado pelo comando, e você diz isso ao usuário, sem calcular de outro jeito.
+3. **Liste o que falta.** Para cada campo de `inputs_obrigatorios` que a engine consome, mostre o
+   texto de `onde_encontrar` do playbook, como está escrito.
+4. **Peça os documentos ao usuário.** Os documentos da companhia (demonstrações, notas
+   explicativas, releases, formulários entregues à CVM) vêm do usuário, ou de busca que ele
+   autorizar.
+5. **Extraia cada fato com procedência:** `documento`, `pagina` e `trecho_original`, este copiado
+   do documento como está. Sem os três, o fato não entra (RF-304). Se a escala do número for
+   ambígua (unidades ou mil, por exemplo), mostre o trecho e pergunte ao usuário.
+6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte e data, e é
+   mostrado ao usuário como fato, nunca como escolha sua.
+7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
+   peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook e explicar o mecanismo de
+   cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). Não
+   pode propor valor.
+8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4.
+9. **Rode o comando:**
+
+   ```bash
+   bun run calcular analises/<seu-arquivo>.json
+   ```
+
+10. **Mostre o resultado** como diz a seção 5.
+
+Se o comando recusar a entrada, mostre ao usuário o erro como saiu (id da regra, mensagem e
+motivo, ou o caminho e a mensagem de cada problema). Não ajuste premissa por conta própria para o
+erro sumir: quem muda premissa é o usuário.
+
+---
+
+## 3. O que você pode e o que não pode
+
+### Pode
+
+- Ler qualquer arquivo do repositório.
+- Escrever **só** em `analises/`, que fica fora do versionamento.
+- Rodar `bun install --frozen-lockfile`, `bun run calcular` e `bun run validar-conhecimento`. O
+  `--frozen-lockfile` impede o `bun.lock` de ser reescrito, o que marcaria o resultado.
+- Explicar o que o playbook, a base e o arquivo de premissas dizem, citando de onde tirou.
+- Mostrar faixa de referência setorial **quando** o playbook trouxer uma, com tudo o que ela
+  carrega (mínimo, máximo, observações, base, confiança e data), separada do campo.
+
+### Não pode
+
+- **Editar arquivo rastreado** pelo git: `packages/`, `conhecimento/`, `docs/`, `tools/`,
+  `DECISOES.md`, os arquivos de governança, `package.json`, `bun.lock` ou qualquer outro. Também
+  não comita, não muda de branch e não usa `git update-index --assume-unchanged` nem
+  `--skip-worktree`. O comando confere e marca o resultado quando algo assim acontece (D-122).
+- **Calcular de cabeça**, nem parte da conta, nem conferência "por fora". Isso inclui upside,
+  diferença para a cotação, média entre cenários e qualquer outro número que o comando não
+  devolveu.
+- **Escrever script próprio, ou importar engine**, inclusive pelo caminho do arquivo. O cálculo
+  passa só pelo comando, que roda os validadores de regra dura antes e depois da engine.
+- **Montar a entrada a partir do arquivo de exemplo** (`tools/calcular/exemplo-ddm-sintetico.json`).
+  Os números dele são sintéticos, servem para ver o formato, e não são premissa de ninguém.
+- **Sugerir valor de premissa**, por qualquer caminho: "um valor comum é", "costuma ficar em
+  torno de", repetir o valor de uma análise anterior, partir do meio de uma faixa, ou propor um
+  valor "só para rodar". Se o usuário pedir sua opinião sobre o número, diga que a escolha é dele
+  e mostre os fatos e o mecanismo.
+- **Usar linguagem avaliativa** sobre o ativo, o preço ou a decisão: barato, caro, atrativo,
+  saudável, favorável, descontado no sentido de preço, margem de segurança, oportunidade.
+- **Comparar ou ordenar ativos**, ou resultados de ativos diferentes, por qualquer métrica.
+- **Recomendar compra, venda ou manutenção**, nem de forma indireta ("faz sentido", "vale a
+  pena", "eu ficaria de olho").
+- **Apresentar o resultado como preço justo, preço teto ou preço-alvo**, nem como "quanto a ação
+  vale".
+- **Dizer que um cenário é mais provável** que outro, ou atribuir peso a cenário. Peso, se houver,
+  é do usuário.
+
+---
+
+## 4. O arquivo de entrada
+
+```json
+{
+  "playbook": "<id do playbook>",
+  "modelo": "<id do modelo>",
+  "fatos": {
+    "<campo de inputs_obrigatorios>": {
+      "valor": "<valor como a engine pede>",
+      "procedencia": {
+        "documento": "<documento de onde o valor saiu>",
+        "pagina": "<página>",
+        "trecho_original": "<trecho copiado do documento>"
+      }
+    }
+  },
+  "premissas_do_usuario": {
+    "<campo de premissas_do_usuario>": "<valor que o usuário informou>"
+  }
+}
+```
+
+- Valor financeiro vai **entre aspas**, como texto decimal, nunca como número JSON sem aspas.
+  Contagem, como `horizonte_anos`, vai como número.
+- Percentual vai como fração decimal, o percentual dividido por cem, e o comando não converte.
+- Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos.
+- O comando recusa campo que a engine não consome, campo no grupo errado e campo a mais na raiz.
+  Ticker ou nome da empresa não entram no arquivo; se o usuário quiser, use no nome do arquivo.
+- Para ver o formato preenchido, abra o exemplo citado acima, mas **não copie os números dele**.
+
+---
+
+## 5. Como mostrar o resultado
+
+O comando grava `analises/<data>-<playbook>-<modelo>-<hash>.resultado.json` e nunca sobrescreve
+um resultado anterior.
+
+**Sempre que mostrar o valor por ação** (ou por unit), mostre junto, no mesmo lugar e sem resumir:
+
+1. o campo `natureza`, como está escrito;
+2. a `integridade`: o commit e, se houver, cada linha de `marcacoes`, como está escrita;
+3. o arquivo de `premissas_de_interpretacao` e a lista de `bloqueantes_abertas`, com o estado de
+   cada uma, e o aviso de que o resultado não é confiável enquanto houver BLOQUEANTE aberta.
+
+E mais:
+
+- **Nunca arredonde** o valor para um número "redondo" de preço. Mostre como o comando devolveu,
+  ou com as casas decimais que o usuário pedir, dizendo que foi formatação.
+- **Nunca ponha o valor ao lado da cotação**, nem calcule ou comente diferença entre os dois.
+- **Mostre a conta aberta:** os anos com lucro, retenção, dividendo e valor descontado, a
+  perpetuidade e a soma, como estão em `resultado`. O usuário confere a conta, não acredita nela.
+- Mostre as premissas como **informadas pelo usuário**, e os fatos com a procedência.
+- Ano com `aporte_implicito: true` é ano em que o dividendo calculado saiu negativo. Descreva o
+  que aconteceu na conta, sem qualificar o ano.
+- Se o usuário rodar mais de um conjunto de premissas, mostre os resultados lado a lado como
+  conjuntos de premissas dele, sem destacar nenhum e sem dizer qual é o mais provável.
+
+---
+
+## 6. Onde está cada coisa
+
+| O quê | Onde |
+|---|---|
+| Playbooks | `conhecimento/playbooks/` |
+| Mecanismos de cálculo | `conhecimento/mecanismos/` |
+| Premissas de interpretação da engine | `docs/premissas-de-interpretacao-<engine>.md` |
+| Restrições permanentes | seção 2 do `CLAUDE.md` (RP-001 a RP-008) |
+| Comando | `tools/calcular/` |
+| Seus arquivos | `analises/` |

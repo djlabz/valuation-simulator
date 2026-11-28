@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+> **Porta de entrada (D-118).** Se a tarefa é **calcular um valuation** com este repositório, e não
+> desenvolver o projeto, o guia é o `GUIA-AGENTE-OPERADOR.md`, e não este arquivo.
+
 Constituição deste repositório. Vale para todo agente que escrever código, texto de
 interface, comentário, commit, documento ou conteúdo de conhecimento aqui.
 

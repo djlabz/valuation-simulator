@@ -1,0 +1,194 @@
+import { spawnSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
+
+/**
+ * Marcação de código ou conhecimento modificado (D-118, D-122, RF-1001).
+ *
+ * Confere, com o git, se algum arquivo do conjunto vigiado está diferente do
+ * commit, e se o commit existe em alguma branch remota. A marcação não bloqueia o
+ * cálculo (D-118): ela vai para o resultado, que não consegue esconder que o
+ * código mudou.
+ *
+ * Limites: node_modules não é vigiado (D-122). Um ref remoto forjado com
+ * `git update-ref refs/remotes/...` faz o commit local parecer empurrado, e o
+ * próprio arquivo de resultado pode ser editado depois de gravado; os dois ficam
+ * registrados como questão aberta, porque fechar exige assinatura que o modo
+ * repositório não tem. O .git/info/exclude e o exclude global, que a D-122
+ * listava como limite, foram fechados na inspeção da PR C.
+ */
+
+/** O conjunto vigiado da D-122, como pathspec do git. */
+export const CONJUNTO_VIGIADO = [
+  'packages',
+  'conhecimento',
+  'tools',
+  'package.json',
+  'bun.lock',
+  'tsconfig.base.json',
+  'bunfig.toml',
+  '.gitignore',
+  'docs/premissas-de-interpretacao-*.md',
+] as const
+
+export interface Integridade {
+  repositorio_git: boolean
+  commit: string | null
+  commit_em_branch_remota: boolean | null
+  // null quando não dá para verificar, e não false: false afirmaria o que não se sabe
+  codigo_ou_conhecimento_modificado: boolean | null
+  arquivos_modificados: string[]
+  arquivos_com_alteracao_escondida: string[]
+  marcacoes: string[]
+}
+
+interface SaidaGit {
+  ok: boolean
+  saida: string
+}
+
+/**
+ * Ambiente sem as variáveis GIT_*: com GIT_DIR, GIT_WORK_TREE ou GIT_INDEX_FILE no
+ * ambiente, o git olharia outro repositório ou outro índice, e a marcação sairia
+ * limpa sem o arquivo ter voltado ao commit (achado da inspeção da PR C).
+ */
+function ambienteSemGit(): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(process.env).filter(([nome]) => !nome.startsWith('GIT_')))
+}
+
+/**
+ * core.fsmonitor e core.untrackedCache desligados: os dois deixam o git confiar
+ * num cache ou num hook para saber o que mudou, e um hook que responde "nada"
+ * esconde a alteração do status.
+ */
+const CONFIGURACAO_FIXA = ['-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false']
+
+function git(raiz: string, args: string[]): SaidaGit {
+  const r = spawnSync('git', ['-C', raiz, ...CONFIGURACAO_FIXA, ...args], {
+    encoding: 'utf8',
+    env: ambienteSemGit(),
+  })
+  if (r.error !== undefined || r.status !== 0) return { ok: false, saida: '' }
+  return { ok: true, saida: r.stdout }
+}
+
+function naoVerificavel(motivo: string): Integridade {
+  return {
+    repositorio_git: false,
+    commit: null,
+    commit_em_branch_remota: null,
+    codigo_ou_conhecimento_modificado: null,
+    arquivos_modificados: [],
+    arquivos_com_alteracao_escondida: [],
+    marcacoes: [`INTEGRIDADE NÃO VERIFICÁVEL: ${motivo} (D-122)`],
+  }
+}
+
+function mesmoCaminho(a: string, b: string): boolean {
+  try {
+    return realpathSync(a) === realpathSync(b)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * `git status --porcelain=v1 -z --no-renames`: cada entrada é "XY caminho\0".
+ * Sem renomeação, não há segundo caminho na entrada.
+ */
+function lerStatus(saida: string): string[] {
+  return saida
+    .split('\0')
+    .filter((entrada) => entrada.length > 3)
+    .map((entrada) => entrada.slice(3))
+}
+
+/**
+ * `git ls-files -v`: letra minúscula marca assume-unchanged, S marca
+ * skip-worktree. Os dois tiram o arquivo do `git status` sem desfazer a alteração.
+ */
+function lerEscondidos(saida: string): string[] {
+  return saida
+    .split('\n')
+    .filter((linha) => linha.length > 2)
+    .filter((linha) => {
+      const marca = linha[0] as string
+      return marca === 'S' || (marca !== marca.toUpperCase() && marca === marca.toLowerCase())
+    })
+    .map((linha) => linha.slice(2))
+}
+
+export function verificarIntegridade(raiz: string): Integridade {
+  const dentro = git(raiz, ['rev-parse', '--is-inside-work-tree'])
+  if (!dentro.ok || dentro.saida.trim() !== 'true') {
+    return naoVerificavel('o comando não está rodando dentro de um repositório git, ou o git não está instalado')
+  }
+  const topo = git(raiz, ['rev-parse', '--show-toplevel'])
+  if (!topo.ok || !mesmoCaminho(topo.saida.trim(), raiz)) {
+    // a cópia está dentro de outro repositório: o HEAD seria o dele
+    return naoVerificavel('a raiz do projeto não é a raiz do repositório git em que ela está')
+  }
+  const head = git(raiz, ['rev-parse', 'HEAD'])
+  if (!head.ok) return naoVerificavel('o repositório não tem commit')
+  const commit = head.saida.trim()
+
+  const status = git(raiz, [
+    'status',
+    '--porcelain=v1',
+    '-z',
+    '--untracked-files=all',
+    '--no-renames',
+    '--',
+    ...CONJUNTO_VIGIADO,
+  ])
+  const lsFiles = git(raiz, ['ls-files', '-v', '--', ...CONJUNTO_VIGIADO])
+  // Arquivo novo ignorado só por .git/info/exclude ou pelo exclude global não
+  // aparece no status. Esta listagem usa só os .gitignore, que estão no conjunto
+  // vigiado, então o arquivo escondido por fora deles aparece aqui
+  const naoRastreados = git(raiz, [
+    'ls-files',
+    '--others',
+    '-z',
+    '--exclude-per-directory=.gitignore',
+    '--',
+    ...CONJUNTO_VIGIADO,
+  ])
+  const remoto = git(raiz, ['branch', '-r', '--contains', commit])
+  if (!status.ok || !lsFiles.ok || !naoRastreados.ok || !remoto.ok) {
+    return naoVerificavel('o git falhou ao listar o estado dos arquivos')
+  }
+
+  const modificados = [
+    ...new Set([...lerStatus(status.saida), ...naoRastreados.saida.split('\0').filter((c) => c !== '')]),
+  ].sort()
+  const escondidos = lerEscondidos(lsFiles.saida).sort()
+  const emRemoto = remoto.saida.trim().length > 0
+  const modificado = modificados.length > 0 || escondidos.length > 0
+
+  const marcacoes: string[] = []
+  if (modificado) {
+    marcacoes.push(
+      `CALCULADO COM CÓDIGO OU CONHECIMENTO MODIFICADO em relação ao commit ${commit} (D-118, D-122)`,
+    )
+  }
+  if (escondidos.length > 0) {
+    marcacoes.push(
+      'arquivo do conjunto vigiado marcado com assume-unchanged ou skip-worktree, o que o tira ' +
+        'do git status sem desfazer a alteração (D-122)',
+    )
+  }
+  if (!emRemoto) {
+    marcacoes.push(
+      `o commit ${commit} não está em nenhuma branch remota conhecida: pode conter alteração ` +
+        'local comitada (D-122)',
+    )
+  }
+  return {
+    repositorio_git: true,
+    commit,
+    commit_em_branch_remota: emRemoto,
+    codigo_ou_conhecimento_modificado: modificado,
+    arquivos_modificados: modificados,
+    arquivos_com_alteracao_escondida: escondidos,
+    marcacoes,
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "playbook": "bancos-b3",
+  "modelo": "ddm",
+  "fatos": {
+    "patrimonio_liquido_inicial": {
+      "valor": "100",
+      "procedencia": {
+        "documento": "exemplo sintético do repositório, não é documento de companhia",
+        "pagina": "não se aplica, exemplo sintético",
+        "trecho_original": "não se aplica, valor sintético igual ao da fixture BANCO_TRES_ANOS"
+      }
+    },
+    "rwa_atual": {
+      "valor": "800",
+      "procedencia": {
+        "documento": "exemplo sintético do repositório, não é documento de companhia",
+        "pagina": "não se aplica, exemplo sintético",
+        "trecho_original": "não se aplica, valor sintético igual ao da fixture BANCO_TRES_ANOS"
+      }
+    },
+    "acoes_ex_tesouraria": {
+      "valor": {
+        "quantidade_total": "1000",
+        "quantidade_tesouraria": "40",
+        "composicao_unit": { "acoes_on": 1, "acoes_pn": 2 }
+      },
+      "procedencia": {
+        "documento": "exemplo sintético do repositório, não é documento de companhia",
+        "pagina": "não se aplica, exemplo sintético",
+        "trecho_original": "não se aplica, valor sintético igual ao da fixture BANCO_TRES_ANOS"
+      }
+    }
+  },
+  "premissas_do_usuario": {
+    "base_nominal_ou_real": "nominal",
+    "horizonte_anos": 3,
+    "roe_projetado_por_ano": ["0.15", "0.17", "0.12"],
+    "crescimento_rwa": ["0.05", "0.08", "0.06"],
+    "basileia_alvo": ["0.11", "0.12", "0.12"],
+    "custo_capital_proprio_ke": "0.13",
+    "crescimento_perpetuidade": "0.04",
+    "roe_sustentavel_projetado": "0.14"
+  }
+}
