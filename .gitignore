@@ -25,6 +25,12 @@ electron-builder.env
 /ingest/*
 !/ingest/.gitkeep
 
+# Pasta de análise do modo repositório: entrada e resultado de cálculo do
+# agente operador ficam fora do versionamento (D-118, D-123), no mesmo padrão
+# de ingest/. Quem cria arquivo aqui é o agente operador e o comando de cálculo
+/analises/*
+!/analises/.gitkeep
+
 # Banco local: o SQLite é estado de máquina, não fonte de verdade (D-001)
 *.db
 *.db-journal

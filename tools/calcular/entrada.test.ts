@@ -1,0 +1,148 @@
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { EntradaDdm } from '@valuation/dominio'
+import { describe, expect, it } from 'vitest'
+import type { z } from 'zod'
+import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
+import { ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
+import { FATOS_DA_DDM } from './resultado'
+
+const RAIZ = resolve(import.meta.dirname, '..', '..')
+const ESQUEMA = EntradaDdm.shape as unknown as Record<string, z.ZodType>
+const playbook = carregarPlaybook(RAIZ, 'bancos-b3')
+
+function exemplo(): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(import.meta.dirname, 'exemplo-ddm-sintetico.json'), 'utf8'))
+}
+
+function problemasDe(bruto: unknown): { caminho: string; mensagem: string }[] {
+  try {
+    montarEntrada(bruto, playbook, ESQUEMA)
+  } catch (erro) {
+    if (erro instanceof ErroDeEntrada) return erro.problemas
+    throw erro
+  }
+  throw new Error('esperava ErroDeEntrada, e a entrada passou')
+}
+
+describe('o arquivo de exemplo', () => {
+  it('monta exatamente a fixture BANCO_TRES_ANOS, sem número novo (D-113)', () => {
+    expect(montarEntrada(exemplo(), playbook, ESQUEMA).entrada).toEqual(BANCO_TRES_ANOS)
+  })
+
+  it('não traz ticker nem nome de empresa, e a procedência declara que é sintético', () => {
+    const texto = readFileSync(join(import.meta.dirname, 'exemplo-ddm-sintetico.json'), 'utf8')
+    for (const exemploDoPlaybook of ['ITUB4', 'BBAS3', 'BBDC4', 'SANB11', 'Ita', 'Bradesco', 'Banco do Brasil', 'Santander']) {
+      expect(texto).not.toContain(exemploDoPlaybook)
+    }
+    expect(texto).not.toMatch(/\b[A-Z]{4}\d{1,2}\b/)
+    const fatos = montarEntrada(exemplo(), playbook, ESQUEMA).fatos
+    for (const fato of Object.values(fatos)) {
+      expect(fato.procedencia.documento).toBe('exemplo sintético do repositório, não é documento de companhia')
+    }
+  })
+})
+
+describe('D-123, a divisão entre fato e premissa vem do playbook', () => {
+  it('fato é input obrigatório do bancos-b3, e a lista bate com a do schema do resultado', () => {
+    const fatos = Object.keys(montarEntrada(exemplo(), playbook, ESQUEMA).fatos).sort()
+    expect(fatos).toEqual([...FATOS_DA_DDM].sort())
+    const inputs = playbook.inputs_obrigatorios.map((i) => i.campo)
+    for (const fato of fatos) expect(inputs).toContain(fato)
+  })
+
+  it('toda premissa da entrada é premissa do usuário no playbook', () => {
+    const premissas = Object.keys(montarEntrada(exemplo(), playbook, ESQUEMA).premissas_do_usuario)
+    const doPlaybook = playbook.premissas_do_usuario.map((p) => p.campo)
+    expect(premissas.sort()).toEqual(doPlaybook.sort())
+  })
+})
+
+describe('RF-304, fato sem procedência é rejeitado', () => {
+  it('procedência ausente', () => {
+    const e = exemplo() as { fatos: Record<string, Record<string, unknown>> }
+    delete e.fatos.rwa_atual?.procedencia
+    expect(problemasDe(e)).toEqual([
+      expect.objectContaining({ caminho: 'fatos.rwa_atual.procedencia', mensagem: expect.stringMatching(/RF-304/) }),
+    ])
+  })
+
+  for (const campo of ['documento', 'pagina', 'trecho_original']) {
+    it(`procedência com ${campo} vazio`, () => {
+      const e = exemplo() as { fatos: Record<string, { procedencia: Record<string, string> }> }
+      ;(e.fatos.patrimonio_liquido_inicial as { procedencia: Record<string, string> }).procedencia[campo] = '  '
+      expect(problemasDe(e)).toEqual([
+        expect.objectContaining({
+          caminho: `fatos.patrimonio_liquido_inicial.procedencia.${campo}`,
+          mensagem: `RF-304: procedencia.${campo} não pode ser vazio`,
+        }),
+      ])
+    })
+  }
+
+  it('fato sem o envelope {valor, procedencia}', () => {
+    const e = exemplo() as { fatos: Record<string, unknown> }
+    e.fatos.rwa_atual = '800'
+    expect(problemasDe(e)[0]?.caminho).toBe('fatos.rwa_atual')
+  })
+})
+
+describe('RF-401, RF-302, campo ausente é erro, e o comando não completa', () => {
+  it('premissa ausente bloqueia o cálculo citando RF-401', () => {
+    const e = exemplo() as { premissas_do_usuario: Record<string, unknown> }
+    delete e.premissas_do_usuario.custo_capital_proprio_ke
+    expect(problemasDe(e)).toEqual([
+      {
+        caminho: 'premissas_do_usuario.custo_capital_proprio_ke',
+        mensagem: expect.stringMatching(/^RF-401: premissa obrigatória não preenchida/),
+      },
+    ])
+  })
+
+  it('fato ausente devolve o onde_encontrar do playbook', () => {
+    const e = exemplo() as { fatos: Record<string, unknown> }
+    delete e.fatos.patrimonio_liquido_inicial
+    expect(problemasDe(e)).toEqual([
+      {
+        caminho: 'fatos.patrimonio_liquido_inicial',
+        mensagem: 'RF-302, RF-304: fato ausente. Onde encontrar: Balanço Patrimonial, patrimônio líquido consolidado',
+      },
+    ])
+  })
+})
+
+describe('D-084, D-123, campo que a engine não consome, ou no grupo errado, é recusado', () => {
+  it('campo de diagnóstico do playbook em fatos', () => {
+    const e = exemplo() as { fatos: Record<string, unknown> }
+    e.fatos.indice_basileia_atual = { valor: '0.15', procedencia: { documento: 'd', pagina: '1', trecho_original: 't' } }
+    expect(problemasDe(e)).toEqual([
+      { caminho: 'fatos.indice_basileia_atual', mensagem: expect.stringMatching(/^D-084, D-123: a engine não consome/) },
+    ])
+  })
+
+  it('premissa do usuário posta em fatos', () => {
+    const e = exemplo() as { fatos: Record<string, unknown>; premissas_do_usuario: Record<string, unknown> }
+    e.fatos.custo_capital_proprio_ke = { valor: '0.13', procedencia: { documento: 'd', pagina: '1', trecho_original: 't' } }
+    delete e.premissas_do_usuario.custo_capital_proprio_ke
+    expect(problemasDe(e)).toEqual([
+      { caminho: 'fatos.custo_capital_proprio_ke', mensagem: 'D-123: o campo está no grupo errado, ele vai em premissas_do_usuario' },
+      expect.objectContaining({ caminho: 'premissas_do_usuario.custo_capital_proprio_ke' }),
+    ])
+  })
+
+  it('chave a mais na raiz do arquivo, como um ticker', () => {
+    const e = exemplo()
+    e.ticker = 'XXXX3'
+    expect(problemasDe(e)[0]?.caminho).toBe('(arquivo)')
+  })
+})
+
+describe('o valor de cada campo passa pelo schema da própria engine', () => {
+  it('number em campo financeiro é recusado com a mensagem da engine (D-045)', () => {
+    const e = exemplo() as { premissas_do_usuario: Record<string, unknown> }
+    e.premissas_do_usuario.custo_capital_proprio_ke = 0.13
+    expect(problemasDe(e)).toEqual([
+      expect.objectContaining({ mensagem: expect.stringMatching(/nunca number \(D-045\)/) }),
+    ])
+  })
+})

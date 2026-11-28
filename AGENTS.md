@@ -1,5 +1,8 @@
 # AGENTS.md
 
+> **Porta de entrada (D-118).** Se a tarefa é **calcular um valuation** com este repositório, e não
+> desenvolver o projeto, o guia é o `GUIA-AGENTE-OPERADOR.md`, e não este arquivo.
+
 Continuidade entre sessões e entre agentes. Contém o que muda: estado, ordem de trabalho,
 questões abertas. Regra permanente está em `CLAUDE.md` e não se repete aqui.
 
@@ -10,12 +13,12 @@ depois este arquivo, depois `PROTOCOLO-ETAPA.md`.
 
 ## 1. Estado atual
 
-**Data:** 27/11/2026
-**Etapa concluída:** Passo 3, segundo bloco, a `ddm` escrita como sonda (PR B, D-121), com validadores separados e o ponto único `executarDdm`; `bancos-b3` 0.5.0 e requisitos 2.6.1. Antes dela, o primeiro bloco: a `fcff_por_concessao`, escrita
+**Data:** 28/11/2026
+**Etapa concluída:** PR C, o modo repositório (D-118, D-122, D-123, D-124), requisitos 2.6.2: o comando `bun run calcular`, em `tools/calcular/`, que roda só a `ddm` de `bancos-b3` por `executarDdm`, exige procedência em todo fato, grava em `analises/` sem sobrescrever e marca o resultado quando o código ou o conhecimento mudou; o `GUIA-AGENTE-OPERADOR.md` e a porta de entrada no topo deste arquivo e do CLAUDE.md; a porta pública do `dominio` sem `calcularDdm` nem `calcularFcffPorConcessao`. A `fcff_por_concessao` ficou fora do comando (ver questões abertas). Antes dela, o Passo 3, segundo bloco, a `ddm` escrita como sonda (PR B, D-121), com validadores separados e o ponto único `executarDdm`; `bancos-b3` 0.5.0 e requisitos 2.6.1. Antes dela, o primeiro bloco: a `fcff_por_concessao`, escrita
 como sonda deliberada (D-075). Depois dela, o rename de `reducao_contratual.fator` para
 `percentual_reducao` (D-078), que fecha a ambiguidade de nome da B8 e não a premissa.
 Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção de governança de 07/11/2026, as conferências da B2 e da B6 (09 e 11/11/2026) e a PR A do terreno da sonda da `ddm`, em 26/11/2026: o documento de requisitos com nome fixo (D-119) e o tipo mecanismo de cálculo em `conhecimento/mecanismos/`, com schema, checagem cruzada e fixtures, sem nenhum mecanismo real (D-120, RF-125).
-**Etapa seguinte:** PR C, o modo repositório (D-118), já com as duas engines: guia do agente operador, porta de entrada no topo do CLAUDE.md e do AGENTS.md, pasta de análise fora do versionamento, comando de cálculo e marcação de código ou conhecimento modificado. Na `ddm` a entrada usa os nomes do playbook, com teste que amarra os dois lados, e o comando chama `executarDdm`; na `fcff_por_concessao` falta a regra de tradução, porque a engine pede `data_base` e `horizonte_maximo_ciclos`, que o playbook não declara, e o playbook declara `termos_de_renovacao`, que a engine não aceita. Depois, pela D-105, a conferência documental de bancos (Banco do Brasil e Bradesco) só para premissa da `ddm` que o curador declarar como impeditiva da `excess_return`; o arquivo de premissas propõe a A1. Em paralelo, a metade de estudo e autoria da Etapa do Conhecimento (D-112), e o conteúdo de mecanismo da aula 3 por PR própria.
+**Etapa seguinte:** pela D-105, a conferência documental de bancos (Banco do Brasil e Bradesco) só para premissa da `ddm` que o curador declarar como impeditiva da `excess_return`; o arquivo de premissas propõe a A1. Em paralelo, a metade de estudo e autoria da Etapa do Conhecimento (D-112), e o conteúdo de mecanismo da aula 3 por PR própria.
 
 ### O que existe, pacote por pacote
 
@@ -24,7 +27,7 @@ Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção 
 | `packages/shared` | `@valuation/shared`. `decimal-config.ts`, o construtor de `decimal.js` clonado com precision 34 e ROUND_HALF_EVEN (D-046); `money.ts` com `Money<Moeda>`, moeda como tipo fantasma; `rate.ts` com `Rate` para toda grandeza adimensional e as conversões de bps; `index.ts` como porta pública, que não exporta o construtor cru nem, por tabela, o `toNumber` dele |
 | `packages/conhecimento` | `@valuation/conhecimento`. Schema Zod dos cinco tipos de item, em `playbook.ts`, `heuristica.ts`, `nota.ts`, `evento.ts` e `mecanismo.ts`, com as peças compartilhadas e os três filtros de texto em `comum.ts`; `validar.ts` com a validação por pasta e as três checagens cruzadas, RF-109 entre nota e playbook, RF-107 do `campo_relacionado` e RF-125 do mecanismo, que confere cada playbook da lista e exige `modelo` e `campo_relacionado` válidos em todos eles (D-120). Na heurística, percentual, decimal e valor em reais em `o_que_verificar` e `por_que_importa` só passam com `fonte` preenchida, e `onde_olhar` recusa percentual e valor em reais sempre (D-111); nota e evento não têm essa regra |
 | `packages/dominio` | `@valuation/dominio`. `engines/fcff-por-concessao.ts` (0.4.1) e `engines/ddm.ts` (0.1.0, D-114, D-116, D-121); `erros.ts`, com `ErroDePremissa` e `ErroDeRegraDura`, este com motivo obrigatório (RF-507); `validadores/`, com R-104 de entrada, R-102 e R-103 como guardas de saída e o ponto único `executarDdm` (D-121); `atalhos/convergencia.ts`, o atalho de preenchimento por convergência, que nada chama sozinho; `grades.ts`, as três grades temporais como tipos distintos, ciclo tarifário, competência mensal e exercício social (D-081); `datas.ts`, aritmética de data em texto sem o objeto `Date`; `pureza.test.ts`, que varre o pacote procurando relógio, rede, I/O e aleatoriedade e falha se achar |
-| `tools/` | `validar-conhecimento.ts`, CLI com exit code, varrendo `conhecimento/` por lista branca de pastas e reprovando o que não é tipo de conhecimento (D-102); `ingest/`, a ferramenta de vídeo, que é só `pyproject.toml` e `uv.lock` fixando a biblioteca transcript-normalizer em `v0.8.7` (D-109; era `v0.4.5` na D-102, `v0.6.4` desde 11/10/2026 e `v0.8.1` pela D-103), rodada por `bun run ingest:video <url ou arquivo>` e usada só para obter o texto bruto (D-102). Segue a última tag publicada, sempre fixada no lock, e sobe por `bun run ingest:update` e `bun run ingest:upgrade` (D-109) |
+| `tools/` | `calcular/`, o comando de cálculo do modo repositório (D-118, D-122, D-123), com a marcação de modificação em `integridade.ts`, a leitura das BLOQUEANTES em `bloqueantes.ts`, o arquivo de entrada em `entrada.ts`, o resultado em `resultado.ts` e o exemplo sintético da `ddm`, testados pela suíte (o `vitest.config.ts` inclui `tools/calcular`); `validar-conhecimento.ts`, CLI com exit code, varrendo `conhecimento/` por lista branca de pastas e reprovando o que não é tipo de conhecimento (D-102); `ingest/`, a ferramenta de vídeo, que é só `pyproject.toml` e `uv.lock` fixando a biblioteca transcript-normalizer em `v0.8.7` (D-109; era `v0.4.5` na D-102, `v0.6.4` desde 11/10/2026 e `v0.8.1` pela D-103), rodada por `bun run ingest:video <url ou arquivo>` e usada só para obter o texto bruto (D-102). Segue a última tag publicada, sempre fixada no lock, e sobe por `bun run ingest:update` e `bun run ingest:upgrade` (D-109) |
 
 Fora dos pacotes: `conhecimento/playbooks/` com os três playbooks, só estrutura verificável
 depois do expurgo; `conhecimento/fixtures-invalidas/` com vinte e quatro fixtures, cada uma
@@ -129,7 +132,7 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 ### Documentos
 
-- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.6.1 (D-121), com nome fixo e a versão só no
+- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.6.2 (D-122), com nome fixo e a versão só no
   cabeçalho (D-119); cópia com outro número no cabeçalho está desatualizada. 115 requisitos funcionais,
   13 não funcionais, e a seção 9 com os três playbooks byte a byte iguais aos de
   `conhecimento/playbooks/`, verificado por teste (D-065)
@@ -195,6 +198,8 @@ valuation-simulator/
 ├── AGENTS.md                    este arquivo
 ├── DECISOES.md                  log numerado
 ├── PROTOCOLO-ETAPA.md           ciclo de etapa
+├── GUIA-AGENTE-OPERADOR.md      guia de quem calcula no modo repositório (D-118)
+├── analises/                    entrada e resultado do agente operador, fora do git (D-123)
 ├── docs/                        documento de requisitos e derivados
 ├── conhecimento/                YAML versionado, carregado no boot; outra entrada reprova (D-102)
 │   ├── playbooks/
@@ -212,6 +217,7 @@ valuation-simulator/
 │   ├── core/                    Elysia, SQLite, MCP, providers, vigia
 │   └── desktop/                 Electron e React
 └── tools/
+    ├── calcular/                comando de cálculo do modo repositório (D-122, D-123)
     ├── validar-conhecimento.ts  CLI de validação com exit code
     └── ingest/                  pyproject.toml e uv.lock da ferramenta de vídeo (D-102)
 ```
@@ -306,9 +312,12 @@ autorar está em `docs/nao-autorado/EXPURGO-2026-08-27.md`. A skill
 | A RF-120 não lista faixa de referência nem proposta de entrada em playbook, e a D-112 abriu três exceções na D-096 (`onde_encontrar`, `ajuda`, `faixa_referencia`). O fluxo da D-112 é autoria em tempo de desenvolvimento e não passa pela RF-120 | Quando a ingestão do app for construída, Fase 3 |
 | Os 10 anos de horizonte que a aula 3 atribui a Buffett: atribuição, fora da faixa, a conferir em texto do próprio Buffett; se conferidos, viram segunda fonte independente (D-112, D-115) | Quando o curador conferir em texto do próprio Buffett; registrada no caderno |
 | **Filtro de probabilidade em mecanismo de cálculo.** O mecanismo (RF-125) passa pelo filtro valorativo e pelo de valor de premissa, e não pelo de probabilidade de desfecho (RF-111, RP-007), que hoje só roda em evento; a heurística também não tem. Medido em 26/11/2026: "O cenario de reversao e mais provavel" passa no schema `Mecanismo`. Aplicar o filtro como está pode barrar texto legítimo de mecanismo, porque um dos padrões é "tende a". Achado da inspeção da PR A, sem conteúdo real afetado | Antes da PR que traz o conteúdo de mecanismo da aula 3 |
-| A marcação de modificação do comando de cálculo deve olhar também `tools/`, `package.json` e `bun.lock`, e não só `packages/` e `conhecimento/`: sem isso o agente operador edita o próprio comando e apaga a marcação sem ser denunciado. Amplia a D-118 | PR C do modo repositório |
-| O resultado da `fcff_por_concessao` pelo comando de cálculo deve apontar `docs/premissas-de-interpretacao-fcff-por-concessao.md`, porque B5, B8, B9 e N29 seguem abertas | PR C do modo repositório |
-| A porta pública do `dominio` exporta `calcularDdm` e `calcularFcffPorConcessao`, que rodam a engine sem os validadores. O comando de cálculo tem que chamar `executarDdm`, senão R-102, R-103 e R-104 ficam de fora (RF-507, RF-508). Achado da inspeção da PR B | PR C do modo repositório |
+| **Regra de tradução da `fcff_por_concessao` para o comando de cálculo.** A engine pede `data_base` e `horizonte_maximo_ciclos`, que o playbook `transmissao-energia-b3` não declara, e o playbook declara `termos_de_renovacao`, que a engine recusa (R5). Falta decidir se `data_base` e o horizonte são fato, premissa do usuário ou parâmetro do comando, e o que acontece com a renovação. Falta também o ponto único da fcff, com validadores de R-001, R-002 e R-003 (hoje a R-002 mora dentro da engine e as outras duas não têm validador). Quando entrar, o resultado aponta `docs/premissas-de-interpretacao-fcff-por-concessao.md`, onde B5, B8, B9 e N29 seguem abertas. A seção BLOQUEANTE desse arquivo tem estados como "**CONFERIDA** para a escala" e "RESPONDIDA, CITADA E NÃO ABERTA": pelo critério da D-123 a primeira sai da lista de abertas e a segunda entra, e o curador precisa conferir se é isso que quer antes de ligar a fcff (D-123) | Antes de a fcff entrar no comando |
+| **Dois limites da marcação do modo repositório.** Um ref remoto forjado com `git update-ref refs/remotes/...` faz commit local parecer empurrado, e há teste afirmando o limite; e o arquivo de resultado pode ser editado depois de gravado, inclusive para apagar a marcação. Fechar exige assinatura que o modo repositório não tem; no modo app o snapshot mora no SQLite do core (D-122) | Modo app, Fase 6 |
+| **Procedência confere forma, e não verdade.** O comando aceita `pagina: "não se aplica"` porque é texto não vazio, e é o que o exemplo sintético usa, dizendo a verdade sobre si. Um operador pode usar a mesma forma em fato real. Candidata: o resultado marcar procedência sem página numérica ou sem documento identificável. Entra junto com a emenda de procedência (D-123) | Emenda de procedência |
+| **R-101 em bancos, e R-001 e R-003 em transmissão, não têm validador escrito**, contra o RF-506. O comando lista no resultado só as regras que rodaram, e não diz "todas as regras". Achado na abertura da PR C, anterior a ela | R-001 e R-003 com a fcff no comando; R-101 com a `excess_return` ou com múltiplos |
+| Upside e comparação com a cotação no modo repositório. O comando não recebe cotação, e o guia proíbe o agente de fazer a conta por fora. Se entrar, a cotação entra congelada, com fonte e instante (RF-803), e a diferença sai do comando, nunca do agente (D-123) | Decisão futura do curador |
+| Linha da marcação de modificação na tabela "Estado da verificação" do CLAUDE.md, seção 6: a marcação existe e roda a cada cálculo, com os limites da D-122. Não entrou nesta PR porque a abertura aprovou só o aviso no topo do CLAUDE.md | Próxima vez que a seção 6 for tocada, com aprovação |
 | A1 da `ddm` (PL como capital regulatório) está proposta como impeditiva da `excess_return`, e N9 a N12 da fcff como transversais às engines de bancos. As duas propostas só valem quando o curador declarar (D-105) | Antes da `excess_return` |
 | Escala da quantidade de ações (R3 da `ddm`): o quadro Composição do Capital vem em unidades ou em mil, e há caso de rótulo "(Mil)" com o número em unidades. Checagens candidatas: total igual à soma das classes, tesouraria menor que o total (já existe na entrada), e ordem de grandeza contra o capital social e o período anterior | Decisão futura do curador |
 | Tolerância dos casos de referência da Fase 8, não definida | Fase 8 |

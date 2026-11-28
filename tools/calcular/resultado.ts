@@ -1,0 +1,138 @@
+import { closeSync, mkdirSync, openSync, writeSync } from 'node:fs'
+import { join } from 'node:path'
+import { EntradaDdm, ResultadoDdm } from '@valuation/dominio'
+import { z } from 'zod'
+import { Procedencia } from './entrada'
+
+/**
+ * O arquivo de resultado do comando de cálculo (D-123).
+ *
+ * Não é o snapshot do RF-801: não tem cotação congelada nem a emenda de
+ * procedência. Carrega o que a D-118 e a D-123 pedem para quem lê o arquivo sem o
+ * agente na frente: o que o número é, se o código mudou, e quais premissas de
+ * interpretação deixam o resultado sem confiança.
+ */
+
+/**
+ * O que o número é, em vocabulário factual (RP-004). Escrita sem os gatilhos de
+ * RP-001, inclusive na negação: impresso fora de contexto, um "não é preço-alvo"
+ * ainda leva a palavra. Há teste passando a frase pelo filtro valorativo e pela
+ * lista de gatilhos.
+ */
+export const NATUREZA =
+  'Número que a engine calculou a partir dos fatos com procedência e das premissas ' +
+  'informadas pelo usuário. Muda quando qualquer premissa muda, e não indica ação sobre o ativo.'
+
+export const AVISO_BLOQUEANTES =
+  'O resultado não é confiável enquanto houver premissa BLOQUEANTE aberta (D-105).'
+
+export const FORMATO = 'resultado-modo-repositorio/1'
+
+/**
+ * Os fatos da ddm, pela divisão do bancos-b3 entre inputs obrigatórios e premissas
+ * do usuário. Há teste conferindo que a divisão bate com a que o comando faz a
+ * partir do playbook.
+ */
+export const FATOS_DA_DDM = ['patrimonio_liquido_inicial', 'rwa_atual', 'acoes_ex_tesouraria'] as const
+
+const fato = <T extends z.ZodType>(valor: T) => z.strictObject({ valor, procedencia: Procedencia })
+
+const Bloqueante = z.strictObject({ id: z.string(), titulo: z.string(), estado: z.string() })
+
+const Integridade = z.strictObject({
+  repositorio_git: z.boolean(),
+  commit: z.string().nullable(),
+  commit_em_branch_remota: z.boolean().nullable(),
+  codigo_ou_conhecimento_modificado: z.boolean().nullable(),
+  arquivos_modificados: z.array(z.string()),
+  arquivos_com_alteracao_escondida: z.array(z.string()),
+  marcacoes: z.array(z.string()),
+})
+
+/**
+ * Schema do arquivo de resultado. Os valores de fato e de premissa já passaram
+ * pelo schema da engine na entrada, e aqui o schema da engine é reaplicado pelo
+ * shape, para o arquivo não aceitar nada que a engine não aceitaria.
+ */
+export const ResultadoDoComando = z.strictObject({
+  formato: z.literal(FORMATO),
+  natureza: z.literal(NATUREZA),
+  calculado_em: z.string(),
+  entrada: z.strictObject({ arquivo: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+  integridade: Integridade,
+  playbook: z.strictObject({ id: z.string(), versao: z.string() }),
+  modelo: z.literal('ddm'),
+  engine: z.strictObject({ nome: z.literal('ddm'), versao: z.string() }),
+  regras_duras_executadas: z.array(z.string()).min(1),
+  premissas_de_interpretacao: z.strictObject({
+    arquivo: z.string(),
+    aviso: z.literal(AVISO_BLOQUEANTES),
+    bloqueantes_abertas: z.array(Bloqueante),
+  }),
+  fatos: z.strictObject({
+    patrimonio_liquido_inicial: fato(EntradaDdm.shape.patrimonio_liquido_inicial),
+    rwa_atual: fato(EntradaDdm.shape.rwa_atual),
+    acoes_ex_tesouraria: fato(EntradaDdm.shape.acoes_ex_tesouraria),
+  }),
+  premissas_do_usuario: z.strictObject({
+    origem: z.literal('informado pelo usuário'),
+    valores: z.strictObject(
+      Object.fromEntries(
+        Object.entries(EntradaDdm.shape).filter(
+          ([c]) => !(FATOS_DA_DDM as readonly string[]).includes(c),
+        ),
+      ),
+    ),
+  }),
+  resultado: ResultadoDdm,
+})
+
+export type ResultadoDoComando = z.infer<typeof ResultadoDoComando>
+
+function doisDigitos(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+/** AAAAMMDD-HHMMSS em UTC, para o nome não depender do fuso de quem roda. */
+export function carimbo(agora: Date): string {
+  return (
+    `${agora.getUTCFullYear()}${doisDigitos(agora.getUTCMonth() + 1)}${doisDigitos(agora.getUTCDate())}` +
+    `-${doisDigitos(agora.getUTCHours())}${doisDigitos(agora.getUTCMinutes())}${doisDigitos(agora.getUTCSeconds())}`
+  )
+}
+
+export function nomeDoArquivo(agora: Date, playbook: string, modelo: string, sha256: string): string {
+  return `${carimbo(agora)}-${playbook}-${modelo}-${sha256.slice(0, 8)}.resultado.json`
+}
+
+export class ErroDeGravacao extends Error {
+  constructor(mensagem: string) {
+    super(mensagem)
+    this.name = 'ErroDeGravacao'
+  }
+}
+
+/**
+ * Grava em analises/, em modo exclusivo: se o arquivo já existe, falha em vez de
+ * sobrescrever (RF-804). Devolve o caminho relativo à raiz.
+ */
+export function gravarResultado(raiz: string, nome: string, resultado: ResultadoDoComando): string {
+  const pasta = join(raiz, 'analises')
+  mkdirSync(pasta, { recursive: true })
+  const relativo = join('analises', nome)
+  let fd: number
+  try {
+    fd = openSync(join(raiz, relativo), 'wx')
+  } catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'EEXIST') {
+      throw new ErroDeGravacao(`RF-804: ${relativo} já existe, e o comando não sobrescreve resultado`)
+    }
+    throw erro
+  }
+  try {
+    writeSync(fd, `${JSON.stringify(resultado, null, 2)}\n`)
+  } finally {
+    closeSync(fd)
+  }
+  return relativo
+}

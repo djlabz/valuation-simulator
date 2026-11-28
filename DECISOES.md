@@ -3267,3 +3267,119 @@ fcff continua para quando a lógica de cálculo dela mudar.
 como guarda, a guarda é a de saída desta decisão. O `ErroDeRegraDura` ganha o campo `motivo`.
 
 **Requisitos.** Versão 2.6.1, junto com a sonda da `ddm`: RF-507.
+
+## Sessão de 28/11/2026
+
+### D-122. A marcação do modo repositório vigia tudo o que executa no caminho do cálculo, e denuncia o que o `status` não mostra
+
+**Decisão.** A marcação de modificação da D-118 passa a olhar, além de `packages/` e
+`conhecimento/`, os caminhos `tools/`, `package.json`, `bun.lock`, `tsconfig.base.json`,
+`bunfig.toml`, `.gitignore` e `docs/premissas-de-interpretacao-*.md`. Conta como alterado, dentro
+desse conjunto: arquivo modificado, staged, apagado ou renomeado; arquivo novo não rastreado; e
+arquivo marcado com `assume-unchanged` ou `skip-worktree`, que some do `git status` sem deixar de
+estar alterado. O resultado também sai marcado quando nenhuma branch remota contém o HEAD, que é o
+caso de quem comita a alteração para limpar o `status`, e sai com integridade não verificável
+quando o comando roda fora de um repositório git ou sem o git instalado.
+
+**Por que cada caminho.** `tools/` é o próprio comando: sem ele no conjunto, o operador edita o
+comando e apaga a marcação sem ser denunciado. `package.json` e `bun.lock` dizem qual versão de
+`zod` e de `decimal.js` roda. `tsconfig.base.json` porque o bun resolve `paths` por ele.
+`bunfig.toml` porque um `preload` reescreveria o runtime antes do comando, e a criação do arquivo
+aparece como não rastreado. `.gitignore` porque uma linha nova nele esconde arquivo novo dentro do
+conjunto. `docs/premissas-de-interpretacao-*.md` porque é de lá que o comando lê as premissas
+BLOQUEANTES em aberto (D-123): editar o arquivo apaga o aviso do resultado.
+
+**Motivo.** Olhando só `packages/` e `conhecimento/`, a marcação da D-118 tinha três saídas que não
+deixavam rastro: editar o comando, comitar a alteração e esconder a alteração do índice. A
+marcação existe porque o guia é declaratório (RF-1001), e marcação que se apaga é declaratória
+também.
+
+**Falso positivo aceito.** HEAD sem branch remota também acontece com quem não buscou o remoto
+depois de um pull de outra fonte. A marcação não bloqueia o cálculo, então o custo do falso
+positivo é uma linha a mais no resultado, e o do falso negativo é o resultado esconder que o
+código mudou.
+
+**Fora de git, marca e não bloqueia.** Quem baixa o zip não tem como provar nada, e a D-118
+descartou bloquear. O resultado diz que a integridade não é verificável, com
+`codigo_ou_conhecimento_modificado` nulo, e não falso.
+
+**Descartado.** Bloquear o cálculo quando houver marca: a D-118 já descartou, pelo mesmo motivo.
+Hash de cada arquivo contra um manifesto versionado: é o git refeito à mão, e o manifesto seria
+mais um arquivo para o operador editar. Vigiar `node_modules`: ruído, e fica como limite
+declarado.
+
+**Achado da inspeção, corrigido dentro da etapa.** Três desvios do git escondiam a alteração do
+`status` e foram provados em runtime: `.git/info/exclude` e o exclude global, que o texto
+original desta decisão deixava como limite, escondem arquivo novo; `GIT_DIR`, `GIT_WORK_TREE` e
+`GIT_INDEX_FILE` no ambiente apontam o git para outro repositório ou outro índice; e um hook em
+`core.fsmonitor` que responde "nada mudou" esconde a alteração de arquivo rastreado. O comando
+passa a rodar o git sem as variáveis `GIT_*`, com `core.fsmonitor` e `core.untrackedCache`
+desligados, e a listar arquivo não rastreado só pelos `.gitignore`, que estão no conjunto. Cada
+correção tem teste que cai quando ela sai.
+
+**Limites que ficam, com teste afirmando o primeiro.** Um ref remoto forjado com `git update-ref
+refs/remotes/...` faz o commit local parecer empurrado. O arquivo de resultado pode ser editado
+depois de gravado. Fechar qualquer dos dois exige assinatura que o modo repositório não tem, e os
+dois vão para as questões abertas.
+
+**O que muda.** RF-1001, que passa a dizer o conjunto vigiado. Requisitos 2.6.2.
+
+### D-123. O arquivo de entrada do comando separa fatos com procedência de premissas do usuário, e o resultado carrega as BLOQUEANTES abertas
+
+**Decisão.** O comando de cálculo do modo repositório (`bun run calcular <arquivo>`) recebe um
+JSON com `playbook`, `modelo`, `fatos` e `premissas_do_usuario`.
+
+- Cada chave de `fatos` é campo de `inputs_obrigatorios` do playbook e vem como
+  `{valor, procedencia}`, com `procedencia` igual a `{documento, pagina, trecho_original}`, os três
+  textos não vazios (RF-304). Cada chave de `premissas_do_usuario` é campo de
+  `premissas_do_usuario` do playbook.
+- Chave que a engine não consome é recusada, inclusive campo de diagnóstico do playbook: campo
+  declarado e ignorado é pior que campo ausente (D-084). Chave no grupo errado também é recusada.
+- O par playbook e modelo precisa estar em `modelos_habilitados` (RF-206) e ter implementação no
+  comando. Hoje só `bancos-b3` com `ddm`, que roda por `executarDdm` (D-121). A `ddm` de
+  transmissão não existe, e a `fcff_por_concessao` fica fora até haver regra de tradução entre o
+  playbook e a entrada da engine.
+- O resultado vai para `analises/`, com nome feito do instante, do playbook, do modelo e do hash
+  da entrada, aberto em modo exclusivo: se o arquivo existe, o comando falha em vez de
+  sobrescrever (RF-804).
+- O resultado carrega: a natureza do número; a integridade da D-122, com o hash do commit; as
+  versões de playbook e engine; as regras duras que rodaram, pelo id, e nunca a frase "todas as
+  regras"; os fatos e as premissas como entraram, separados; o resultado desagregado da engine sem
+  alteração (RF-504); e o caminho do arquivo de premissas de interpretação com a lista das
+  premissas BLOQUEANTES em aberto (D-105).
+- A lista é lida da seção BLOQUEANTE do arquivo de premissas, item por item, com o estado copiado
+  como está. Aberta é toda premissa cujo estado não começa com CONFERIDA. Seção ausente ou item
+  sem estado aborta o cálculo sem resultado: falha fechada, porque lista vazia por defeito de
+  leitura diria que o resultado é confiável.
+- Erro de regra dura sai com id, mensagem e motivo (RF-507); erro de entrada sai com o caminho e a
+  mensagem de cada problema; nos dois casos, nada é gravado.
+
+**O que o resultado não é.** Não é o snapshot do RF-801: não tem cotação congelada nem a emenda de
+procedência, que continua aberta. A validação de procedência confere forma, e não verdade: um
+texto inventado passa, e a prova continua sendo quem lê o documento.
+
+**Motivo.** A `EntradaDdm` leva só valores. Aceitá-la crua faria fato da companhia entrar no
+cálculo sem procedência, e o RF-304 vale qualquer que seja a origem. Separar fato de premissa no
+arquivo também deixa visível, no resultado, quem escolheu cada número.
+
+**Descartado.** Aceitar a `EntradaDdm` crua: fato sem procedência. Lista de BLOQUEANTES escrita à
+mão no comando: diverge do arquivo de premissas na primeira atualização. Comando calcular upside
+contra cotação: a cotação não entra, e o RF-803 pede cotação congelada com fonte, que é do
+snapshot.
+
+### D-124. A porta pública do `dominio` exporta o caminho validado, e não a engine crua
+
+**Decisão.** `calcularDdm` e `calcularFcffPorConcessao` saem de `packages/dominio/src/index.ts`. A
+`ddm` fica exposta só por `executarDdm`. A `fcff_por_concessao` fica sem entrada pública de cálculo
+até existir um ponto único equivalente, com os validadores de R-001, R-002 e R-003. Os testes
+continuam importando as engines pelo caminho relativo, como já faziam.
+
+**Motivo.** RF-507 e RF-508. O consumidor da porta pública é o comando de cálculo hoje e o servidor
+MCP depois. Se a porta oferece a engine sem os validadores, o caminho que pula regra dura fica a um
+import de distância, e quem escreve o próximo consumidor escolhe o nome mais curto.
+
+**Limite.** Importar o arquivo da engine pelo caminho continua possível. Isso o guia do agente
+operador proíbe, e a marcação da D-122 não pega, porque não altera arquivo: é a parte que fica
+declaratória.
+
+**Descartado.** Manter os exports com comentário de aviso: comentário não impede import.

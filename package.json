@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p packages/shared/tsconfig.json && tsc --noEmit -p packages/conhecimento/tsconfig.json && tsc --noEmit -p packages/dominio/tsconfig.json && tsc --noEmit -p tools/tsconfig.json",
     "validar-conhecimento": "bun tools/validar-conhecimento.ts",
+    "calcular": "bun tools/calcular/index.ts",
     "mutation": "stryker run",
     "verificar": "bun run test && bun run typecheck && bun run validar-conhecimento",
     "ingest:menu": "cd ingest && TRANSCRIPT_NORMALIZER_HOME=\"$PWD\" uv run --locked --project ../tools/ingest transcript-normalizer",
