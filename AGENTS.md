@@ -354,3 +354,4 @@ de cada uma estão na seção 2 do `CLAUDE.md`.
 11. Faixa de referência por ativo em vez de setorial
 12. Tratar ingestão como automação
 13. Filtro de texto que olha só a primeira ocorrência: no `checarValorativo` a primeira, liberada por antecedente, deixava as seguintes passarem e furava o RP-004 em todo texto da base; achado pelo CodeRabbit na PR #17 e corrigido em 76f05ce
+14. Commit de revisão empurrado para a branch de uma PR já mergeada: o commit fica na branch, não entra na main e nada avisa. Aconteceu na PR #19, com o 5fac5e6, que entrou depois por PR própria. Antes de empurrar correção de revisão, conferir o estado da PR; se já foi mergeada, a correção vai em PR nova. Antes de apagar branch, conferir que `git diff --quiet origin/main <branch>` sai com 0
