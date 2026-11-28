@@ -81,4 +81,34 @@ describe('D-123, falha fechada', () => {
     const texto = SECAO('### B1 sem ponto\n**Estado:** ABERTA.')
     expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/fora do formato/)
   })
+
+  it('título indentado aborta, e não some da lista (revisão da PR #19)', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** CONFERIDA.\n\n ### A2. Segunda\n\n**Estado:** ABERTA.')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/fora do formato/)
+  })
+
+  it('título indentado de outro nível também aborta', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** ABERTA.\n\n   #### A2. Segunda')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/fora do formato/)
+  })
+
+  it('título de nível quatro em coluna zero aborta', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** ABERTA.\n\n#### A2. Segunda')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/fora do formato/)
+  })
+
+  it('segundo Estado no mesmo item aborta, separado por linha vazia', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** CONFERIDA.\n\n**Estado:** ABERTA.')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com mais de uma linha \*\*Estado:\*\*/)
+  })
+
+  it('segundo Estado colado no parágrafo do primeiro também aborta', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** CONFERIDA.\n**Estado:** ABERTA.')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/mais de uma linha/)
+  })
+
+  it('estado vazio depois do trim aborta', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:**   ')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com \*\*Estado:\*\* vazio/)
+  })
 })

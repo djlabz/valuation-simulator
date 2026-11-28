@@ -3317,6 +3317,19 @@ passa a rodar o git sem as variáveis `GIT_*`, com `core.fsmonitor` e `core.untr
 desligados, e a listar arquivo não rastreado só pelos `.gitignore`, que estão no conjunto. Cada
 correção tem teste que cai quando ela sai.
 
+**Achado da revisão da PR #19, corrigido dentro da etapa.** Um filtro `clean` declarado em
+`.git/info/attributes` e na configuração local, os dois fora do conjunto vigiado, faz o `git
+status` comparar o conteúdo depois do filtro: uma edição que o filtro desfaz compara igual ao
+commit, e a engine roda o código editado com a integridade limpa. Provado em runtime. O comando
+passa a comparar, para cada arquivo rastreado do conjunto, o `git hash-object --no-filters` do
+arquivo no disco com o blob do HEAD, o que lê os bytes como estão e não depende de filtro, de
+fsmonitor nem de marca no índice. As checagens anteriores continuam, porque são elas que explicam
+o motivo da marcação; o que só a comparação sem filtro acha vai para lista própria, com marcação
+própria. **Consequência aceita:** num checkout com `core.autocrlf` no Windows, o arquivo tem CRLF
+no disco e LF no commit, e o resultado sai marcado sem ninguém ter editado nada. É falso positivo,
+aceito pelo mesmo motivo do commit sem branch remota: a marcação não bloqueia o cálculo, e o falso
+negativo seria o resultado esconder que o código mudou.
+
 **Limites que ficam, com teste afirmando o primeiro.** Um ref remoto forjado com `git update-ref
 refs/remotes/...` faz o commit local parecer empurrado. O arquivo de resultado pode ser editado
 depois de gravado. Fechar qualquer dos dois exige assinatura que o modo repositório não tem, e os

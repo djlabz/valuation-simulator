@@ -150,6 +150,43 @@ describe('RF-507, erro sai estruturado e nada é gravado', () => {
   })
 })
 
+describe('revisão da PR #19, erro de disco e de YAML sai estruturado', () => {
+  it('playbook com YAML quebrado vira erro de entrada com a orientação do validador', () => {
+    const raiz = raizTemporaria()
+    writeFileSync(join(raiz, 'conhecimento/playbooks/bancos-b3.yaml'), 'modelos_habilitados: [\n')
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: {
+        erro: 'entrada',
+        problemas: [{ caminho: 'playbook', mensagem: expect.stringMatching(/não é YAML válido; rode bun run validar-conhecimento/) }],
+      },
+    })
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('arquivo de premissas ausente vira erro de leitura de premissas', () => {
+    const raiz = raizTemporaria()
+    rmSync(join(raiz, 'docs/premissas-de-interpretacao-ddm.md'))
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'premissas_de_interpretacao', mensagem: expect.stringMatching(/não consegui ler o arquivo \(ENOENT\)/) },
+    })
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('analises/ que não pode ser pasta vira erro de gravação', () => {
+    const raiz = raizTemporaria()
+    writeFileSync(join(raiz, 'analises'), 'sou um arquivo')
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'gravacao', mensagem: expect.stringMatching(/não consegui criar a pasta analises/) },
+    })
+  })
+})
+
 describe('RF-206, D-123, o par playbook e modelo', () => {
   it('modelo fora de modelos_habilitados é recusado por RF-206', () => {
     const raiz = raizTemporaria()
