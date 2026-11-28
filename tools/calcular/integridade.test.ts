@@ -215,6 +215,38 @@ describe('inspeção da PR C, desvios do git pelo ambiente e pela configuração
     expect(r.arquivos_modificados).toContain('packages/dominio/src/engine.ts')
   })
 
+  it('filtro clean em .git/info/attributes não esconde a edição (revisão da PR #19)', () => {
+    const raiz = repositorio()
+    writeFileSync(join(raiz, '.git/info/attributes'), 'packages/dominio/src/engine.ts filter=disfarce\n')
+    git(raiz, 'config', 'filter.disfarce.clean', "sed 's/x = 2/x = 1/'")
+    escrever(raiz, 'packages/dominio/src/engine.ts', 'export const x = 2\n')
+    // índice atualizado com o conteúdo filtrado: o status comum não vê nada
+    git(raiz, 'add', 'packages/dominio/src/engine.ts')
+    expect(git(raiz, 'status', '--porcelain')).toBe('')
+    const r = verificarIntegridade(raiz)
+    expect(r.codigo_ou_conhecimento_modificado).toBe(true)
+    expect(r.arquivos_com_conteudo_diferente_do_commit).toEqual(['packages/dominio/src/engine.ts'])
+    expect(r.marcacoes.join('\n')).toMatch(/conteúdo diferente do commit sem aparecer no git status/)
+  })
+
+  it('consequência aceita: CRLF no disco com core.autocrlf sai marcado, sem edição de conteúdo', () => {
+    const raiz = repositorio()
+    git(raiz, 'config', 'core.autocrlf', 'true')
+    escrever(raiz, 'packages/dominio/src/engine.ts', 'export const x = 1\r\n')
+    git(raiz, 'add', 'packages/dominio/src/engine.ts')
+    expect(git(raiz, 'status', '--porcelain')).toBe('')
+    const r = verificarIntegridade(raiz)
+    expect(r.arquivos_com_conteudo_diferente_do_commit).toEqual(['packages/dominio/src/engine.ts'])
+  })
+
+  it('arquivo editado comum aparece só na lista do status, e não na do conteúdo diferente', () => {
+    const raiz = repositorio()
+    escrever(raiz, 'packages/dominio/src/engine.ts', 'export const x = 2\n')
+    const r = verificarIntegridade(raiz)
+    expect(r.arquivos_modificados).toEqual(['packages/dominio/src/engine.ts'])
+    expect(r.arquivos_com_conteudo_diferente_do_commit).toEqual([])
+  })
+
   it('LIMITE registrado: ref remoto forjado faz o commit local parecer empurrado', () => {
     // este teste afirma o limite, para ele não sumir de vista (D-074): se um dia a
     // marcação passar a pegar o ref forjado, o teste cai e o limite sai do AGENTS

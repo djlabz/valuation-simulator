@@ -1,4 +1,4 @@
-import { closeSync, mkdirSync, openSync, writeSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
 import { EntradaDdm, ResultadoDdm } from '@valuation/dominio'
 import { z } from 'zod'
@@ -46,6 +46,7 @@ const Integridade = z.strictObject({
   codigo_ou_conhecimento_modificado: z.boolean().nullable(),
   arquivos_modificados: z.array(z.string()),
   arquivos_com_alteracao_escondida: z.array(z.string()),
+  arquivos_com_conteudo_diferente_do_commit: z.array(z.string()),
   marcacoes: z.array(z.string()),
 })
 
@@ -118,21 +119,32 @@ export class ErroDeGravacao extends Error {
  */
 export function gravarResultado(raiz: string, nome: string, resultado: ResultadoDoComando): string {
   const pasta = join(raiz, 'analises')
-  mkdirSync(pasta, { recursive: true })
+  const codigo = (erro: unknown) => (erro as NodeJS.ErrnoException).code ?? 'erro de disco'
+  try {
+    mkdirSync(pasta, { recursive: true })
+  } catch (erro) {
+    throw new ErroDeGravacao(`não consegui criar a pasta analises/ (${codigo(erro)})`)
+  }
   const relativo = join('analises', nome)
+  const absoluto = join(raiz, relativo)
   let fd: number
   try {
-    fd = openSync(join(raiz, relativo), 'wx')
+    fd = openSync(absoluto, 'wx')
   } catch (erro) {
-    if ((erro as NodeJS.ErrnoException).code === 'EEXIST') {
+    if (codigo(erro) === 'EEXIST') {
       throw new ErroDeGravacao(`RF-804: ${relativo} já existe, e o comando não sobrescreve resultado`)
     }
-    throw erro
+    throw new ErroDeGravacao(`não consegui criar ${relativo} (${codigo(erro)})`)
   }
   try {
     writeSync(fd, `${JSON.stringify(resultado, null, 2)}\n`)
-  } finally {
+  } catch (erro) {
+    // o arquivo foi criado por esta execução, pela abertura exclusiva acima, e
+    // ficaria vazio ou pela metade: fecha e apaga só ele (revisão da PR #19)
     closeSync(fd)
+    unlinkSync(absoluto)
+    throw new ErroDeGravacao(`a escrita de ${relativo} falhou, e o arquivo foi apagado (${codigo(erro)})`)
   }
+  closeSync(fd)
   return relativo
 }

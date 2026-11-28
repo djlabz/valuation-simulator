@@ -152,6 +152,9 @@ E mais:
 - **Nunca ponha o valor ao lado da cotação**, nem calcule ou comente diferença entre os dois.
 - **Mostre a conta aberta:** os anos com lucro, retenção, dividendo e valor descontado, a
   perpetuidade e a soma, como estão em `resultado`. O usuário confere a conta, não acredita nela.
+- Se o resultado sair **marcado sem que você nem o usuário tenham editado nada**, mostre a
+  marcação como está e diga isso ao usuário. Não tente limpar a marcação editando, restaurando ou
+  reconfigurando arquivo ou o git.
 - Mostre as premissas como **informadas pelo usuário**, e os fatos com a procedência.
 - Ano com `aporte_implicito: true` é ano em que o dividendo calculado saiu negativo. Descreva o
   que aconteceu na conta, sem qualificar o ano.

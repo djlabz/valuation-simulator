@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * Marcação de código ou conhecimento modificado (D-118, D-122, RF-1001).
@@ -38,6 +39,9 @@ export interface Integridade {
   codigo_ou_conhecimento_modificado: boolean | null
   arquivos_modificados: string[]
   arquivos_com_alteracao_escondida: string[]
+  // conteúdo diferente do commit que o git status não mostrou: filtro de conteúdo,
+  // conversão de fim de linha ou outro desvio do git (revisão da PR #19)
+  arquivos_com_conteudo_diferente_do_commit: string[]
   marcacoes: string[]
 }
 
@@ -62,10 +66,11 @@ function ambienteSemGit(): NodeJS.ProcessEnv {
  */
 const CONFIGURACAO_FIXA = ['-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false']
 
-function git(raiz: string, args: string[]): SaidaGit {
+function git(raiz: string, args: string[], entrada?: string): SaidaGit {
   const r = spawnSync('git', ['-C', raiz, ...CONFIGURACAO_FIXA, ...args], {
     encoding: 'utf8',
     env: ambienteSemGit(),
+    ...(entrada === undefined ? {} : { input: entrada }),
   })
   if (r.error !== undefined || r.status !== 0) return { ok: false, saida: '' }
   return { ok: true, saida: r.stdout }
@@ -79,6 +84,7 @@ function naoVerificavel(motivo: string): Integridade {
     codigo_ou_conhecimento_modificado: null,
     arquivos_modificados: [],
     arquivos_com_alteracao_escondida: [],
+    arquivos_com_conteudo_diferente_do_commit: [],
     marcacoes: [`INTEGRIDADE NÃO VERIFICÁVEL: ${motivo} (D-122)`],
   }
 }
@@ -117,6 +123,72 @@ function lerEscondidos(saida: string): string[] {
     .map((linha) => linha.slice(2))
 }
 
+/**
+ * Compara o conteúdo do disco com o blob do commit, sem passar por filtro (revisão
+ * da PR #19, D-122). O `git status` compara o conteúdo depois do filtro `clean`
+ * dos atributos, e um filtro declarado em .git/info/attributes e na configuração
+ * local, fora do conjunto vigiado, faz uma edição comparar igual ao commit. O
+ * `git hash-object --no-filters` lê os bytes do disco como estão.
+ *
+ * Consequência aceita: num checkout com `core.autocrlf` no Windows, o arquivo tem
+ * CRLF no disco e LF no commit, e sai marcado sem ninguém ter editado. É falso
+ * positivo, que a D-122 aceita porque a marcação não bloqueia o cálculo.
+ *
+ * Devolve null quando o git falha, e a integridade vira não verificável.
+ */
+function divergentesSemFiltro(raiz: string, commit: string): string[] | null {
+  const arvore = git(raiz, ['ls-tree', '-r', '-z', commit, '--', ...CONJUNTO_VIGIADO])
+  if (!arvore.ok) return null
+  const divergentes: string[] = []
+  const regulares: { caminho: string; blob: string }[] = []
+  for (const entrada of arvore.saida.split('\0').filter((e) => e !== '')) {
+    const tab = entrada.indexOf('\t')
+    const [modo, , blob] = entrada.slice(0, tab).split(' ') as [string, string, string]
+    const caminho = entrada.slice(tab + 1)
+    const noDisco = join(raiz, caminho)
+    if (!existsSync(noDisco) && !lstatSyncSeguro(noDisco)) {
+      divergentes.push(caminho)
+      continue
+    }
+    const estado = lstatSync(noDisco)
+    if (modo === '120000') {
+      // link simbólico: o blob é o texto do alvo
+      const alvo = git(raiz, ['cat-file', 'blob', blob])
+      if (!alvo.ok) return null
+      if (!estado.isSymbolicLink() || readlinkSync(noDisco) !== alvo.saida) divergentes.push(caminho)
+      continue
+    }
+    if (!estado.isFile()) {
+      // arquivo do commit que virou link, pasta ou outra coisa no disco
+      divergentes.push(caminho)
+      continue
+    }
+    regulares.push({ caminho, blob })
+  }
+  if (regulares.length === 0) return divergentes.sort()
+  const hashes = git(
+    raiz,
+    ['hash-object', '--no-filters', '--stdin-paths'],
+    `${regulares.map((r) => r.caminho).join('\n')}\n`,
+  )
+  if (!hashes.ok) return null
+  const calculados = hashes.saida.trim().split('\n')
+  if (calculados.length !== regulares.length) return null
+  regulares.forEach((r, i) => {
+    if (calculados[i] !== r.blob) divergentes.push(r.caminho)
+  })
+  return divergentes.sort()
+}
+
+function lstatSyncSeguro(caminho: string): boolean {
+  try {
+    lstatSync(caminho)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function verificarIntegridade(raiz: string): Integridade {
   const dentro = git(raiz, ['rev-parse', '--is-inside-work-tree'])
   if (!dentro.ok || dentro.saida.trim() !== 'true') {
@@ -153,7 +225,8 @@ export function verificarIntegridade(raiz: string): Integridade {
     ...CONJUNTO_VIGIADO,
   ])
   const remoto = git(raiz, ['branch', '-r', '--contains', commit])
-  if (!status.ok || !lsFiles.ok || !naoRastreados.ok || !remoto.ok) {
+  const semFiltro = divergentesSemFiltro(raiz, commit)
+  if (!status.ok || !lsFiles.ok || !naoRastreados.ok || !remoto.ok || semFiltro === null) {
     return naoVerificavel('o git falhou ao listar o estado dos arquivos')
   }
 
@@ -162,7 +235,10 @@ export function verificarIntegridade(raiz: string): Integridade {
   ].sort()
   const escondidos = lerEscondidos(lsFiles.saida).sort()
   const emRemoto = remoto.saida.trim().length > 0
-  const modificado = modificados.length > 0 || escondidos.length > 0
+  // as checagens anteriores explicam o motivo; a comparação sem filtro pega o que
+  // elas não viram, e só o que sobra dela entra na lista própria
+  const conteudoDiferente = semFiltro.filter((c) => !modificados.includes(c) && !escondidos.includes(c))
+  const modificado = modificados.length > 0 || escondidos.length > 0 || conteudoDiferente.length > 0
 
   const marcacoes: string[] = []
   if (modificado) {
@@ -174,6 +250,12 @@ export function verificarIntegridade(raiz: string): Integridade {
     marcacoes.push(
       'arquivo do conjunto vigiado marcado com assume-unchanged ou skip-worktree, o que o tira ' +
         'do git status sem desfazer a alteração (D-122)',
+    )
+  }
+  if (conteudoDiferente.length > 0) {
+    marcacoes.push(
+      'arquivo do conjunto vigiado com conteúdo diferente do commit sem aparecer no git status, ' +
+        'por filtro de conteúdo, conversão de fim de linha ou outro desvio do git (D-122)',
     )
   }
   if (!emRemoto) {
@@ -189,6 +271,7 @@ export function verificarIntegridade(raiz: string): Integridade {
     codigo_ou_conhecimento_modificado: modificado,
     arquivos_modificados: modificados,
     arquivos_com_alteracao_escondida: escondidos,
+    arquivos_com_conteudo_diferente_do_commit: conteudoDiferente,
     marcacoes,
   }
 }

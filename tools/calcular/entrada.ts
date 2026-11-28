@@ -76,7 +76,20 @@ export function carregarPlaybook(raiz: string, id: string): Playbook {
       { caminho: 'playbook', mensagem: `playbook "${id}" não existe em conhecimento/playbooks/` },
     ])
   }
-  const lido = EsquemaDePlaybook.safeParse(parseYaml(texto))
+  let documento: unknown
+  try {
+    documento = parseYaml(texto)
+  } catch {
+    // YAML que nem chega a ser lido vira o mesmo erro de playbook inválido, e não
+    // exceção crua (revisão da PR #19)
+    throw new ErroDeEntrada([
+      {
+        caminho: 'playbook',
+        mensagem: `playbook "${id}" não é YAML válido; rode bun run validar-conhecimento`,
+      },
+    ])
+  }
+  const lido = EsquemaDePlaybook.safeParse(documento)
   if (!lido.success) {
     throw new ErroDeEntrada([
       {

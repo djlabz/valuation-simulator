@@ -64,8 +64,17 @@ export function lerBloqueantes(texto: string, arquivo: string): PremissaBloquean
       atual = { id: item[1] as string, titulo: (item[2] as string).trim(), estado: null }
       continue
     }
-    if (/^### /.test(linha)) {
+    // Título indentado, de qualquer nível, e título de nível 3 ou mais fora do
+    // formato abortam: o markdown aceita os dois como título, e pular a linha
+    // deixaria a premissa dela de fora da lista em silêncio (revisão da PR #19)
+    if (/^\s+#{1,6}(\s|$)/.test(linha) || /^#{3,6}(\s|$)/.test(linha)) {
       throw new ErroDeLeituraDePremissas(arquivo, `título de premissa fora do formato: "${linha}"`)
+    }
+    const estado = ESTADO.exec(linha)
+    // Segundo **Estado:** no mesmo item aborta, inclusive colado no parágrafo do
+    // primeiro: a linha pode ser o estado de uma premissa cujo título não foi lido
+    if (estado !== null && atual !== null && atual.estado !== null) {
+      throw new ErroDeLeituraDePremissas(arquivo, `premissa ${atual.id} com mais de uma linha **Estado:**`)
     }
     if (lendoEstado && atual !== null && atual.estado !== null) {
       if (linha.trim() === '') {
@@ -75,9 +84,12 @@ export function lerBloqueantes(texto: string, arquivo: string): PremissaBloquean
       }
       continue
     }
-    const estado = ESTADO.exec(linha)
-    if (estado !== null && atual !== null && atual.estado === null) {
-      atual.estado = (estado[1] as string).trim()
+    if (estado !== null && atual !== null) {
+      const valor = (estado[1] as string).trim()
+      if (valor === '') {
+        throw new ErroDeLeituraDePremissas(arquivo, `premissa ${atual.id} com **Estado:** vazio`)
+      }
+      atual.estado = valor
       lendoEstado = true
     }
   }

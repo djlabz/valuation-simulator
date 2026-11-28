@@ -159,7 +159,15 @@ export function executarComando(parametros: {
 
     // As BLOQUEANTES antes do cálculo: se o arquivo de premissas não puder ser
     // lido, nada é calculado e nada é gravado (falha fechada, D-123)
-    const textoPremissas = readFileSync(join(raiz, implementacao.arquivo_premissas), 'utf8')
+    let textoPremissas: string
+    try {
+      textoPremissas = readFileSync(join(raiz, implementacao.arquivo_premissas), 'utf8')
+    } catch (erro) {
+      throw new ErroDeLeituraDePremissas(
+        implementacao.arquivo_premissas,
+        `não consegui ler o arquivo (${(erro as NodeJS.ErrnoException).code ?? 'erro de leitura'})`,
+      )
+    }
     const abertas = bloqueantesAbertas(textoPremissas, implementacao.arquivo_premissas)
 
     const resultadoDaEngine = implementacao.executar(montada.entrada)
