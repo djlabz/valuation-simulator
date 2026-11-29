@@ -27,11 +27,18 @@ function atalhosDoPackageJson(): string[] {
   return Object.keys(pacote.scripts ?? {}).sort()
 }
 
-/** Cada token que vem depois de `bun run` no guia, sem repetição. */
+/** Marca de `bun run` sem nome depois dele, que nunca é nome de atalho e por isso reprova. */
+const SEM_NOME = '(bun run sem nome de atalho)'
+
+/**
+ * Cada token que vem depois de `bun run` no guia, sem repetição. Toda ocorrência de
+ * `bun run` conta, inclusive a que não tem nome depois, como `` `bun run` `` dentro de
+ * uma frase: essa vira SEM_NOME e reprova no teste dos inexistentes (revisão da PR #22).
+ */
 function citadosNoGuia(): string[] {
   const texto = readFileSync(join(RAIZ, 'GUIA-DE-USO.md'), 'utf8')
   const citados = new Set<string>()
-  for (const m of texto.matchAll(/bun\s+run\s+([^\s`|)]+)/g)) citados.add(m[1] as string)
+  for (const m of texto.matchAll(/\bbun\s+run(?![\w:-])(?:\s+([^\s`|)]+))?/g)) citados.add(m[1] ?? SEM_NOME)
   return [...citados].sort()
 }
 
