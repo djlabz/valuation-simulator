@@ -1,0 +1,4 @@
+id: M-018
+playbooks: [bancos-b3]
+campo_relacionado: custo_capital_proprio_ke
+texto: "Com o mesmo fluxo de caixa, uma taxa de desconto menor dá um valor presente maior, e uma taxa maior dá um valor presente menor. A diferença vem só da taxa, e não de a empresa lucrar ou crescer mais."

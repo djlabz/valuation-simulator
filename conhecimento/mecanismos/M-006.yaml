@@ -1,0 +1,4 @@
+id: M-006
+playbooks: [bancos-b3]
+campo_relacionado: horizonte_anos
+texto: "Não se sabe com precisão quanto uma empresa vai lucrar no ano seguinte, e a projeção fica mais difícil quanto mais distante no tempo está o ano projetado."

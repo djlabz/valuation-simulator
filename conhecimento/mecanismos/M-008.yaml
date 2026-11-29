@@ -1,0 +1,4 @@
+id: M-008
+playbooks: [bancos-b3]
+campo_relacionado: crescimento_perpetuidade
+texto: "A perpetuidade é uma fórmula que substitui a soma de fluxos de caixa sem fim por um valor só, mais simples de calcular."

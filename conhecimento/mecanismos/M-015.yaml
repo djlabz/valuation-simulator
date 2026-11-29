@@ -1,0 +1,5 @@
+id: M-015
+playbooks: [bancos-b3]
+modelo: ddm
+campo_relacionado: crescimento_rwa
+texto: "O capital do banco está ligado ao RWA, e é esse capital que permite ao banco emprestar. Para a carteira de empréstimos crescer, o banco precisa de capital. Quando o capital não acompanha, as saídas são reduzir o dividendo ou fazer uma captação."
