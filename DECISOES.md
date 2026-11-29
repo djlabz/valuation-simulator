@@ -3494,3 +3494,54 @@ frase de efeito no M-013, no M-014, no M-016 e no M-017.
 - Acrescentar frase de efeito a cada texto: seria o agente escrevendo conhecimento (RNF-013), e
   repetiria o M-018.
 - Tirar os quatro textos.
+
+## Sessão de 29/11/2026
+
+### D-128. O projeto tem um guia de uso para gente, que lista só os atalhos do projeto e é mantido igual ao package.json por teste (revisa o item 5 da D-110)
+
+**Decisão.** Entra na raiz o `GUIA-DE-USO.md`, para a pessoa que clona o repositório, ao lado do
+`GUIA-AGENTE-OPERADOR.md`, que é do agente que opera o cálculo. Ele diz o que instalar e o primeiro
+uso, os atalhos do `package.json` agrupados por assunto, o fluxo de um vídeo e o de um cálculo, o
+que fica fora do git e precisa ir junto numa troca de máquina, os três modos de uso da D-118 e
+para que serve cada guia.
+
+1. O guia lista só os atalhos do projeto, com o que cada um faz, se recebe argumento e o que grava.
+   Não copia opção da biblioteca de transcrição: para opção, aponta o `--help` do atalho e o menu.
+2. O guia diz como operar, e não como analisar: nenhum número de premissa, nenhuma linguagem
+   valorativa, nenhuma frase sobre ativo (RP-001, RP-004, RNF-013).
+3. O teste `tools/guia-de-uso.test.ts` mantém o guia e o `package.json` iguais nos dois sentidos:
+   todo atalho aparece no guia como `bun run <nome>`, e todo `bun run` citado no guia é seguido do
+   nome de um atalho que existe. Um terceiro caso recusa os dois lados vazios, para o teste não
+   ficar verde sem substrato (D-052).
+
+**Limite do teste, declarado.** O teste confere nomes, e não o que o guia diz de cada atalho. Um
+atalho que muda de comando e mantém o nome continua verde, e a descrição dele no guia passa a
+precisar de leitura humana.
+
+**O que muda na D-110.** O item 5 deixa os atalhos e as flags do projeto no `AGENTS.md` e no
+`INGESTAO-video-transcricao.md`. A lista de atalhos passa a morar no guia de uso, que é a única
+cópia conferida por teste, e o `AGENTS.md` aponta para ela. O resto do item 5 continua: o projeto
+não mantém manual que traduz o `--help` da biblioteca, e a referência das opções dela é o `--help` e
+o README dela. O `INGESTAO-video-transcricao.md` continua como registro de pesquisa e não é editado.
+
+**Motivo.** Quem clonava o repositório encontrava um README dizendo Passo 0 e nenhuma linha de
+código, e os documentos dos agentes. Os atalhos estavam no `package.json` e num parágrafo do
+`AGENTS.md`, sem dizer o que cada um grava, e três deles mexem em arquivo rastreado ou fora de
+`ingest/runs/`: `ingest:upgrade`, `ingest:pack-update` e `ingest:propor`. Lista escrita à mão
+diverge do `package.json` no primeiro atalho novo, que é o caminho da D-064 entre requisitos e
+playbook; o teste é a garantia do dia seguinte. A D-110 recusou o manual porque ele traduzia o
+`--help` de uma versão da biblioteca. O guia não traduz, então o motivo dela não alcança o guia.
+
+**Descartado.**
+- Pôr o guia dentro do README: mistura descrição do produto com operação, e prende o README ao
+  teste.
+- Copiar as opções da biblioteca: envelhece a cada subida (D-109, D-110).
+- Gerar o guia a partir do `package.json` por script: o `package.json` não tem descrição, e texto
+  gerado não diz quando usar nem o que grava.
+- Teste num sentido só: o guia citando atalho apagado ficaria verde.
+- Repetir no guia o comando por trás de cada atalho: seria uma segunda cópia a testar.
+- Pôr o teste em `packages/conhecimento`, ao lado da equivalência de documento: o guia não é
+  conhecimento.
+
+**Requisitos.** O RNF-007 passa a citar o guia de uso. Versão 2.6.4, patch pelo critério da D-078:
+documentação de uso, sem tipo novo de item, sem modo novo e sem alteração de escopo.

@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.6.3
+**Versão:** 2.6.4
 **Data:** 29 de novembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.6.3:** o RNF-007 passa a citar o guia de uso, para quem clona o repositório, com os atalhos do `package.json` mantidos iguais ao guia por teste (D-128). Patch pelo critério da D-078: documentação de uso, sem tipo novo de item, sem modo novo e sem alteração de escopo. Sem alteração de estrutura de input nem de premissa.
 
 **Alterações desde 2.6.2:** o filtro de probabilidade de desfecho (RP-007) passa a valer também para todo campo de texto do mecanismo de cálculo (RF-125), para `o_que_verificar` e `por_que_importa` da heurística (RF-106) e para a `ajuda` de premissa do playbook (RF-112), e não só para o evento (D-125). `bancos-b3` vai para 0.6.0, com a `ajuda` de `custo_capital_proprio_ke` e a de `crescimento_perpetuidade`, textos aprovados pelo curador (D-112), e a base ganha os primeiros mecanismos de cálculo, em `conhecimento/mecanismos/`. O RF-125 passa a dizer que o mecanismo explica também do que uma premissa é composta ou o que usá-la supõe, e que os mecanismos se leem em conjunto (D-127). Patch pelo critério da D-078: não há tipo novo de item nem estrutura nova, e muda o que a validação recusa e o texto de ajuda de dois campos. Sem alteração de estrutura de input nem de premissa.
 
@@ -486,7 +488,7 @@ Valor ponderado                 R$ 41,69
 | RNF-004 | **Instalação.** Empacotamento Electron sem dependência de serviço externo |
 | RNF-005 | **Verificação.** Suíte de testes executada com exit code verbatim, sem interpretação de saída |
 | RNF-006 | **Rate limiting.** Consumo de providers respeita limites publicados e não dispara requisição por ativo fora de interesse |
-| RNF-007 | **Governança.** `CLAUDE.md` e `AGENTS.md` como constituição do agente de desenvolvimento, `DECISOES.md` como log numerado; e o guia do agente operador para quem opera o cálculo no modo repositório (D-118) |
+| RNF-007 | **Governança.** `CLAUDE.md` e `AGENTS.md` como constituição do agente de desenvolvimento, `DECISOES.md` como log numerado; o guia do agente operador para quem opera o cálculo no modo repositório (D-118); e o guia de uso para quem clona o repositório, com os atalhos do `package.json` mantidos iguais por teste (D-128) |
 | RNF-008 | **Imutabilidade em runtime.** Conhecimento carregado no boot permanece constante durante a sessão |
 | RNF-009 | **Manutenção do conhecimento.** Notas e eventos crescem com a carteira acompanhada. A v1 limita cobertura aos ativos monitorados, e `revisar_em` funciona como fila de trabalho |
 | RNF-010 | **Justificativa obrigatória.** Toda implementação é acompanhada de explicação do que foi feito, do requisito que atende e das alternativas descartadas. Código entregue sem justificativa é entrega incompleta |
