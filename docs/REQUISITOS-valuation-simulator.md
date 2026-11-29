@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.6.2
-**Data:** 28 de novembro de 2026
+**Versão:** 2.6.3
+**Data:** 29 de novembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.6.2:** o filtro de probabilidade de desfecho (RP-007) passa a valer também para todo campo de texto do mecanismo de cálculo (RF-125), para `o_que_verificar` e `por_que_importa` da heurística (RF-106) e para a `ajuda` de premissa do playbook (RF-112), e não só para o evento (D-125). Patch pelo critério da D-078: não há tipo novo de item nem estrutura nova, e muda o que a validação recusa. Sem alteração de estrutura de input nem de premissa.
 
 **Alterações desde 2.6.1:** o RF-1001 passa a dizer o conjunto que a marcação do modo repositório vigia: além de `packages/` e `conhecimento/`, `tools/`, `package.json`, `bun.lock`, `tsconfig.base.json`, `bunfig.toml`, `.gitignore` e os arquivos de premissas de interpretação, com arquivo escondido do índice e commit sem branch remota também marcados, e integridade não verificável fora de repositório git (D-122). Patch pelo critério da D-078: o modo repositório já está no escopo da v1, e muda o que a marcação dele confere. Sem alteração de estrutura de input nem de premissa.
 
@@ -195,13 +197,13 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 | RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
-| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111) |
+| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125) |
 | RF-107 | Heurística pode vincular-se a uma premissa por `campo_relacionado`, e então o alerta aparece junto ao campo no momento do preenchimento |
 | RF-108 | Heurísticas com `divergencia: true` apresentam as visões conflitantes lado a lado, sem que o sistema escolha uma |
 | RF-109 | Nota de ativo registra característica estrutural de uma empresa. Pode restringir modelos habilitados e adicionar heurísticas. Não pode ampliar a lista de modelos, alterar regras duras ou múltiplos bloqueados |
 | RF-110 | Evento registra circunstância temporária e exige `validade_ate` e `revisar_em`. Evento sem prazo é rejeitado na ingestão. Evento vencido é ocultado automaticamente |
 | RF-111 | Evento descreve fato e mecanismo. Não qualifica probabilidade de desfecho (RP-007) |
-| RF-112 | Nenhum item de conhecimento contém valor de premissa (RP-006) |
+| RF-112 | Nenhum item de conhecimento contém valor de premissa (RP-006). A `ajuda` de premissa do playbook também não qualifica probabilidade de desfecho (RP-007, D-125) |
 | RF-113 | Faixa de referência declara mínimo e máximo, na unidade da premissa, número de observações, base, confiança e data, e, quando a premissa é taxa ou crescimento, se está em termos nominais ou reais. É sempre setorial e agregada, nunca por ativo individual, e entra no playbook do setor em que a fonte usou o valor. Agregada quer dizer observações de pelo menos duas fontes independentes; o número de observações conta uma por fonte, e a atribuição que uma fonte faz a terceiro não conta como fonte. A `base` descreve o tipo de fonte, sem nome de autor (D-108). Valor que a fonte calibrou dentro do próprio método não entra como observação (D-112, D-115) |
 | RF-114 | Faixa com data superior a 12 meses é exibida marcada como desatualizada |
 | RF-115 | Valor digitado fora da faixa gera indicação informativa e não impede o prosseguimento. Quando a premissa é taxa ou crescimento, a indicação só é gerada se a faixa estiver nos mesmos termos, nominais ou reais, do cálculo (D-114) |
@@ -249,7 +251,7 @@ Todo alerta gerado por heurística, nota ou evento segue quatro blocos. A estrut
 
 | ID | Requisito |
 |---|---|
-| RF-125 | Mecanismo de cálculo explica o efeito de uma premissa ou de uma parte do modelo no resultado. Declara `id`, `playbooks` e `texto`. `playbooks` é lista com pelo menos um id, e cada um tem que existir. Pode declarar `modelo`, que precisa estar entre os modelos habilitados de todos os playbooks da lista, e `campo_relacionado`, que precisa ser premissa do usuário em todos eles. Vários mecanismos podem apontar o mesmo campo, e um mecanismo pode não apontar campo nenhum. Não aponta documento, não tem severidade e não gera alerta (RF-106, RF-116). Nenhum campo de texto contém percentual, número decimal ou valor em reais (RF-112) nem vocabulário valorativo (RP-004). Não liga característica de empresa a ponta de faixa de referência nem marca ponto dentro dela (D-120) |
+| RF-125 | Mecanismo de cálculo explica o efeito de uma premissa ou de uma parte do modelo no resultado. Declara `id`, `playbooks` e `texto`. `playbooks` é lista com pelo menos um id, e cada um tem que existir. Pode declarar `modelo`, que precisa estar entre os modelos habilitados de todos os playbooks da lista, e `campo_relacionado`, que precisa ser premissa do usuário em todos eles. Vários mecanismos podem apontar o mesmo campo, e um mecanismo pode não apontar campo nenhum. Não aponta documento, não tem severidade e não gera alerta (RF-106, RF-116). Nenhum campo de texto contém percentual, número decimal ou valor em reais (RF-112) nem vocabulário valorativo (RP-004), nem qualificação de probabilidade de desfecho (RP-007, D-125). Não liga característica de empresa a ponta de faixa de referência nem marca ponto dentro dela (D-120) |
 
 > **Por que mecanismo não é heurística.** A heurística diz onde ler no documento e do que desconfiar, e por isso aponta documento e gera alerta. O mecanismo diz o que o valor faz na conta, e não depende de documento nenhum. Forçar um no formato do outro obrigaria a preencher campo com conteúdo que ninguém pediu (RNF-013).
 

@@ -62,10 +62,10 @@ export const dataCompleta = (campo: string, requisito: string) =>
 
 // ---------------------------------------------------------------------------
 // Os três filtros de texto. Ficam como função de checagem para poderem ser
-// compostos: campo de ajuda de premissa é texto de interface E não pode carregar
-// valor, e descrição de evento é texto de interface E não pode qualificar
-// probabilidade. Duplicar a lista de padrões para cada combinação daria duas
-// cópias que divergem.
+// compostos: descrição de evento é texto de interface E não pode qualificar
+// probabilidade, e ajuda de premissa e mecanismo de cálculo são texto de
+// interface E não carregam valor E não qualificam probabilidade (D-125).
+// Duplicar a lista de padrões para cada combinação daria cópias que divergem.
 // ---------------------------------------------------------------------------
 
 /**
@@ -119,15 +119,27 @@ function checarValorDePremissa(
 }
 
 /**
- * Qualificação de probabilidade na voz do sistema (RF-111, RP-007).
+ * Qualificação de probabilidade na voz do sistema (RP-007, D-125).
+ *
+ * Vale para descrição e mecanismo de evento (RF-111), para todo campo de texto de
+ * mecanismo de cálculo (RF-125), para `o_que_verificar` e `por_que_importa` da
+ * heurística (RF-106, RF-116) e para a ajuda de premissa do playbook (RF-112).
  *
  * Os padrões são estreitos de propósito. Evento pode citar classificação da
  * companhia, tipo "a companhia classifica o risco como possível", que é fato com
  * procedência e não juízo do software. O que se recusa é o sistema afirmando
  * desfecho por conta própria.
+ *
+ * O primeiro padrão não usa `\b` antes do "é": em expressão regular de JS, `\b`
+ * só conhece [A-Za-z0-9_], e "é" depois de espaço não formava fronteira nenhuma,
+ * então o padrão nunca casou desde que nasceu (D-125). A fronteira aqui é "nada
+ * de letra, dígito ou sublinhado antes", com a flag u para \p{L} valer.
+ *
+ * Exportada para o teste, que exercita cada padrão separadamente e falha se um
+ * padrão novo entrar sem caso próprio (D-074).
  */
-const PADROES_DE_PROBABILIDADE = [
-  /\bé\s+(?:pouco\s+)?prov[áa]vel\b/i,
+export const PADROES_DE_PROBABILIDADE: readonly RegExp[] = [
+  /(?<![\p{L}\p{N}_])é\s+(?:pouco\s+)?prov[áa]vel\b/iu,
   /\b(?:mais|menos)\s+prov[áa]vel\b/i,
   /\bimprov[áa]vel\b/i,
   /\bprobabilidade\s+de\b/i,
@@ -149,7 +161,7 @@ function checarProbabilidade(
         code: 'custom',
         message:
           `${requisito}, RP-007: ${campo} qualifica probabilidade ("${achado[0]}"). ` +
-          'Evento descreve fato e mecanismo, quem pondera desfecho é o usuário',
+          'Texto de conhecimento descreve fato e mecanismo, e quem pondera desfecho é o usuário',
       })
       return
     }
@@ -272,10 +284,25 @@ export const textoSemValorDePremissa = (campo: string, requisito: string) =>
     checarValorDePremissa(valor, ctx, campo, requisito)
   })
 
-/** Texto que também não pode qualificar probabilidade de desfecho (RF-111). */
+/**
+ * Texto que também não pode qualificar probabilidade de desfecho (RP-007). Usado
+ * no evento (RF-111) e nos blocos de alerta da heurística (RF-106, RF-116).
+ */
 export const textoSemProbabilidade = (campo: string, requisito: string) =>
   textoBase(campo, requisito).superRefine((valor, ctx) => {
     checarValorativo(valor, ctx, campo, requisito)
+    checarProbabilidade(valor, ctx, campo, requisito)
+  })
+
+/**
+ * Os três filtros juntos: valorativo, valor de premissa e probabilidade (D-125).
+ * Usado no mecanismo de cálculo (RF-125) e na ajuda de premissa (RF-112), que são
+ * texto exibido ao lado de uma premissa e não carregam valor nem desfecho.
+ */
+export const textoSemValorNemProbabilidade = (campo: string, requisito: string) =>
+  textoBase(campo, requisito).superRefine((valor, ctx) => {
+    checarValorativo(valor, ctx, campo, requisito)
+    checarValorDePremissa(valor, ctx, campo, requisito)
     checarProbabilidade(valor, ctx, campo, requisito)
   })
 

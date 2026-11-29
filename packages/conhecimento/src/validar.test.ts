@@ -7,7 +7,7 @@ import { Evento } from './evento'
 import { Heuristica } from './heuristica'
 import { Mecanismo } from './mecanismo'
 import { Playbook, PremissaDoUsuario } from './playbook'
-import { paraBuscaGlobal, texto, textoInterno } from './comum'
+import { PADROES_DE_PROBABILIDADE, paraBuscaGlobal, texto, textoInterno } from './comum'
 import {
   EXCECOES_NA_RAIZ,
   PASTAS_VALIDAS,
@@ -349,6 +349,168 @@ describe('RF-111 e RP-007, evento não qualifica probabilidade de desfecho', () 
     base['descricao'] = 'Fato registrado no documento, sem qualificar desfecho'
     base['tipo'] = 'processo com chance de reversao'
     expect(Evento.safeParse(base).success).toBe(true)
+  })
+})
+
+describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e ajuda', () => {
+  // Um caso por padrão, na ordem de PADROES_DE_PROBABILIDADE, e cada caso casa só
+  // com o seu padrão. Assim nenhum padrão fica sem exercício, como o primeiro
+  // ficou até a D-125, e padrão novo sem caso derruba o primeiro teste (D-074)
+  const CASO_POR_PADRAO = [
+    'O desfecho é provável',
+    'O cenario mais provavel',
+    'A reversao e improvavel',
+    'Ha probabilidade de reversao',
+    'Ha chance de reversao',
+    'A taxa tende a subir',
+    'A decisao deve reverter',
+  ]
+
+  const eventoBase = (): Record<string, unknown> =>
+    carregar(join(FIXTURES, 'eventos', 'qualifica-probabilidade.yaml')) as Record<string, unknown>
+  const heuristicaBase = (): Record<string, unknown> =>
+    carregar(join(FIXTURES, 'heuristicas', 'qualifica-probabilidade.yaml')) as Record<
+      string,
+      unknown
+    >
+  const premissaBase = (): Record<string, unknown> => ({
+    campo: 'taxa_desconto',
+    obrigatorio: true,
+    default: null,
+  })
+  const primeiraMensagem = (r: {
+    success: boolean
+    error?: { issues: { message: string }[] }
+  }) => (r.success ? '' : (r.error?.issues[0]?.message ?? ''))
+
+  it('existe um caso para cada padrão, nem a mais nem a menos', () => {
+    expect(CASO_POR_PADRAO.length).toBe(PADROES_DE_PROBABILIDADE.length)
+  })
+
+  CASO_POR_PADRAO.forEach((caso, i) => {
+    it(`padrão ${i + 1} casa sozinho com "${caso}" e é recusado nos quatro tipos de texto`, () => {
+      const casam = PADROES_DE_PROBABILIDADE.flatMap((p, j) => (p.test(caso) ? [j] : []))
+      expect(casam).toEqual([i])
+
+      const mecanismo = Mecanismo.safeParse({ ...mecanismoValido(), texto: caso })
+      expect(primeiraMensagem(mecanismo)).toContain(
+        'RF-125, RP-007: texto qualifica probabilidade',
+      )
+
+      const heuristica = Heuristica.safeParse({ ...heuristicaBase(), o_que_verificar: caso })
+      expect(primeiraMensagem(heuristica)).toContain(
+        'RF-106, RF-116, RP-007: o_que_verificar qualifica probabilidade',
+      )
+
+      const ajuda = PremissaDoUsuario.safeParse({ ...premissaBase(), ajuda: caso })
+      expect(primeiraMensagem(ajuda)).toContain('RF-112, RP-007: ajuda qualifica probabilidade')
+
+      const evento = Evento.safeParse({ ...eventoBase(), descricao: caso })
+      expect(primeiraMensagem(evento)).toContain(
+        'RF-111, RP-007: descricao qualifica probabilidade',
+      )
+    })
+  })
+
+  it('o padrão 1 pega maiúscula e "pouco provável", e não pega "é" dentro de palavra', () => {
+    const [p1] = PADROES_DE_PROBABILIDADE
+    expect(p1?.test('É provável que reverta')).toBe(true)
+    expect(p1?.test('O desfecho é pouco provável')).toBe(true)
+    // "é" colado a letra antes não é a palavra "é"
+    expect(p1?.test('xé provável')).toBe(false)
+  })
+
+  it('a mensagem diz que quem pondera desfecho é o usuário, e não fala só de evento', () => {
+    const msg = primeiraMensagem(
+      Mecanismo.safeParse({ ...mecanismoValido(), texto: 'Ha chance de reversao' }),
+    )
+    expect(msg).toContain('Texto de conhecimento descreve fato e mecanismo')
+    expect(msg).toContain('quem pondera desfecho é o usuário')
+  })
+
+  it('recusa no mecanismo, pela fixture, citando RF-125 e RP-007', () => {
+    const erros = mensagens(
+      join(FIXTURES, 'mecanismos', 'qualifica-probabilidade.yaml'),
+      'mecanismos',
+    )
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-125, RP-007')
+    expect(erros[0]).toContain('mais provavel')
+  })
+
+  it('recusa no mecanismo em qualquer campo de texto, e não só em texto', () => {
+    for (const [campo, valor] of [
+      ['id', 'M-tende a'],
+      ['modelo', 'ddm com chance de'],
+      ['campo_relacionado', 'campo improvavel'],
+    ] as const) {
+      const r = Mecanismo.safeParse({ ...mecanismoValido(), [campo]: valor })
+      expect(primeiraMensagem(r), campo).toContain(`RF-125, RP-007: ${campo} qualifica`)
+    }
+    const naLista = Mecanismo.safeParse({ ...mecanismoValido(), playbooks: ['setor tende a'] })
+    expect(primeiraMensagem(naLista)).toContain('RF-125, RP-007: playbooks qualifica')
+  })
+
+  it('recusa na heurística, pela fixture, em o_que_verificar e em por_que_importa', () => {
+    const erros = mensagens(
+      join(FIXTURES, 'heuristicas', 'qualifica-probabilidade.yaml'),
+      'heuristicas',
+    )
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-106, RF-116, RP-007')
+    expect(erros[0]).toContain('tende a')
+    const r = Heuristica.safeParse({
+      ...heuristicaBase(),
+      o_que_verificar: 'Item qualquer',
+      por_que_importa: 'Ha probabilidade de reversao',
+    })
+    expect(primeiraMensagem(r)).toContain('RF-106, RF-116, RP-007: por_que_importa qualifica')
+  })
+
+  it('recusa na ajuda de premissa, pela fixture, citando RF-112 e RP-007', () => {
+    const erros = mensagens(
+      join(FIXTURES, 'playbooks', 'ajuda-qualifica-probabilidade.yaml'),
+      'playbooks',
+    )
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-112, RP-007')
+    expect(erros[0]).toContain('chance de')
+  })
+
+  it('aprova texto que diz direção de efeito sem qualificar desfecho, nos três tipos', () => {
+    const limpo = 'Texto sintetico: com o mesmo fluxo, taxa menor da valor presente maior'
+    expect(Mecanismo.safeParse({ ...mecanismoValido(), texto: limpo }).success).toBe(true)
+    expect(
+      Heuristica.safeParse({ ...heuristicaBase(), o_que_verificar: limpo, por_que_importa: limpo })
+        .success,
+    ).toBe(true)
+    expect(PremissaDoUsuario.safeParse({ ...premissaBase(), ajuda: limpo }).success).toBe(true)
+  })
+
+  it('prova B: cada fixture passa, corrigida a única violação', () => {
+    const heuristica = { ...heuristicaBase(), o_que_verificar: 'Item qualquer' }
+    expect(Heuristica.safeParse(heuristica).success).toBe(true)
+    const playbook = carregar(
+      join(FIXTURES, 'playbooks', 'ajuda-qualifica-probabilidade.yaml'),
+    ) as { premissas_do_usuario: Record<string, unknown>[] }
+    const [premissa] = playbook.premissas_do_usuario
+    if (premissa !== undefined) premissa['ajuda'] = 'Texto sintetico de fixture'
+    expect(Playbook.safeParse(playbook).success).toBe(true)
+  })
+
+  it('limite conhecido: campos fora do escopo da D-125 e palavras fora da lista passam', () => {
+    // onde_olhar aponta documento e visoes.posicao é posição atribuída a fonte
+    // nomeada (RF-108); "esperado" tem uso legítimo em retorno esperado do CAPM,
+    // e "provavelmente" não foi medido. Rede, não prova (D-061)
+    const ondeOlhar = Heuristica.safeParse({
+      ...heuristicaBase(),
+      o_que_verificar: 'Item qualquer',
+      onde_olhar: 'Secao com chance de reversao',
+    })
+    expect(ondeOlhar.success).toBe(true)
+    for (const texto of ['O desfecho e esperado', 'O desfecho provavelmente se confirma']) {
+      expect(Mecanismo.safeParse({ ...mecanismoValido(), texto }).success, texto).toBe(true)
+    }
   })
 })
 
@@ -1109,6 +1271,10 @@ describe('RF-125 e D-120, mecanismo de cálculo', () => {
   const CORRECOES: [string, Record<string, unknown>][] = [
     ['com-numero.yaml', { texto: 'Texto sintetico de fixture, sem afirmacao sobre setor' }],
     ['texto-valorativo.yaml', { texto: 'Texto sintetico de fixture, sem afirmacao sobre setor' }],
+    [
+      'qualifica-probabilidade.yaml',
+      { texto: 'Texto sintetico de fixture, sem afirmacao sobre setor' },
+    ],
     ['campo-relacionado-inexistente.yaml', { campo_relacionado: 'taxa_desconto' }],
     ['modelo-fora-da-lista.yaml', { modelo: 'ddm' }],
     ['playbook-inexistente.yaml', { playbooks: ['transmissao-energia-b3'] }],

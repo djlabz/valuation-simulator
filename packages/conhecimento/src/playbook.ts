@@ -4,6 +4,7 @@ import {
   FaixaReferencia,
   texto,
   textoSemValorDePremissa,
+  textoSemValorNemProbabilidade,
 } from './comum'
 import { Heuristica } from './heuristica'
 
@@ -107,7 +108,8 @@ export const PremissaDoUsuario = z.strictObject(
     // nomes, nunca valores: em premissa, subcampo é chave de mapa (D-084) ou opção
     // de escolha (D-114), e nenhum dos dois carrega número
     subcampos: z.array(textoSemValorDePremissa('subcampos', 'RF-112')).optional(),
-    ajuda: textoSemValorDePremissa('ajuda', 'RF-112').optional(),
+    // exibida ao lado do campo: não carrega valor nem qualifica desfecho (D-125)
+    ajuda: textoSemValorNemProbabilidade('ajuda', 'RF-112').optional(),
   },
   {
     error:
