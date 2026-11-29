@@ -80,7 +80,7 @@ export const BaseNominalOuReal = z.enum(['nominal', 'real'], {
   error: 'base_nominal_ou_real é nominal ou real, sem default (D-114)',
 })
 
-/** RF-502, schema de entrada. Os nomes são os do playbook bancos-b3 0.5.0. */
+/** RF-502, schema de entrada. Os nomes são os do playbook bancos-b3. */
 export const EntradaDdm = z
   .strictObject({
     patrimonio_liquido_inicial: textoDecimal('patrimonio_liquido_inicial'),

@@ -3477,3 +3477,20 @@ aprovadas pelo curador em 28 e 29/11/2026.
 - Crescimento dentro da célula de motivo: some da leitura por coluna.
 - Seção nova numerada: crescimento usado no método do autor é o mesmo tipo de registro da seção 1,
   e não observação nem atribuição.
+
+### D-127. O mecanismo de cálculo explica efeito, composição ou suposição de uma premissa, e os mecanismos se leem em conjunto
+
+**Decisão.** O mecanismo de cálculo (RF-125) explica uma destas coisas: o efeito de uma premissa ou
+de uma parte do modelo no resultado; do que uma premissa é composta; ou o que usar uma premissa
+supõe. Os mecanismos se leem em conjunto, e cada texto não precisa dizer, sozinho, o efeito no
+resultado.
+
+**Motivo.** A D-115, item 3, já manda para o lado do campo da taxa textos desse tipo: o juro do país
+como custo de oportunidade mínimo, risco maior pede taxa maior, a taxa acompanha os juros do país.
+Nenhum deles diz o efeito no resultado. A revisão da PR #21 leu a RF-125 ao pé da letra e pediu
+frase de efeito no M-013, no M-014, no M-016 e no M-017.
+
+**Descartado.**
+- Acrescentar frase de efeito a cada texto: seria o agente escrevendo conhecimento (RNF-013), e
+  repetiria o M-018.
+- Tirar os quatro textos.
