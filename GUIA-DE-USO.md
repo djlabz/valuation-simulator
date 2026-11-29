@@ -130,7 +130,7 @@ Nada do que estes atalhos produzem alimenta a extração de conhecimento (D-091,
 | `bun run ingest:update` | Mostra a versão instalada, a última publicada e o que mudou entre as duas. Só lê | não | nada |
 | `bun run ingest:upgrade` | Sobe a ferramenta para a última versão publicada | não | `tools/ingest/pyproject.toml` e `tools/ingest/uv.lock`, que são arquivos versionados (seção 5.3) |
 | `bun run ingest:pack-list` | Lista os pacotes de termos instalados e os disponíveis | não | nada |
-| `bun run ingest:pack-update` | Atualiza pacote de termos instalado e não editado. Pacote marcado como `yours` no `ingest:pack-list` não é substituído (D-109) | não | `ingest/packs/` |
+| `bun run ingest:pack-update` | Atualiza pacote de termos instalado e não editado. Pacote marcado como `yours` no `bun run ingest:pack-list` não é substituído (D-109) | não | `ingest/packs/` |
 
 ---
 
@@ -220,7 +220,8 @@ O formato está na seção 4 do `GUIA-AGENTE-OPERADOR.md`. Em resumo, o arquivo 
 um com documento, página e trecho copiado do documento, das premissas que você informa.
 
 O arquivo `tools/calcular/exemplo-ddm-sintetico.json` mostra o formato preenchido. Os números dele
-são sintéticos, servem só para ver a forma, e não são premissa de ninguém.
+são sintéticos, servem só para ver a forma, e não são premissa de ninguém: não copie os números
+dele para a sua entrada.
 
 Guarde o arquivo de entrada em `analises/`, que fica fora do git.
 
@@ -245,9 +246,10 @@ premissas de interpretação e a lista de premissas BLOQUEANTES em aberto.
 ### 6.4. A marcação de integridade, em palavras simples
 
 Antes de gravar, o comando pergunta ao git se o código ou o conhecimento usado no cálculo é o
-mesmo do commit. A pergunta vale para este conjunto de arquivos: `packages/`, `conhecimento/`,
-`tools/`, `package.json`, `bun.lock`, `tsconfig.base.json`, `bunfig.toml`, `.gitignore` e os
-arquivos `docs/premissas-de-interpretacao-*.md` (D-122).
+mesmo do commit. A lista que vale é a `CONJUNTO_VIGIADO`, em `tools/calcular/integridade.ts`
+(D-122). Hoje ela tem `packages/`, `conhecimento/`, `tools/`, `package.json`, `bun.lock`,
+`tsconfig.base.json`, `bunfig.toml`, `.gitignore` e os arquivos
+`docs/premissas-de-interpretacao-*.md`.
 
 A resposta vai para o campo `integridade` do resultado, com o commit. Cada linha de `marcacoes`
 diz uma coisa:
@@ -263,8 +265,13 @@ diz uma coisa:
 Sem nenhuma linha, os arquivos do conjunto acima estavam iguais aos do commit, e esse commit está
 numa branch remota.
 
-A marcação não impede o cálculo. Ela fica gravada no resultado, que assim não consegue esconder
-que alguma coisa mudou (D-118).
+A marcação não impede o cálculo. Ela fica gravada no resultado, para o resultado carregar o
+aviso de que alguma coisa mudou (D-118).
+
+A marcação tem limites, registrados no próprio `tools/calcular/integridade.ts`: `node_modules/` não
+é conferido; um ref remoto forjado no git faz um commit local parecer enviado; e o arquivo de
+resultado pode ser editado depois de gravado. Resultado sem marcação não prova que nada disso
+aconteceu.
 
 ### 6.5. As premissas BLOQUEANTES
 
