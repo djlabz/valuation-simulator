@@ -3328,7 +3328,13 @@ o motivo da marcação; o que só a comparação sem filtro acha vai para lista 
 própria. **Consequência aceita:** num checkout com `core.autocrlf` no Windows, o arquivo tem CRLF
 no disco e LF no commit, e o resultado sai marcado sem ninguém ter editado nada. É falso positivo,
 aceito pelo mesmo motivo do commit sem branch remota: a marcação não bloqueia o cálculo, e o falso
-negativo seria o resultado esconder que o código mudou.
+negativo seria o resultado esconder que o código mudou. Na revisão da PR #20 apareceu que a lista
+dessa comparação saía do `git ls-tree`, que não expande curinga: `docs/premissas-de-interpretacao-*.md`
+não casava nada, e uma edição do estado de uma BLOQUEANTE escondida por filtro passava com a
+integridade limpa. A lista passa a sair do `git diff-tree` da árvore vazia contra o commit, que lê a
+árvore do commit com a mesma regra de pathspec do `git status` e do `git ls-files`, e um teste confere
+no repositório real que ela devolve os mesmos arquivos que o `git ls-files` sobre um índice montado a
+partir do commit.
 
 **Limites que ficam, com teste afirmando o primeiro.** Um ref remoto forjado com `git update-ref
 refs/remotes/...` faz o commit local parecer empurrado. O arquivo de resultado pode ser editado

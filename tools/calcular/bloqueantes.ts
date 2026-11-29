@@ -33,7 +33,9 @@ export class ErroDeLeituraDePremissas extends Error {
 
 const TITULO_DA_SECAO = '## BLOQUEANTE'
 const ITEM = /^### ([A-Za-z]+\d+)\. (.+)$/
-const ESTADO = /^\*\*Estado:\*\*\s*(.+)$/
+// Casa também o marcador sem nada depois: um segundo **Estado:** vazio precisa
+// cair na checagem de duplicado, e um único vazio na de valor vazio (revisão da PR #20)
+const ESTADO = /^\*\*Estado:\*\*(.*)$/
 const CONFERIDA = /^\**CONFERIDA\b/
 
 export function lerBloqueantes(texto: string, arquivo: string): PremissaBloqueante[] {

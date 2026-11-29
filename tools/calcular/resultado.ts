@@ -136,15 +136,40 @@ export function gravarResultado(raiz: string, nome: string, resultado: Resultado
     }
     throw new ErroDeGravacao(`não consegui criar ${relativo} (${codigo(erro)})`)
   }
+  // O arquivo foi criado por esta execução, pela abertura exclusiva acima, e
+  // ficaria vazio ou pela metade: apaga só ele (revisão da PR #19). Falha ao
+  // fechar ou ao apagar não troca o ErroDeGravacao por exceção crua, e a mensagem
+  // diz se o arquivo foi apagado ou ficou incompleto (revisão da PR #20)
+  const falhar = (etapa: 'a escrita' | 'o fechamento', erro: unknown): never => {
+    if (etapa === 'a escrita') {
+      try {
+        closeSync(fd)
+      } catch {
+        // o fechamento que falha aqui não muda nada: o arquivo vai ser apagado
+      }
+    }
+    let falhaAoApagar: unknown = null
+    try {
+      unlinkSync(absoluto)
+    } catch (e) {
+      falhaAoApagar = e
+    }
+    throw new ErroDeGravacao(
+      falhaAoApagar === null
+        ? `${etapa} de ${relativo} falhou, e o arquivo foi apagado (${codigo(erro)})`
+        : `${etapa} de ${relativo} falhou, e o arquivo ficou incompleto em ${relativo}, sem ser apagado ` +
+            `(${codigo(erro)}; ao apagar, ${codigo(falhaAoApagar)})`,
+    )
+  }
   try {
     writeSync(fd, `${JSON.stringify(resultado, null, 2)}\n`)
   } catch (erro) {
-    // o arquivo foi criado por esta execução, pela abertura exclusiva acima, e
-    // ficaria vazio ou pela metade: fecha e apaga só ele (revisão da PR #19)
-    closeSync(fd)
-    unlinkSync(absoluto)
-    throw new ErroDeGravacao(`a escrita de ${relativo} falhou, e o arquivo foi apagado (${codigo(erro)})`)
+    falhar('a escrita', erro)
   }
-  closeSync(fd)
+  try {
+    closeSync(fd)
+  } catch (erro) {
+    falhar('o fechamento', erro)
+  }
   return relativo
 }

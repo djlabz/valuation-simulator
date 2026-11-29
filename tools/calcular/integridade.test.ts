@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { verificarIntegridade } from './integridade'
+import { CONJUNTO_VIGIADO, arquivosDoConjuntoNoCommit, verificarIntegridade } from './integridade'
 
 const AMBIENTE = {
   ...process.env,
@@ -229,6 +229,26 @@ describe('inspeção da PR C, desvios do git pelo ambiente e pela configuração
     expect(r.marcacoes.join('\n')).toMatch(/conteúdo diferente do commit sem aparecer no git status/)
   })
 
+  it('filtro clean não esconde edição do estado de uma BLOQUEANTE no arquivo de premissas (revisão da PR #20)', () => {
+    const raiz = repositorio()
+    const premissas = 'docs/premissas-de-interpretacao-ddm.md'
+    escrever(raiz, premissas, '## BLOQUEANTE\n### A1. Titulo\n**Estado:** ABERTA.\n')
+    escrever(raiz, 'docs/outro.md', 'ABERTA\n')
+    git(raiz, 'commit', '-q', '-am', 'premissa aberta')
+    git(raiz, 'push', '-q', 'origin', 'main')
+    writeFileSync(join(raiz, '.git/info/attributes'), `${premissas} filter=disfarce\ndocs/outro.md filter=disfarce\n`)
+    git(raiz, 'config', 'filter.disfarce.clean', "sed 's/CONFERIDA/ABERTA/'")
+    escrever(raiz, premissas, '## BLOQUEANTE\n### A1. Titulo\n**Estado:** CONFERIDA.\n')
+    // arquivo fora do conjunto, com o mesmo disfarce: continua fora da comparação
+    escrever(raiz, 'docs/outro.md', 'CONFERIDA\n')
+    git(raiz, 'add', premissas, 'docs/outro.md')
+    // o curinga do conjunto vigiado casa o arquivo, e o status comum não vê nada
+    expect(git(raiz, 'status', '--porcelain')).toBe('')
+    const r = verificarIntegridade(raiz)
+    expect(r.codigo_ou_conhecimento_modificado).toBe(true)
+    expect(r.arquivos_com_conteudo_diferente_do_commit).toEqual([premissas])
+  })
+
   it('consequência aceita: CRLF no disco com core.autocrlf sai marcado, sem edição de conteúdo', () => {
     const raiz = repositorio()
     git(raiz, 'config', 'core.autocrlf', 'true')
@@ -275,5 +295,50 @@ describe('D-122, fora de repositório git a integridade é não verificável, e 
     const r = verificarIntegridade(copia)
     expect(r.repositorio_git).toBe(false)
     expect(r.marcacoes[0]).toMatch(/não é a raiz do repositório git/)
+  })
+})
+
+describe('D-122, a comparação sem filtro cobre o conjunto vigiado inteiro (revisão da PR #20)', () => {
+  // Pega curinga que a listagem não expande, hoje ou em padrão acrescentado depois:
+  // a lista que sai da árvore do commit tem que ser a mesma do git ls-files, com o
+  // mesmo pathspec, sobre um índice montado a partir do commit, e não sobre o
+  // índice de trabalho, que pode ter arquivo adicionado e não comitado
+  const RAIZ = resolve(import.meta.dirname, '..', '..')
+
+  function raizDoRepositorio(): string | null {
+    try {
+      return execFileSync('git', ['-C', RAIZ, 'rev-parse', '--show-toplevel'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim()
+    } catch {
+      return null
+    }
+  }
+
+  it('no repositório real, a lista da árvore do commit é a do git ls-files com o mesmo pathspec', (contexto) => {
+    const topo = raizDoRepositorio()
+    if (topo === null || resolve(topo) !== RAIZ) {
+      // fora de git não há commit para listar: pula declarado, com o motivo na saída
+      const motivo = `PULADO: ${RAIZ} não é a raiz de um repositório git, e a cobertura do conjunto vigiado precisa do commit`
+      console.warn(motivo)
+      contexto.skip(motivo)
+    }
+    const semGit = Object.fromEntries(Object.entries(process.env).filter(([nome]) => !nome.startsWith('GIT_')))
+    const indice = join(temporaria(), 'index')
+    const ambiente = { ...semGit, GIT_INDEX_FILE: indice }
+    execFileSync('git', ['-C', RAIZ, 'read-tree', 'HEAD'], { env: ambiente })
+    const esperado = execFileSync('git', ['-C', RAIZ, 'ls-files', '-z', '--', ...CONJUNTO_VIGIADO], {
+      env: ambiente,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter((c) => c !== '')
+      .sort()
+    const daArvore = arquivosDoConjuntoNoCommit(RAIZ, 'HEAD')
+    expect(daArvore).not.toBeNull()
+    expect((daArvore ?? []).map((a) => a.caminho).sort()).toEqual(esperado)
+    // os arquivos de premissas, que eram os que o curinga deixava de fora, estão na lista
+    expect(esperado).toContain('docs/premissas-de-interpretacao-ddm.md')
   })
 })

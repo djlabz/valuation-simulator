@@ -123,6 +123,48 @@ function lerEscondidos(saida: string): string[] {
     .map((linha) => linha.slice(2))
 }
 
+export interface ArquivoNoCommit {
+  modo: string
+  blob: string
+  caminho: string
+}
+
+/**
+ * Os arquivos do conjunto vigiado na árvore do commit, com modo e blob, sem olhar o
+ * índice. Sai do `git diff-tree` da árvore vazia contra o commit, e não do `git
+ * ls-tree`, porque o ls-tree não expande curinga: `docs/premissas-de-interpretacao-*.md`
+ * não casava nada, e os arquivos de premissas ficavam fora da comparação sem filtro
+ * (revisão da PR #20). O diff-tree aplica ao pathspec a mesma regra do `git status`
+ * e do `git ls-files`, então o conjunto vigiado é lido de um jeito só. A árvore vazia
+ * sai do `git hash-object`, que serve para repositório SHA-1 e SHA-256.
+ *
+ * Devolve null quando o git falha.
+ */
+export function arquivosDoConjuntoNoCommit(raiz: string, commit: string): ArquivoNoCommit[] | null {
+  const vazia = git(raiz, ['hash-object', '-t', 'tree', '--stdin'], '')
+  if (!vazia.ok) return null
+  const diferenca = git(raiz, [
+    'diff-tree',
+    '-r',
+    '-z',
+    '--no-renames',
+    '--raw',
+    vazia.saida.trim(),
+    commit,
+    '--',
+    ...CONJUNTO_VIGIADO,
+  ])
+  if (!diferenca.ok) return null
+  // com -z, cada entrada é ":modo_antes modo blob_antes blob A\0caminho\0"
+  const partes = diferenca.saida.split('\0')
+  const arquivos: ArquivoNoCommit[] = []
+  for (let i = 0; i + 1 < partes.length; i += 2) {
+    const [, modo, , blob] = (partes[i] as string).split(' ') as [string, string, string, string]
+    arquivos.push({ modo, blob, caminho: partes[i + 1] as string })
+  }
+  return arquivos
+}
+
 /**
  * Compara o conteúdo do disco com o blob do commit, sem passar por filtro (revisão
  * da PR #19, D-122). O `git status` compara o conteúdo depois do filtro `clean`
@@ -137,14 +179,11 @@ function lerEscondidos(saida: string): string[] {
  * Devolve null quando o git falha, e a integridade vira não verificável.
  */
 function divergentesSemFiltro(raiz: string, commit: string): string[] | null {
-  const arvore = git(raiz, ['ls-tree', '-r', '-z', commit, '--', ...CONJUNTO_VIGIADO])
-  if (!arvore.ok) return null
+  const arquivos = arquivosDoConjuntoNoCommit(raiz, commit)
+  if (arquivos === null) return null
   const divergentes: string[] = []
   const regulares: { caminho: string; blob: string }[] = []
-  for (const entrada of arvore.saida.split('\0').filter((e) => e !== '')) {
-    const tab = entrada.indexOf('\t')
-    const [modo, , blob] = entrada.slice(0, tab).split(' ') as [string, string, string]
-    const caminho = entrada.slice(tab + 1)
+  for (const { modo, blob, caminho } of arquivos) {
     const noDisco = join(raiz, caminho)
     if (!existsSync(noDisco) && !lstatSyncSeguro(noDisco)) {
       divergentes.push(caminho)
