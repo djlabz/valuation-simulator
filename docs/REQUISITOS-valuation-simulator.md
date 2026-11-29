@@ -5,7 +5,7 @@
 **Data:** 29 de novembro de 2026
 **Status:** Escopo fechado para v1.
 
-**Alterações desde 2.6.2:** o filtro de probabilidade de desfecho (RP-007) passa a valer também para todo campo de texto do mecanismo de cálculo (RF-125), para `o_que_verificar` e `por_que_importa` da heurística (RF-106) e para a `ajuda` de premissa do playbook (RF-112), e não só para o evento (D-125). Patch pelo critério da D-078: não há tipo novo de item nem estrutura nova, e muda o que a validação recusa. Sem alteração de estrutura de input nem de premissa.
+**Alterações desde 2.6.2:** o filtro de probabilidade de desfecho (RP-007) passa a valer também para todo campo de texto do mecanismo de cálculo (RF-125), para `o_que_verificar` e `por_que_importa` da heurística (RF-106) e para a `ajuda` de premissa do playbook (RF-112), e não só para o evento (D-125). `bancos-b3` vai para 0.6.0, com a `ajuda` de `custo_capital_proprio_ke` e a de `crescimento_perpetuidade`, textos aprovados pelo curador (D-112), e a base ganha os primeiros mecanismos de cálculo, em `conhecimento/mecanismos/`. Patch pelo critério da D-078: não há tipo novo de item nem estrutura nova, e muda o que a validação recusa e o texto de ajuda de dois campos. Sem alteração de estrutura de input nem de premissa.
 
 **Alterações desde 2.6.1:** o RF-1001 passa a dizer o conjunto que a marcação do modo repositório vigia: além de `packages/` e `conhecimento/`, `tools/`, `package.json`, `bun.lock`, `tsconfig.base.json`, `bunfig.toml`, `.gitignore` e os arquivos de premissas de interpretação, com arquivo escondido do índice e commit sem branch remota também marcados, e integridade não verificável fora de repositório git (D-122). Patch pelo critério da D-078: o modo repositório já está no escopo da v1, e muda o que a marcação dele confere. Sem alteração de estrutura de input nem de premissa.
 
@@ -675,7 +675,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.5.0
+versao: 0.6.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -768,6 +768,7 @@ premissas_do_usuario:
     obrigatorio: true
     default: null
     composicao_disponivel: capm
+    ajuda: "O rendimento que quem calcula exige deste investimento. O juro livre de risco é o ponto de partida."
   - campo: crescimento_rwa
     obrigatorio: true
     tipo: lista_por_ano
@@ -783,6 +784,7 @@ premissas_do_usuario:
   - campo: crescimento_perpetuidade
     obrigatorio: true
     default: null
+    ajuda: "Quanto a empresa cresce na perpetuidade: uma taxa de crescimento aplicada todo ano, para sempre."
 
 # ausência temporária: conteúdo expurgado por D-067, volta na Etapa do Conhecimento
 heuristicas_de_leitura: null

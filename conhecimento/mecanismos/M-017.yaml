@@ -1,0 +1,4 @@
+id: M-017
+playbooks: [bancos-b3]
+campo_relacionado: custo_capital_proprio_ke
+texto: "Usar uma taxa de desconto na perpetuidade é supor que o juro e o prêmio de risco que a compõem ficam nesse nível para sempre."

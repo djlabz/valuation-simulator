@@ -1,0 +1,4 @@
+id: M-010
+playbooks: [bancos-b3]
+campo_relacionado: crescimento_perpetuidade
+texto: "Na perpetuidade, o crescimento vem da parte do lucro que não é paga como dividendo e fica na empresa para ser reinvestida: essa parte, aplicada ao retorno sobre o patrimônio, é o quanto a empresa cresce."

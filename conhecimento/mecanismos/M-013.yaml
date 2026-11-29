@@ -1,0 +1,4 @@
+id: M-013
+playbooks: [bancos-b3]
+campo_relacionado: custo_capital_proprio_ke
+texto: "Investimento com mais risco pede taxa de desconto maior. Cobrar a mesma taxa de investimentos com risco diferente não faz essa distinção."

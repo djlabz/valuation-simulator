@@ -1,5 +1,5 @@
 id: bancos-b3
-versao: 0.5.0
+versao: 0.6.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -92,6 +92,7 @@ premissas_do_usuario:
     obrigatorio: true
     default: null
     composicao_disponivel: capm
+    ajuda: "O rendimento que quem calcula exige deste investimento. O juro livre de risco é o ponto de partida."
   - campo: crescimento_rwa
     obrigatorio: true
     tipo: lista_por_ano
@@ -107,6 +108,7 @@ premissas_do_usuario:
   - campo: crescimento_perpetuidade
     obrigatorio: true
     default: null
+    ajuda: "Quanto a empresa cresce na perpetuidade: uma taxa de crescimento aplicada todo ano, para sempre."
 
 # ausência temporária: conteúdo expurgado por D-067, volta na Etapa do Conhecimento
 heuristicas_de_leitura: null

@@ -1,0 +1,4 @@
+id: M-007
+playbooks: [bancos-b3]
+campo_relacionado: horizonte_anos
+texto: "Quanto mais distante no tempo está um fluxo, menos ele vale hoje. Um fluxo muito distante, trazido a valor presente, praticamente não pesa no resultado."

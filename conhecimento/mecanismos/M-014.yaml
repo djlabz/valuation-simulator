@@ -1,0 +1,4 @@
+id: M-014
+playbooks: [bancos-b3]
+campo_relacionado: custo_capital_proprio_ke
+texto: "A taxa exigida acompanha o nível do juro livre de risco: com o juro mais baixo, a taxa exigida também fica mais baixa."

@@ -1,0 +1,4 @@
+id: M-003
+playbooks: [bancos-b3]
+campo_relacionado: custo_capital_proprio_ke
+texto: "O mesmo dinheiro aplicado ao juro livre de risco renderia sem risco. Por isso o valor de hoje de um fluxo futuro tem a ver com o juro livre de risco, e o risco de o ativo não entregar o fluxo pesa contra ele."
