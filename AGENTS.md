@@ -14,7 +14,7 @@ depois este arquivo, depois `PROTOCOLO-ETAPA.md`.
 ## 1. Estado atual
 
 **Data:** 29/11/2026
-**Etapa concluída:** filtro de probabilidade e conhecimento de bancos aprovado pelo curador (D-125, D-126, D-127), requisitos 2.6.3: o filtro de probabilidade de desfecho (RP-007) passa a valer para mecanismo de cálculo, para `o_que_verificar` e `por_que_importa` da heurística e para a `ajuda` de premissa, com o padrão "é provável" corrigido, porque nunca casava; os primeiros 18 mecanismos de cálculo reais, em `conhecimento/mecanismos/`, da aula 3 e de dois vídeos de bancos, com o RF-125 dizendo que o mecanismo explica efeito, composição ou suposição de uma premissa (D-127); `bancos-b3` 0.6.0 com as ajudas de `custo_capital_proprio_ke` e `crescimento_perpetuidade`; e o caderno de estudo com as linhas dos vídeos de bancos e a subseção 1.1 de crescimento. Antes dela, a PR C, o modo repositório (D-118, D-122, D-123, D-124), requisitos 2.6.2: o comando `bun run calcular`, em `tools/calcular/`, que roda só a `ddm` de `bancos-b3` por `executarDdm`, exige procedência em todo fato, grava em `analises/` sem sobrescrever e marca o resultado quando o código ou o conhecimento mudou; o `GUIA-AGENTE-OPERADOR.md` e a porta de entrada no topo deste arquivo e do CLAUDE.md; a porta pública do `dominio` sem `calcularDdm` nem `calcularFcffPorConcessao`. A `fcff_por_concessao` ficou fora do comando (ver questões abertas). Antes dela, o Passo 3, segundo bloco, a `ddm` escrita como sonda (PR B, D-121), com validadores separados e o ponto único `executarDdm`; `bancos-b3` 0.5.0 e requisitos 2.6.1. Antes dela, o primeiro bloco: a `fcff_por_concessao`, escrita
+**Etapa concluída:** guia de uso e acerto do README (D-128), requisitos 2.6.4: o `GUIA-DE-USO.md` na raiz, para quem clona o repositório, com os atalhos do `package.json` por assunto, o fluxo de um vídeo e o de um cálculo, a marcação de integridade em palavras simples e o que fica fora do git; o teste `tools/guia-de-uso.test.ts`, que mantém o guia e o `package.json` iguais nos dois sentidos; o RNF-007 citando o guia; e o README sem estado repetido, com a seção de como usar, o app e o MCP como objetivo e a stack separada em uso e planejada. A D-128 revisa o item 5 da D-110: a lista de atalhos mora no guia. Antes dela, o filtro de probabilidade e conhecimento de bancos aprovado pelo curador (D-125, D-126, D-127), requisitos 2.6.3: o filtro de probabilidade de desfecho (RP-007) passa a valer para mecanismo de cálculo, para `o_que_verificar` e `por_que_importa` da heurística e para a `ajuda` de premissa, com o padrão "é provável" corrigido, porque nunca casava; os primeiros 18 mecanismos de cálculo reais, em `conhecimento/mecanismos/`, da aula 3 e de dois vídeos de bancos, com o RF-125 dizendo que o mecanismo explica efeito, composição ou suposição de uma premissa (D-127); `bancos-b3` 0.6.0 com as ajudas de `custo_capital_proprio_ke` e `crescimento_perpetuidade`; e o caderno de estudo com as linhas dos vídeos de bancos e a subseção 1.1 de crescimento. Antes dela, a PR C, o modo repositório (D-118, D-122, D-123, D-124), requisitos 2.6.2: o comando `bun run calcular`, em `tools/calcular/`, que roda só a `ddm` de `bancos-b3` por `executarDdm`, exige procedência em todo fato, grava em `analises/` sem sobrescrever e marca o resultado quando o código ou o conhecimento mudou; o `GUIA-AGENTE-OPERADOR.md` e a porta de entrada no topo deste arquivo e do CLAUDE.md; a porta pública do `dominio` sem `calcularDdm` nem `calcularFcffPorConcessao`. A `fcff_por_concessao` ficou fora do comando (ver questões abertas). Antes dela, o Passo 3, segundo bloco, a `ddm` escrita como sonda (PR B, D-121), com validadores separados e o ponto único `executarDdm`; `bancos-b3` 0.5.0 e requisitos 2.6.1. Antes dela, o primeiro bloco: a `fcff_por_concessao`, escrita
 como sonda deliberada (D-075). Depois dela, o rename de `reducao_contratual.fator` para
 `percentual_reducao` (D-078), que fecha a ambiguidade de nome da B8 e não a premissa.
 Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção de governança de 07/11/2026, as conferências da B2 e da B6 (09 e 11/11/2026) e a PR A do terreno da sonda da `ddm`, em 26/11/2026: o documento de requisitos com nome fixo (D-119) e o tipo mecanismo de cálculo em `conhecimento/mecanismos/`, com schema, checagem cruzada e fixtures, sem nenhum mecanismo real (D-120, RF-125).
@@ -27,7 +27,7 @@ Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção 
 | `packages/shared` | `@valuation/shared`. `decimal-config.ts`, o construtor de `decimal.js` clonado com precision 34 e ROUND_HALF_EVEN (D-046); `money.ts` com `Money<Moeda>`, moeda como tipo fantasma; `rate.ts` com `Rate` para toda grandeza adimensional e as conversões de bps; `index.ts` como porta pública, que não exporta o construtor cru nem, por tabela, o `toNumber` dele |
 | `packages/conhecimento` | `@valuation/conhecimento`. Schema Zod dos cinco tipos de item, em `playbook.ts`, `heuristica.ts`, `nota.ts`, `evento.ts` e `mecanismo.ts`, com as peças compartilhadas e os três filtros de texto em `comum.ts`, o de probabilidade valendo em evento, mecanismo, nos blocos de alerta da heurística e na ajuda de premissa (D-125); `validar.ts` com a validação por pasta e as três checagens cruzadas, RF-109 entre nota e playbook, RF-107 do `campo_relacionado` e RF-125 do mecanismo, que confere cada playbook da lista e exige `modelo` e `campo_relacionado` válidos em todos eles (D-120). Na heurística, percentual, decimal e valor em reais em `o_que_verificar` e `por_que_importa` só passam com `fonte` preenchida, e `onde_olhar` recusa percentual e valor em reais sempre (D-111); nota e evento não têm essa regra |
 | `packages/dominio` | `@valuation/dominio`. `engines/fcff-por-concessao.ts` (0.4.1) e `engines/ddm.ts` (0.1.0, D-114, D-116, D-121); `erros.ts`, com `ErroDePremissa` e `ErroDeRegraDura`, este com motivo obrigatório (RF-507); `validadores/`, com R-104 de entrada, R-102 e R-103 como guardas de saída e o ponto único `executarDdm` (D-121); `atalhos/convergencia.ts`, o atalho de preenchimento por convergência, que nada chama sozinho; `grades.ts`, as três grades temporais como tipos distintos, ciclo tarifário, competência mensal e exercício social (D-081); `datas.ts`, aritmética de data em texto sem o objeto `Date`; `pureza.test.ts`, que varre o pacote procurando relógio, rede, I/O e aleatoriedade e falha se achar |
-| `tools/` | `calcular/`, o comando de cálculo do modo repositório (D-118, D-122, D-123), com a marcação de modificação em `integridade.ts`, a leitura das BLOQUEANTES em `bloqueantes.ts`, o arquivo de entrada em `entrada.ts`, o resultado em `resultado.ts` e o exemplo sintético da `ddm`, testados pela suíte (o `vitest.config.ts` inclui `tools/calcular`); `validar-conhecimento.ts`, CLI com exit code, varrendo `conhecimento/` por lista branca de pastas e reprovando o que não é tipo de conhecimento (D-102); `ingest/`, a ferramenta de vídeo, que é só `pyproject.toml` e `uv.lock` fixando a biblioteca transcript-normalizer em `v0.8.7` (D-109; era `v0.4.5` na D-102, `v0.6.4` desde 11/10/2026 e `v0.8.1` pela D-103), rodada por `bun run ingest:video <url ou arquivo>` e usada só para obter o texto bruto (D-102). Segue a última tag publicada, sempre fixada no lock, e sobe por `bun run ingest:update` e `bun run ingest:upgrade` (D-109) |
+| `tools/` | `calcular/`, o comando de cálculo do modo repositório (D-118, D-122, D-123), com a marcação de modificação em `integridade.ts`, a leitura das BLOQUEANTES em `bloqueantes.ts`, o arquivo de entrada em `entrada.ts`, o resultado em `resultado.ts` e o exemplo sintético da `ddm`, testados pela suíte (o `vitest.config.ts` inclui `tools/calcular`); `guia-de-uso.test.ts`, que mantém o `GUIA-DE-USO.md` igual aos atalhos do `package.json` (D-128), também incluído no `vitest.config.ts`; `validar-conhecimento.ts`, CLI com exit code, varrendo `conhecimento/` por lista branca de pastas e reprovando o que não é tipo de conhecimento (D-102); `ingest/`, a ferramenta de vídeo, que é só `pyproject.toml` e `uv.lock` fixando a biblioteca transcript-normalizer em `v0.8.7` (D-109; era `v0.4.5` na D-102, `v0.6.4` desde 11/10/2026 e `v0.8.1` pela D-103), rodada por `bun run ingest:video <url ou arquivo>` e usada só para obter o texto bruto (D-102). Segue a última tag publicada, sempre fixada no lock, e sobe por `bun run ingest:update` e `bun run ingest:upgrade` (D-109) |
 
 Fora dos pacotes: `conhecimento/playbooks/` com os três playbooks, só estrutura verificável
 depois do expurgo, e `bancos-b3` com duas ajudas aprovadas pelo curador;
@@ -39,11 +39,11 @@ pelo curador (D-112); `conhecimento/fixtures-invalidas/` com trinta fixtures, co
 ### Ingestão de vídeo, 22/11/2026
 
 - **Versão.** transcript-normalizer `v0.8.7`, com o extra `[ingest]`, fixada no `tools/ingest/uv.lock` (D-109). A trava de regravação está ativa: mesma origem reaproveita e sai com 0, outra origem para e sai com 4 (D-109). As regras de uso da D-107 deixam de valer, menos o backup de `ingest/`.
-- **Atalhos.** Os de antes (`ingest:menu`, `ingest:video`, `ingest:info`, `ingest:lista`, `ingest:normalizar`, `ingest:revisar`, `ingest:propor`, `ingest:versao`) e quatro novos: `ingest:update` (mostra versão instalada, última publicada e CHANGELOG entre as duas, sem alterar nada), `ingest:upgrade` (move o pin e o lock para a última tag; depois vem o commit), `ingest:pack-list` e `ingest:pack-update`. Atualizar o pacote é passo do curador.
-- **Pacote de termos.** `financas-ptbr` 0.4.0 instalado em `ingest/packs/`, com a 0.4.1 disponível no repositório de pacotes e não instalada (`ingest:pack-list`, 22/11/2026).
+- **Atalhos.** A lista, com o que cada um faz, se recebe argumento e o que grava, fica no `GUIA-DE-USO.md`, mantido igual ao `package.json` por teste (D-128). Atualizar o pacote é passo do curador.
+- **Pacote de termos.** `financas-ptbr` 0.4.1 em `ingest/packs/`, marcado como `installed (yours)` pelo `ingest:pack-list` em 29/11/2026, o que quer dizer que o `ingest:pack-update` não o substitui. A camada aprendida mora ao lado, em `ingest/packs/financas-ptbr.learned.yaml`.
 - **Runs.** `ingest/runs/aula1`, `aula2` e `aula3`, as aulas 1, 2 e 3 do Projeto Yield, transcritas de arquivo local na v0.8.4 com `medium` e `pt`, instantes reescritos pelo `restamp` da v0.8.6, trechos suspeitos ouvidos pelo curador (D-109). Para reaproveitar, `ingest:video` recebe o arquivo original, com o mesmo nome: reaproveita com 0. A trava só compara com o `legenda.txt` da pasta de destino, e o código 4 exige conflito ali. Arquivo renomeado vai para `runs/<nome novo>/` e link vai para `runs/<id do vídeo>/`; sem `legenda.txt` nessas pastas, nada é recusado e a transcrição começa do zero, o que no arquivo local é longo.
 - **Procedência.** Conhecimento que vem de transcrição não carrega url, instante nem `trecho_original` (D-108). O `legenda.txt` é texto de trabalho. Dado da companhia continua com `documento`, `pagina` e `trecho_original` (RF-304).
-- **Manual de comandos.** Não existe. O `docs/ingestao-comandos.md` da PR #10 entrou na main por engano e saiu com a D-110; a referência é `tn --help` e o README da biblioteca, e o que é do projeto fica aqui e no `INGESTAO-video-transcricao.md`.
+- **Manual de comandos.** Não existe. O `docs/ingestao-comandos.md` da PR #10 entrou na main por engano e saiu com a D-110; a referência é `tn --help` e o README da biblioteca. Os atalhos do projeto ficam no `GUIA-DE-USO.md` (D-128), e as regras do projeto aqui e no `INGESTAO-video-transcricao.md`.
 - **Instante.** Na legenda da plataforma e no `.srt` ou `.vtt` convertido, é o fim da fala; na transcrição local, o início. `m:ss` antes de 1 hora, `h:mm:ss` depois (D-109).
 
 ### Existem duas engines, e as outras três não foram escritas de propósito
@@ -134,7 +134,7 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 ### Documentos
 
-- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.6.3 (D-125), com nome fixo e a versão só no
+- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.6.4 (D-128), com nome fixo e a versão só no
   cabeçalho (D-119); cópia com outro número no cabeçalho está desatualizada. 115 requisitos funcionais,
   13 não funcionais, e a seção 9 com os três playbooks byte a byte iguais aos de
   `conhecimento/playbooks/`, verificado por teste (D-065)
@@ -158,13 +158,15 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 - Caderno de estudo em `docs/pesquisa/caderno-de-estudo-premissas-de-autor.md`, decidido pela D-115. Estado atual: a aula 3 do Projeto Yield e os vídeos msYa10d005E, _7dBYc2d1e8 e vwobczArASw, com a subseção 1.1 de crescimento (D-126) e o método das linhas dos vídeos a confirmar pelo curador; as aulas 1 e 2 ainda não foram lidas para o caderno. Guarda premissas que autores usaram e que dependem do método deles, observações que esperam a segunda fonte da RF-113 e atribuições a terceiro a conferir. Nada no app o carrega, tem ressalva de topo que não é dispensável (o texto está na D-115) e nenhum filtro roda sobre ele
 - `docs/DIFICULDADES-do-projeto.md`, registro dos problemas estruturais do projeto, matéria-prima
   para explicá-lo, **sem cabeçalho de ressalva**
-- `README.md`, na raiz
+- `README.md`, na raiz, sem estado repetido: aponta para este arquivo e para o guia de uso (D-128)
+- `GUIA-DE-USO.md`, na raiz, o guia da pessoa que clona o repositório, com os atalhos mantidos iguais ao `package.json` por teste (D-128)
+- `GUIA-AGENTE-OPERADOR.md`, na raiz, o guia do agente que opera o cálculo no modo repositório (D-118)
 
 ### Verificação
 
 Nada desta lista roda sozinho: não há CI no repositório, e cada item roda quando alguém o chama.
 
-- suíte Vitest com **467 testes**, contados em 29/11/2026, por `bun run test`, e `tsc --noEmit`
+- suíte Vitest com **470 testes**, contados em 29/11/2026, por `bun run test`, e `tsc --noEmit`
   sobre os três pacotes e `tools`, por `bun run typecheck`
 - CLI de conhecimento saindo zero contra `conhecimento/`, por `bun run validar-conhecimento`
 - Stryker sobre os **três** pacotes (D-077), por `bun run mutation`, sem limiar, com a regra de
@@ -190,7 +192,7 @@ Estas foram classificadas e deliberadamente não fechadas. Não são pendência 
 
 Estrutura alvo. Existem hoje `packages/shared`, `packages/conhecimento`, `packages/dominio`,
 `tools/`, `conhecimento/` e os arquivos de configuração da raiz. Faltam `packages/core` e
-`packages/desktop`, e as pastas `heuristicas`, `notas`, `eventos` e `mecanismos` de `conhecimento/`. Pacote e
+`packages/desktop`, e as pastas `heuristicas`, `notas` e `eventos` de `conhecimento/`. Pacote e
 pasta nascem quando têm conteúdo, e o glob `packages/*` do workspace já aceita os que vierem.
 
 ```
@@ -201,6 +203,7 @@ valuation-simulator/
 ├── DECISOES.md                  log numerado
 ├── PROTOCOLO-ETAPA.md           ciclo de etapa
 ├── GUIA-AGENTE-OPERADOR.md      guia de quem calcula no modo repositório (D-118)
+├── GUIA-DE-USO.md               guia da pessoa que clona o repositório (D-128)
 ├── analises/                    entrada e resultado do agente operador, fora do git (D-123)
 ├── docs/                        documento de requisitos e derivados
 ├── conhecimento/                YAML versionado, carregado no boot; outra entrada reprova (D-102)
@@ -208,7 +211,7 @@ valuation-simulator/
 │   ├── heuristicas/             não existe ainda, nasce com conteúdo
 │   ├── notas/                   não existe ainda, nasce com conteúdo
 │   ├── eventos/                 não existe ainda, nasce com conteúdo
-│   └── mecanismos/              não existe ainda, nasce com conteúdo (D-120)
+│   └── mecanismos/              18 mecanismos de cálculo de bancos, M-001 a M-018 (D-120, D-127)
 ├── ingest/                      conteúdo bruto, fora do build e fora do git
 │   └── runs/<id-do-vídeo>/      legenda.txt, legenda.vtt e meta.yaml de cada vídeo (D-102);
 │                                de arquivo local, runs/<nome sem extensão>/, como runs/aula1 (D-109)
@@ -221,6 +224,7 @@ valuation-simulator/
 └── tools/
     ├── calcular/                comando de cálculo do modo repositório (D-122, D-123)
     ├── validar-conhecimento.ts  CLI de validação com exit code
+    ├── guia-de-uso.test.ts      guia de uso igual aos atalhos do package.json (D-128)
     └── ingest/                  pyproject.toml e uv.lock da ferramenta de vídeo (D-102)
 ```
 
