@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Confianca, primeiroValor, texto } from './comum'
+import { Confianca, primeiroValor, texto, textoSemProbabilidade } from './comum'
 
 /** Severidade de heurística (RF-106). Não confundir com a de múltiplo bloqueado. */
 export const SeveridadeHeuristica = z.enum(['informativo', 'bloqueia_ate_ciente'], {
@@ -42,8 +42,12 @@ export const Heuristica = z
       })
       .min(1, { error: 'RF-106: aplica_em precisa de pelo menos um documento' }),
     onde_olhar: ondeOlhar,
-    o_que_verificar: texto('o_que_verificar', 'RF-106, RF-116'),
-    por_que_importa: texto('por_que_importa', 'RF-106, RF-116'),
+    // blocos do alerta (RF-116): além do filtro valorativo, não qualificam
+    // probabilidade de desfecho (RP-007, D-125). onde_olhar aponta documento,
+    // acao_do_agente não compõe o alerta e visoes.posicao é posição atribuída a
+    // fonte nomeada (RF-108), e por isso esses ficam só com o filtro valorativo
+    o_que_verificar: textoSemProbabilidade('o_que_verificar', 'RF-106, RF-116'),
+    por_que_importa: textoSemProbabilidade('por_que_importa', 'RF-106, RF-116'),
     acao_do_agente: texto('acao_do_agente', 'RF-106').optional(),
     severidade: SeveridadeHeuristica,
     confianca: Confianca,

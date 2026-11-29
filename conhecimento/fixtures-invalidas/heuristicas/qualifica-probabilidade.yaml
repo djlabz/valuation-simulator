@@ -1,0 +1,10 @@
+# Quebra RF-116 e RP-007 pela D-125: o_que_verificar qualifica probabilidade de
+# desfecho. Valida em todo o resto. Texto sintético, não afirma sobre setor nem empresa.
+id: H-905
+aplica_em: [release_resultados]
+onde_olhar: "Secao qualquer do release"
+o_que_verificar: "Texto sintetico de fixture em que a reversao tende a acontecer"
+por_que_importa: "Altera o fluxo projetado"
+acao_do_agente: sinalizar_ao_usuario
+severidade: informativo
+confianca: alta

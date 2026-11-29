@@ -1,0 +1,5 @@
+# Quebra RF-125 e RP-007 pela D-125: o texto qualifica probabilidade de desfecho.
+# Valida em todo o resto. Texto sintético, não afirma sobre setor nem empresa.
+id: M-906
+playbooks: [transmissao-energia-b3]
+texto: "Texto sintetico de fixture em que o desfecho e mais provavel, para exercitar o filtro"

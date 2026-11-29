@@ -3402,3 +3402,50 @@ operador proíbe, e a marcação da D-122 não pega, porque não altera arquivo:
 declaratória.
 
 **Descartado.** Manter os exports com comentário de aviso: comentário não impede import.
+
+### D-125. O filtro de probabilidade vale para mecanismo de cálculo, para os blocos de alerta da heurística e para a ajuda de premissa, e o padrão "é provável" passa a casar
+
+**Decisão.** Os sete padrões de `PADROES_DE_PROBABILIDADE`, que até aqui valiam só para a
+descrição e o mecanismo de evento (RF-111), passam a valer sem exceção:
+
+- em todo campo de texto do mecanismo de cálculo (RF-125), inclusive `id`, `playbooks`, `modelo`
+  e `campo_relacionado`, do mesmo jeito que os outros dois filtros (D-062);
+- em `o_que_verificar` e `por_que_importa` da heurística, que são os blocos do alerta (RF-106,
+  RF-116);
+- na `ajuda` de premissa do playbook (RF-112).
+
+O primeiro padrão, `\bé\s+(?:pouco\s+)?prov[áa]vel\b`, passa a usar como fronteira "nada de
+letra, dígito ou sublinhado antes", com a flag `u`. Em expressão regular de JS, `\b` só conhece
+`[A-Za-z0-9_]`, e um "é" depois de espaço não forma fronteira, então o padrão nunca casou desde
+que nasceu: "O desfecho é provável." passava no filtro do evento. A correção vale também para o
+evento.
+
+A mensagem deixa de falar só de evento: `<requisito>, RP-007: <campo> qualifica probabilidade
+("<trecho>"). Texto de conhecimento descreve fato e mecanismo, e quem pondera desfecho é o
+usuário`. O requisito citado é o de cada tipo: RF-111 no evento, RF-125 no mecanismo, RF-106 e
+RF-116 na heurística, RF-112 na ajuda.
+
+Cada padrão tem caso próprio no teste, e cada caso casa só com o seu padrão. Padrão novo sem caso
+derruba o teste que confere que os dois números são iguais (D-074).
+
+**Motivo.** RP-007: texto de conhecimento não qualifica desfecho, e mecanismo, alerta e ajuda são
+texto que aparece ao lado de uma premissa, na voz do app. A medição de 29/11/2026, com os padrões
+lidos do próprio `comum.ts`, rodou sobre 652 textos: as 628 strings dos 30 arquivos YAML de
+`conhecimento/`, fixtures incluídas, e os 24 textos aprovados ou propostos nos relatórios das runs.
+Um caso casou, a fixture de evento que existe para isso. Nenhum texto aprovado perde nada com o
+filtro. O padrão "tende a" fica: o uso de previsão, "a taxa tende a subir", é o que a RP-007
+proíbe, e o uso matemático, "tende a zero", troca por "se aproxima de" sem perder informação.
+
+**Limite.** É rede, e não prova. Paráfrase passa, e "provavelmente" e "esperado" passam de
+propósito, como o teste de limite conhecido registra. A prova continua sendo a revisão do curador.
+
+**Descartado.**
+- Tirar o "tende a": nenhum texto medido usa, e a previsão é exatamente o caso proibido.
+- Acrescentar "esperado": quebraria "retorno esperado", vocabulário legítimo de CAPM.
+- Acrescentar "provavelmente": não foi pedido, e cada padrão novo pede medição própria.
+- Filtrar `onde_olhar`, `acao_do_agente` e `visoes.posicao` da heurística. O primeiro aponta
+  documento, e o segundo não compõe o alerta. O terceiro é posição atribuída a fonte nomeada
+  (RF-108), onde "provável" dito por terceiro é fato, como a classificação da companhia no evento.
+- Deixar a ajuda fora: ela é exibida ao lado do campo como o mecanismo, e as ajudas de hoje medem
+  limpo, então a inclusão não custa texto aprovado (decisão do curador na aprovação da abertura,
+  29/11/2026).
