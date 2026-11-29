@@ -3,9 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// writeSync com falha ligável, para exercitar a escrita que quebra depois da
-// abertura exclusiva; desligada, chama o original
+// writeSync, closeSync e unlinkSync com falha ligável, para exercitar a escrita
+// e o fechamento que quebram depois da abertura exclusiva, e a limpeza que também
+// quebra; desligadas, chamam o original
 const falhaNaEscrita = vi.hoisted(() => ({ ligada: false }))
+const falhaNoFechamento = vi.hoisted(() => ({ ligada: false }))
+const falhaAoApagar = vi.hoisted(() => ({ ligada: false }))
 vi.mock('node:fs', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs')>()
   return {
@@ -15,6 +18,20 @@ vi.mock('node:fs', async (importOriginal) => {
         throw Object.assign(new Error('disco cheio'), { code: 'ENOSPC' })
       }
       return original.writeSync(...args)
+    },
+    closeSync: (...args: Parameters<typeof original.closeSync>) => {
+      if (falhaNoFechamento.ligada) {
+        // fecha de verdade, para o teste não vazar descritor, e falha como o EIO do fechamento
+        original.closeSync(...args)
+        throw Object.assign(new Error('erro de E/S'), { code: 'EIO' })
+      }
+      return original.closeSync(...args)
+    },
+    unlinkSync: (...args: Parameters<typeof original.unlinkSync>) => {
+      if (falhaAoApagar.ligada) {
+        throw Object.assign(new Error('sem permissão'), { code: 'EACCES' })
+      }
+      return original.unlinkSync(...args)
     },
   }
 })
@@ -98,6 +115,57 @@ describe('RF-804, o nome do arquivo e a gravação', () => {
     expect(gravarResultado(raiz, 'novo.resultado.json', { marca: 'novo' } as never)).toBe(
       join('analises', 'novo.resultado.json'),
     )
+  })
+
+  it('escrita que falha e limpeza que também falha ainda é ErroDeGravacao, e diz que o arquivo ficou (revisão da PR #20)', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'resultado-'))
+    pastas.push(raiz)
+    falhaNaEscrita.ligada = true
+    falhaAoApagar.ligada = true
+    let lancado: unknown
+    try {
+      gravarResultado(raiz, 'x.resultado.json', {} as never)
+    } catch (erro) {
+      lancado = erro
+    } finally {
+      falhaNaEscrita.ligada = false
+      falhaAoApagar.ligada = false
+    }
+    expect(lancado).toBeInstanceOf(ErroDeGravacao)
+    expect((lancado as Error).message).toMatch(
+      /a escrita de analises\/x.resultado.json falhou, e o arquivo ficou incompleto em analises\/x.resultado.json, sem ser apagado \(ENOSPC; ao apagar, EACCES\)/,
+    )
+    expect(readdirSync(join(raiz, 'analises'))).toEqual(['x.resultado.json'])
+  })
+
+  it('fechamento que falha no caminho feliz vira ErroDeGravacao e apaga o arquivo (revisão da PR #20)', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'resultado-'))
+    pastas.push(raiz)
+    falhaNoFechamento.ligada = true
+    try {
+      expect(() => gravarResultado(raiz, 'x.resultado.json', {} as never)).toThrow(
+        /o fechamento de analises\/x.resultado.json falhou, e o arquivo foi apagado \(EIO\)/,
+      )
+    } finally {
+      falhaNoFechamento.ligada = false
+    }
+    expect(readdirSync(join(raiz, 'analises'))).toEqual([])
+  })
+
+  it('fechamento que falha e limpeza que também falha diz que o arquivo ficou incompleto (revisão da PR #20)', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'resultado-'))
+    pastas.push(raiz)
+    falhaNoFechamento.ligada = true
+    falhaAoApagar.ligada = true
+    try {
+      expect(() => gravarResultado(raiz, 'x.resultado.json', {} as never)).toThrow(
+        /o fechamento de analises\/x.resultado.json falhou, e o arquivo ficou incompleto em analises\/x.resultado.json, sem ser apagado \(EIO; ao apagar, EACCES\)/,
+      )
+    } finally {
+      falhaNoFechamento.ligada = false
+      falhaAoApagar.ligada = false
+    }
+    expect(readdirSync(join(raiz, 'analises'))).toEqual(['x.resultado.json'])
   })
 
   it('analises/ que não pode ser pasta vira ErroDeGravacao, e não exceção crua', () => {

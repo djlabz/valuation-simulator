@@ -111,4 +111,19 @@ describe('D-123, falha fechada', () => {
     const texto = SECAO('### A1. Primeira\n\n**Estado:**   ')
     expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com \*\*Estado:\*\* vazio/)
   })
+
+  it('segundo Estado vazio, separado por linha vazia, aborta e não é ignorado (revisão da PR #20)', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** ABERTA.\n\n**Estado:**')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com mais de uma linha \*\*Estado:\*\*/)
+  })
+
+  it('segundo Estado vazio colado no parágrafo aborta, e não é anexado ao primeiro (revisão da PR #20)', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:** ABERTA.\n**Estado:**')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com mais de uma linha \*\*Estado:\*\*/)
+  })
+
+  it('Estado único sem nada depois do marcador aborta como vazio (revisão da PR #20)', () => {
+    const texto = SECAO('### A1. Primeira\n\n**Estado:**')
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com \*\*Estado:\*\* vazio/)
+  })
 })
