@@ -3449,3 +3449,31 @@ propósito, como o teste de limite conhecido registra. A prova continua sendo a 
 - Deixar a ajuda fora: ela é exibida ao lado do campo como o mecanismo, e as ajudas de hoje medem
   limpo, então a inclusão não custa texto aprovado (decisão do curador na aprovação da abertura,
   29/11/2026).
+
+### D-126. O caderno de estudo ganha a subseção 1.1, de crescimento usado no método do autor (estende a D-115)
+
+**Decisão.** A seção 1 do caderno (`docs/pesquisa/caderno-de-estudo-premissas-de-autor.md`) ganha
+a subseção 1.1, "Crescimento usado no método do autor", com tabela própria e estas colunas:
+Empresa, Crescimento, Crescimento histórico dito, Data, Método usado, Motivo dado pelo autor, e
+Vídeo e instante. Não tem coluna de Selic.
+
+- Entra só taxa de crescimento com motivo dito pelo autor.
+- Valem as cinco regras da D-115: o método usado é confirmado pelo curador, e até lá a célula diz
+  "a confirmar pelo curador".
+- Nenhuma linha leva lucro em reais nem preço teto.
+- A célula de motivo é uma frase, com no máximo um trecho curto entre aspas, como o caderno já faz
+  (RF-119). A fala de origem completa fica no relatório da run, em `ingest/`.
+
+O caderno também passa a dizer que o instante marca o começo da fala nas linhas da aula 3 e o
+fim nas dos vídeos, pela legenda da plataforma (D-109).
+
+**Motivo.** Crescimento é premissa calibrada no método do autor, como a taxa, e não cabe na coluna
+"Taxa" da seção 1. As primeiras linhas vêm de três vídeos (msYa10d005E, _7dBYc2d1e8 e vwobczArASw),
+aprovadas pelo curador em 28 e 29/11/2026.
+
+**Descartado.**
+- Coluna nova na seção 1: as quatro linhas da aula 3 ficariam vazias nela, e uma linha passaria a
+  carregar duas premissas.
+- Crescimento dentro da célula de motivo: some da leitura por coluna.
+- Seção nova numerada: crescimento usado no método do autor é o mesmo tipo de registro da seção 1,
+  e não observação nem atribuição.
