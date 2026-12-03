@@ -41,9 +41,8 @@ reescrevê-la. Quem declara a segunda propriedade é o curador; aqui ela aparece
 **Onde está materializada:** `ddm.ts`, no capital exigido (Basileia alvo × RWA do fim) comparado
 com o PL do início para dar a retenção. O PL do fim de cada ano sai igual ao capital exigido.
 
-**O que a engine assume.** Que o patrimônio líquido contábil é o capital que a Basileia mede. A
-norma mede o Patrimônio de Referência e as suas camadas (Res. CMN 4.958, citada na N12 do arquivo
-da fcff), e a relação entre ele e o PL contábil não foi aberta em documento nenhum deste projeto.
+**O que a engine assume.** Que o patrimônio líquido contábil é o capital que a Basileia mede.
+A norma mede o Patrimônio de Referência e as suas camadas (Res. CMN 4.958, citada na N12 do arquivo da fcff). A relação entre ele e o PL contábil foi aberta só no Banco do Brasil e no Bradesco, em 30/09/2026 (D-129, evidência abaixo); a Res. CMN 4.955/2021, que trata do cálculo do PR, não foi lida, e como a engine deve representar essa relação continua sem resposta.
 
 **Efeito.** Se o capital que a norma mede for menor que o PL, a engine subestima a retenção e
 superestima o dividendo; se for maior, o contrário.
