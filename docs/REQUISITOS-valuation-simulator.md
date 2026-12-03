@@ -5,7 +5,7 @@
 **Data:** 3 de dezembro de 2026
 **Status:** Escopo fechado para v1.
 
-**Alterações desde 2.6.4:** O `onde_encontrar` de `patrimonio_liquido_inicial`, `roe_historico_3a`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` é reescrito a partir da conferência documental de Banco do Brasil e Bradesco no 3T26, com texto aprovado pelo curador, e `bancos-b3` vai para 0.6.1 (D-129). Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa.
+**Alterações desde 2.6.4:** o `onde_encontrar` de `patrimonio_liquido_inicial`, `roe_historico_3a`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` é reescrito a partir da conferência documental de Banco do Brasil e Bradesco no 3T26, com texto aprovado pelo curador, e `bancos-b3` vai para 0.6.1 (D-129). Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa.
 
 **Alterações desde 2.6.3:** o RNF-007 passa a citar o guia de uso, para quem clona o repositório, com os atalhos do `package.json` mantidos iguais ao guia por teste (D-128). Patch pelo critério da D-078: documentação de uso, sem tipo novo de item, sem modo novo e sem alteração de escopo. Sem alteração de estrutura de input nem de premissa.
 
