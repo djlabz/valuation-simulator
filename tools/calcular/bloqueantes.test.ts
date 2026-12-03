@@ -21,7 +21,8 @@ describe('D-123, as BLOQUEANTES abertas lidas do arquivo de premissas da ddm', (
   it('copia o parágrafo inteiro do estado, sem cortar no fim da linha', () => {
     const a3 = bloqueantesAbertas(texto, ARQUIVO_DDM).find((p) => p.id === 'A3')
     expect(a3?.estado).toBe(
-      'CITADA E NÃO ABERTA. Mesma questão da N11 do arquivo da fcff (consolidação, ' +
+      'ABERTA. A norma e os documentos foram abertos (D-129), e a pergunta sobre a conta da ' +
+        'engine continua sem resposta. Mesma questão da N11 do arquivo da fcff (consolidação, ' +
         'contradição 7), que fala em RWA médio do período.',
     )
   })
