@@ -3545,3 +3545,55 @@ playbook; o teste é a garantia do dia seguinte. A D-110 recusou o manual porque
 
 **Requisitos.** O RNF-007 passa a citar o guia de uso. Versão 2.6.4, patch pelo critério da D-078:
 documentação de uso, sem tipo novo de item, sem modo novo e sem alteração de escopo.
+
+## Sessão de 03/12/2026
+
+### D-129. A conferência documental de Banco do Brasil e Bradesco no 3T26 reescreve o `onde_encontrar` de cinco campos de `bancos-b3`, abre as BLOQUEANTES A3, A4 e A5, e o mesmo autor passa a contar como uma fonte só
+
+**Decisão.**
+
+1. O registro da conferência entra em `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`. É
+   registro datado, como a conferência da TAESA, e não conhecimento nem fonte de verdade: nada dele
+   é carregado pelo app.
+2. `bancos-b3` vai para 0.6.1. O `onde_encontrar` de `patrimonio_liquido_inicial`,
+   `npl_90_e_cobertura`, `indice_basileia_atual`, `rwa_atual` e `roe_historico_3a` é reescrito com
+   os textos da seção 9 do registro, aprovados pelo curador sem edição em 03/12/2026. Os textos não
+   levam número de página nem forma de ordem, e citam nomes de documento do Banco do Brasil e do
+   Bradesco só como exemplo de nome. Passam no teste da RNF-013: cada frase se rastreia a documento
+   da companhia aberto na conferência.
+3. Em `docs/premissas-de-interpretacao-ddm.md`, cada BLOQUEANTE ganha a evidência da conferência.
+   A1 continua ABERTA. A3, A4 e A5 passam de CITADA E NÃO ABERTA para ABERTA: a norma e os
+   documentos foram abertos, e a pergunta de cada uma, sobre a conta da engine, continua sem
+   resposta. Nenhuma vai para CONFERIDA. O "O que falta" da A4 é reescrito com o art. 9º da Res.
+   CMN 4.958/2021 lido inteiro, e ganha um parágrafo sobre o corte de dividendo do Banco do Brasil
+   fora da trava da norma.
+4. No caderno de estudo, a aula 3 e os vídeos msYa10d005E, _7dBYc2d1e8 e vwobczArASw são do mesmo
+   autor e contam como uma fonte só para a RF-113. As linhas de capital principal e de índice de
+   Basileia da seção 2 deixam de dizer que a independência em relação à aula 3 é do curador.
+5. No caderno, nas linhas de vídeo em que a célula de método diz "a confirmar pelo curador", a
+   célula passa a dizer que o método é o que a fala diz e que não foi confirmado pelo curador. O
+   curador declarou que não confirma o método só pela fala. Revisa a regra 4 da D-115 e o item da
+   D-126 para essas linhas: a confirmação continua possível, mas a célula não fica esperando por
+   ela.
+
+**Motivo.** O `onde_encontrar` antigo dizia "Release", nome de documento que o Banco do Brasil não
+publica, e "patrimônio líquido consolidado", que no balanço do Banco do Brasil é o total com os não
+controladores dentro. A A4 dizia que a norma retém percentual do lucro, e a norma diz percentual do
+montante a ser pago, conforme a parte do ACP cumprida. Fonte do mesmo autor não é independente, e a
+RF-113 pede duas fontes independentes. O registro foi revisto em 03/12/2026 depois de uma revisão
+externa feita por outra IA, com cada ponto conferido de novo no PDF; o que a revisão afirmou e não
+entrou está na seção 11 do registro.
+
+**Descartado.**
+- Número de página no `onde_encontrar`, sugerido pela revisão externa: muda a cada trimestre, e o
+  texto do playbook não é datado. As páginas ficam no registro.
+- A3, A4 e A5 em CONFERIDA: o documento foi aberto, mas a pergunta de cada premissa é sobre a conta
+  da engine.
+- Premissa nova para o corte de dividendo pela Lei das S.A.: o curador escolheu parágrafo dentro da
+  A4.
+- Registro da conferência em `ingest/`: o registro é de documento público da companhia e de norma,
+  e serve de lastro aos textos do playbook, que estão no repositório.
+
+**Requisitos.** Versão 2.6.5, patch pelo critério da D-078: texto de `onde_encontrar` dentro do
+escopo, sem tipo novo de item, sem modo novo e sem estrutura nova de input nem de premissa. A seção
+9.2 acompanha o playbook (D-065).
