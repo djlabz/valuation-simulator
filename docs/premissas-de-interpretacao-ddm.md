@@ -11,7 +11,7 @@
 
 ## O resultado da `ddm` não é confiável enquanto houver premissa BLOQUEANTE aberta
 
-Pela D-105, a marca de não confiável mora aqui até o snapshot existir. Em 26/11/2026 há quatro
+Pela D-105, a marca de não confiável mora aqui até o snapshot existir. Em 03/12/2026 há quatro
 BLOQUEANTES abertas: A1, A3, A4 e A5.
 
 ## Os quatro estados
@@ -48,13 +48,14 @@ da fcff), e a relação entre ele e o PL contábil não foi aberta em documento 
 **Efeito.** Se o capital que a norma mede for menor que o PL, a engine subestima a retenção e
 superestima o dividendo; se for maior, o contrário.
 
+**Evidência (D-129).** Em 30/09/2026, no Banco do Brasil e no Bradesco, o capital principal ficou abaixo do patrimônio líquido em todas as bases conferidas, entre 0,776 e 0,816 do PL conforme a base (PL do quadro de capital, PL dos controladores ou PL total do balanço consolidado). A diferença vem dos ajustes prudenciais deduzidos, em parte compensados por outras parcelas (instrumento elegível no Banco do Brasil, minoritários e outros no Bradesco) e pelo ajuste da Res. CMN 5.199/2024, que sai por cronograma até 2028. Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 4.
+
 **Proposta, não declaração:** candidata a IMPEDE A ENGINE SEGUINTE, porque responder exige um
 input novo (as deduções, ou o PR) nas duas engines de bancos.
 
 ### A3. O capital exigido incide sobre o RWA do fim do ano
 
-**Estado:** CITADA E NÃO ABERTA. Mesma questão da N11 do arquivo da fcff (consolidação,
-contradição 7), que fala em RWA médio do período.
+**Estado:** ABERTA. A norma e os documentos foram abertos (D-129), e a pergunta sobre a conta da engine continua sem resposta. Mesma questão da N11 do arquivo da fcff (consolidação, contradição 7), que fala em RWA médio do período.
 
 **Onde está materializada:** `ddm.ts`, `capital_exigido = rwa_fim × basileia_alvo`.
 
@@ -62,25 +63,27 @@ contradição 7), que fala em RWA médio do período.
 quem mede pelo médio. Trocar para o médio muda a fórmula e não a estrutura de entrada: os dois
 RWA já existem em cada ano.
 
+**Evidência (D-129).** Em 30/09/2026, o Banco do Brasil e o Bradesco publicaram os índices de capital sobre o RWA da data-base, e a Res. CMN 4.958/2021 aplica os percentuais ao montante RWA sem falar em média (arts. 4º a 6º e 8º). Isso mostra como o índice é publicado e exigido; não decide como um modelo anual conta a retenção. Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 5.
+
 ### A4. As faixas de retenção da Res. CMN 4.958 não são modeladas
 
-**Estado:** CITADA E NÃO ABERTA. Mesma questão da N12 do arquivo da fcff (consolidação, seção 10).
+**Estado:** ABERTA. A norma foi lida (D-129), e a pergunta sobre a engine continua sem resposta. Mesma questão da N12 do arquivo da fcff (consolidação, seção 10).
 
 **Onde está materializada:** em lugar nenhum, e é esse o ponto. A guarda do R-102 confere só que
 o dividendo não passa do lucro menos a retenção derivada (D-121).
 
-**O que falta.** A norma retém 100%, 80%, 60% ou 40% do lucro conforme a distância do capital
-principal exigido (art. 9º, §4º, segundo a consolidação). A engine não sabe a distância, porque
-não separa capital principal (A1). A N12 já avisa: a norma define piso e trava, e o teto de payout
-é derivado; tratar o teto como regra dura seria tratar derivação como norma.
+**O que falta.** Quando o Adicional de Capital Principal (ACP) não é cumprido, o art. 9º da Res. CMN 4.958/2021 restringe dividendos e juros sobre capital próprio, remuneração variável de administradores, recompra de ações em qualquer montante e redução de capital. Para dividendos, juros sobre capital próprio e remuneração variável, a restrição é um percentual do montante a ser pago, e não do lucro: 100%, 80%, 60% ou 40%, conforme a parte do ACP cumprida (§ 4º). O capital principal usado para cumprir os mínimos de Nível I e de Patrimônio de Referência não conta para o ACP (§ 3º), e o que fica retido não vira obrigação futura com o acionista (§ 6º). A engine não sabe se o ACP está cumprido, porque não separa capital principal (A1) nem capital complementar e nível II (A5). A N12 já avisa: a norma define piso e trava, e o teto de payout é derivado; tratar o teto como regra dura seria tratar derivação como norma.
+
+**Evidência (D-129).** Corte de dividendo acontece também sem a trava da norma. Com capital principal de 10,80% contra 8,00% exigidos em 30/09/2026, o Banco do Brasil, em Fato Relevante de 11/11/2026, reduziu o payout de 2026 ao mínimo obrigatório e condicionou o mínimo de 2027 às projeções de capital, pelos arts. 132, II, e 202, § 4º, da Lei 6.404/1976. Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 6.
 
 ### A5. Capital Complementar e Nível II aliviam a retenção, e não estão no modelo
 
-**Estado:** CITADA E NÃO ABERTA. Mesma questão da N10 do arquivo da fcff (consolidação,
-contradição 6, Res. CMN 5.007/2022).
+**Estado:** ABERTA. Os documentos foram abertos (D-129), e a pergunta sobre a engine continua sem resposta. Mesma questão da N10 do arquivo da fcff (consolidação, contradição 6, Res. CMN 5.007/2022).
 
 **Efeito.** Banco que emite instrumento elegível precisa reter menos lucro que o modelo calcula.
 Lucro menos retenção é piso de necessidade, não teto de distribuição.
+
+**Evidência (D-129).** Em 30/09/2026, o Banco do Brasil tinha R$ 27.492 milhões de capital complementar e R$ 8.801 milhões de nível II, e o Bradesco, R$ 18.816 milhões e R$ 27.828 milhões. Nenhum desses instrumentos aparece em linha do patrimônio líquido no balanço consolidado dos dois bancos. No Banco do Brasil, o nível II encolhe por regra (limitador de 30% em 2026, 40% em 2025). Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 7.
 
 ---
 
