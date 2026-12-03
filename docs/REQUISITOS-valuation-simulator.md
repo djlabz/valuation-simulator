@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.6.4
-**Data:** 29 de novembro de 2026
+**Versão:** 2.6.5
+**Data:** 3 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.6.4:** o `onde_encontrar` de `patrimonio_liquido_inicial`, `roe_historico_3a`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` é reescrito a partir da conferência documental de Banco do Brasil e Bradesco no 3T26, com texto aprovado pelo curador, e `bancos-b3` vai para 0.6.1 (D-129). Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa.
 
 **Alterações desde 2.6.3:** o RNF-007 passa a citar o guia de uso, para quem clona o repositório, com os atalhos do `package.json` mantidos iguais ao guia por teste (D-128). Patch pelo critério da D-078: documentação de uso, sem tipo novo de item, sem modo novo e sem alteração de escopo. Sem alteração de estrutura de input nem de premissa.
 
@@ -677,7 +679,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.6.0
+versao: 0.6.1
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -727,16 +729,46 @@ regras_duras:
 modos: null
 
 inputs_obrigatorios:
+  # texto do curador, conferido em documento da companhia (D-129)
   - campo: patrimonio_liquido_inicial
-    onde_encontrar: "Balanço Patrimonial, patrimônio líquido consolidado"
+    onde_encontrar: >-
+      Balanço patrimonial consolidado das demonstrações financeiras, grupo do patrimônio
+      líquido. O balanço separa o patrimônio dos controladores da participação dos não
+      controladores; alguns bancos imprimem a linha dos controladores e outros só o total e
+      a linha dos não controladores. O patrimônio líquido que aparece no quadro de capital
+      regulatório pode ser de outra base.
   - campo: roe_historico_3a
-    onde_encontrar: "Release de resultados, série histórica de rentabilidade"
+    onde_encontrar: >-
+      Relatório trimestral de resultados, quadro de destaques ou de informações
+      selecionadas: linha de retorno sobre patrimônio líquido (o nome varia: RSPL no Banco
+      do Brasil, ROAE no Bradesco). Um relatório trimestral traz menos de três anos de
+      série; os anos anteriores ficam nos relatórios dos exercícios anteriores. A base
+      declarada pode ser patrimônio médio, lucro ajustado ou recorrente, trimestre ou
+      acumulado no ano, e o mesmo banco pode publicar mais de um número para o mesmo
+      período.
   - campo: indice_basileia_atual
-    onde_encontrar: "Release de resultados, seção de capital regulatório"
+    onde_encontrar: >-
+      Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
+      de gerenciamento de capital das demonstrações financeiras: quadro com Patrimônio de
+      Referência, Capital Principal, Ativos Ponderados pelo Risco (RWA) e os índices, na
+      data do balanço. O quadro é apurado no Conglomerado Prudencial, e o patrimônio líquido
+      que aparece nele pode ser diferente do patrimônio líquido do balanço consolidado.
   - campo: rwa_atual
-    onde_encontrar: "Notas explicativas, gestão de capital"
+    onde_encontrar: >-
+      Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
+      de gerenciamento de capital das demonstrações financeiras: quadro com Patrimônio de
+      Referência, Capital Principal, Ativos Ponderados pelo Risco (RWA) e os índices, na
+      data do balanço. O quadro é apurado no Conglomerado Prudencial, e o patrimônio líquido
+      que aparece nele pode ser diferente do patrimônio líquido do balanço consolidado.
   - campo: npl_90_e_cobertura
-    onde_encontrar: "Release, qualidade da carteira de crédito"
+    onde_encontrar: >-
+      Relatório trimestral de resultados da companhia (o nome varia: Análise do Desempenho
+      no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco) e a
+      apresentação de resultados, na parte de qualidade da carteira de crédito: índice de
+      inadimplência acima de 90 dias e índice de cobertura. O glossário ou a nota da linha
+      diz sobre qual carteira a cobertura é calculada, e a base pode ser diferente de um
+      banco para outro. Alguns bancos publicam também a inadimplência de 15 a 90 dias, que é
+      outro indicador.
     uso: "diagnóstico e alerta, não entra no cálculo"
   # texto do curador, escrito depois de conferir o quadro na página 1 de um ITR e de
   # um DFP reais (D-114, item 6)

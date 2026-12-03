@@ -13,12 +13,12 @@ depois este arquivo, depois `PROTOCOLO-ETAPA.md`.
 
 ## 1. Estado atual
 
-**Data:** 29/11/2026
-**Etapa concluída:** guia de uso e acerto do README (D-128), requisitos 2.6.4: o `GUIA-DE-USO.md` na raiz, para quem clona o repositório, com os atalhos do `package.json` por assunto, o fluxo de um vídeo e o de um cálculo, a marcação de integridade em palavras simples e o que fica fora do git; o teste `tools/guia-de-uso.test.ts`, que mantém o guia e o `package.json` iguais nos dois sentidos; o RNF-007 citando o guia; e o README sem estado repetido, com a seção de como usar, o app e o MCP como objetivo e a stack separada em uso e planejada. A D-128 revisa o item 5 da D-110: a lista de atalhos mora no guia. Antes dela, o filtro de probabilidade e conhecimento de bancos aprovado pelo curador (D-125, D-126, D-127), requisitos 2.6.3: o filtro de probabilidade de desfecho (RP-007) passa a valer para mecanismo de cálculo, para `o_que_verificar` e `por_que_importa` da heurística e para a `ajuda` de premissa, com o padrão "é provável" corrigido, porque nunca casava; os primeiros 18 mecanismos de cálculo reais, em `conhecimento/mecanismos/`, da aula 3 e de dois vídeos de bancos, com o RF-125 dizendo que o mecanismo explica efeito, composição ou suposição de uma premissa (D-127); `bancos-b3` 0.6.0 com as ajudas de `custo_capital_proprio_ke` e `crescimento_perpetuidade`; e o caderno de estudo com as linhas dos vídeos de bancos e a subseção 1.1 de crescimento. Antes dela, a PR C, o modo repositório (D-118, D-122, D-123, D-124), requisitos 2.6.2: o comando `bun run calcular`, em `tools/calcular/`, que roda só a `ddm` de `bancos-b3` por `executarDdm`, exige procedência em todo fato, grava em `analises/` sem sobrescrever e marca o resultado quando o código ou o conhecimento mudou; o `GUIA-AGENTE-OPERADOR.md` e a porta de entrada no topo deste arquivo e do CLAUDE.md; a porta pública do `dominio` sem `calcularDdm` nem `calcularFcffPorConcessao`. A `fcff_por_concessao` ficou fora do comando (ver questões abertas). Antes dela, o Passo 3, segundo bloco, a `ddm` escrita como sonda (PR B, D-121), com validadores separados e o ponto único `executarDdm`; `bancos-b3` 0.5.0 e requisitos 2.6.1. Antes dela, o primeiro bloco: a `fcff_por_concessao`, escrita
+**Data:** 03/12/2026
+**Etapa concluída:** conferência documental de bancos no 3T26 (D-129), requisitos 2.6.5: o registro da conferência de Banco do Brasil e Bradesco em `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`; `bancos-b3` 0.6.1, com o `onde_encontrar` de `patrimonio_liquido_inicial`, `roe_historico_3a`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` reescrito com texto aprovado pelo curador; a evidência da conferência nas BLOQUEANTES A1, A3, A4 e A5 da `ddm`, com A3, A4 e A5 passando de CITADA E NÃO ABERTA para ABERTA e nenhuma em CONFERIDA; e, no caderno, a aula 3 e os três vídeos de bancos contando como uma fonte só, e o método das linhas de vídeo não confirmado pelo curador. Antes dela, o guia de uso e acerto do README (D-128), requisitos 2.6.4: o `GUIA-DE-USO.md` na raiz, para quem clona o repositório, com os atalhos do `package.json` por assunto, o fluxo de um vídeo e o de um cálculo, a marcação de integridade em palavras simples e o que fica fora do git; o teste `tools/guia-de-uso.test.ts`, que mantém o guia e o `package.json` iguais nos dois sentidos; o RNF-007 citando o guia; e o README sem estado repetido, com a seção de como usar, o app e o MCP como objetivo e a stack separada em uso e planejada. A D-128 revisa o item 5 da D-110: a lista de atalhos mora no guia. Antes dela, o filtro de probabilidade e conhecimento de bancos aprovado pelo curador (D-125, D-126, D-127), requisitos 2.6.3: o filtro de probabilidade de desfecho (RP-007) passa a valer para mecanismo de cálculo, para `o_que_verificar` e `por_que_importa` da heurística e para a `ajuda` de premissa, com o padrão "é provável" corrigido, porque nunca casava; os primeiros 18 mecanismos de cálculo reais, em `conhecimento/mecanismos/`, da aula 3 e de dois vídeos de bancos, com o RF-125 dizendo que o mecanismo explica efeito, composição ou suposição de uma premissa (D-127); `bancos-b3` 0.6.0 com as ajudas de `custo_capital_proprio_ke` e `crescimento_perpetuidade`; e o caderno de estudo com as linhas dos vídeos de bancos e a subseção 1.1 de crescimento. Antes dela, a PR C, o modo repositório (D-118, D-122, D-123, D-124), requisitos 2.6.2: o comando `bun run calcular`, em `tools/calcular/`, que roda só a `ddm` de `bancos-b3` por `executarDdm`, exige procedência em todo fato, grava em `analises/` sem sobrescrever e marca o resultado quando o código ou o conhecimento mudou; o `GUIA-AGENTE-OPERADOR.md` e a porta de entrada no topo deste arquivo e do CLAUDE.md; a porta pública do `dominio` sem `calcularDdm` nem `calcularFcffPorConcessao`. A `fcff_por_concessao` ficou fora do comando (ver questões abertas). Antes dela, o Passo 3, segundo bloco, a `ddm` escrita como sonda (PR B, D-121), com validadores separados e o ponto único `executarDdm`; `bancos-b3` 0.5.0 e requisitos 2.6.1. Antes dela, o primeiro bloco: a `fcff_por_concessao`, escrita
 como sonda deliberada (D-075). Depois dela, o rename de `reducao_contratual.fator` para
 `percentual_reducao` (D-078), que fecha a ambiguidade de nome da B8 e não a premissa.
 Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção de governança de 07/11/2026, as conferências da B2 e da B6 (09 e 11/11/2026) e a PR A do terreno da sonda da `ddm`, em 26/11/2026: o documento de requisitos com nome fixo (D-119) e o tipo mecanismo de cálculo em `conhecimento/mecanismos/`, com schema, checagem cruzada e fixtures, sem nenhum mecanismo real (D-120, RF-125).
-**Etapa seguinte:** pela D-105, a conferência documental de bancos (Banco do Brasil e Bradesco) só para premissa da `ddm` que o curador declarar como impeditiva da `excess_return`; o arquivo de premissas propõe a A1. Em paralelo, a metade de estudo e autoria da Etapa do Conhecimento (D-112).
+**Etapa seguinte:** a decidir pelo curador. A conferência documental de Banco do Brasil e Bradesco da D-105 foi feita (D-129), e a A1 continua proposta como impeditiva da `excess_return`, à espera da declaração do curador. Em paralelo, a metade de estudo e autoria da Etapa do Conhecimento (D-112).
 
 ### O que existe, pacote por pacote
 
@@ -30,7 +30,8 @@ Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção 
 | `tools/` | `calcular/`, o comando de cálculo do modo repositório (D-118, D-122, D-123), com a marcação de modificação em `integridade.ts`, a leitura das BLOQUEANTES em `bloqueantes.ts`, o arquivo de entrada em `entrada.ts`, o resultado em `resultado.ts` e o exemplo sintético da `ddm`, testados pela suíte (o `vitest.config.ts` inclui `tools/calcular`); `guia-de-uso.test.ts`, que mantém o `GUIA-DE-USO.md` igual aos atalhos do `package.json` (D-128), também incluído no `vitest.config.ts`; `validar-conhecimento.ts`, CLI com exit code, varrendo `conhecimento/` por lista branca de pastas e reprovando o que não é tipo de conhecimento (D-102); `ingest/`, a ferramenta de vídeo, que é só `pyproject.toml` e `uv.lock` fixando a biblioteca transcript-normalizer em `v0.8.7` (D-109; era `v0.4.5` na D-102, `v0.6.4` desde 11/10/2026 e `v0.8.1` pela D-103), rodada por `bun run ingest:video <url ou arquivo>` e usada só para obter o texto bruto (D-102). Segue a última tag publicada, sempre fixada no lock, e sobe por `bun run ingest:update` e `bun run ingest:upgrade` (D-109) |
 
 Fora dos pacotes: `conhecimento/playbooks/` com os três playbooks, só estrutura verificável
-depois do expurgo, e `bancos-b3` com duas ajudas aprovadas pelo curador;
+depois do expurgo, e `bancos-b3` 0.6.1 com duas ajudas aprovadas pelo curador e o `onde_encontrar` de cinco campos
+conferido em documento de Banco do Brasil e Bradesco (D-129);
 `conhecimento/mecanismos/` com 18 mecanismos de cálculo de bancos, M-001 a M-018, textos aprovados
 pelo curador (D-112); `conhecimento/fixtures-invalidas/` com trinta fixtures, contadas em
 29/11/2026, cada uma quebrando exatamente uma regra, seis delas de mecanismo. As pastas
@@ -53,7 +54,7 @@ pelo curador (D-112); `conhecimento/fixtures-invalidas/` com trinta fixtures, co
 de regra dura que existem são os da `ddm` (R-102, R-103, R-104). Os de transmissão (R-001 a
 R-003) continuam valendo dentro da engine, a R-002 por erro lançado e as outras por construção,
 sem validador separado. O resultado da `ddm` não é confiável enquanto houver premissa BLOQUEANTE
-aberta no arquivo dela, e em 27/11/2026 são quatro (D-105).
+aberta no arquivo dela, e em 03/12/2026 são quatro, A1, A3, A4 e A5 (D-105, D-129).
 
 Isso não é trabalho pela metade. A engine foi escrita como sonda deliberada, e **o curador
 mandou parar depois dela**, para as perguntas que ela gerasse serem respondidas antes de mais
@@ -134,12 +135,12 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 ### Documentos
 
-- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.6.4 (D-128), com nome fixo e a versão só no
+- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.6.5 (D-129), com nome fixo e a versão só no
   cabeçalho (D-119); cópia com outro número no cabeçalho está desatualizada. 115 requisitos funcionais,
   13 não funcionais, e a seção 9 com os três playbooks byte a byte iguais aos de
   `conhecimento/playbooks/`, verificado por teste (D-065)
 - `docs/premissas-de-interpretacao-ddm.md`, as premissas da sonda da `ddm`: quatro BLOQUEANTES
-  abertas (A1, A3, A4, A5), convenções C1 a C8, robustez A2, R1 a R3, e as hipóteses da D-105 que
+  abertas (A1, A3, A4, A5), com a evidência da conferência de Banco do Brasil e Bradesco (D-129), convenções C1 a C8, robustez A2, R1 a R3, e as hipóteses da D-105 que
   a sonda não tocou
 - `docs/premissas-de-interpretacao-fcff-por-concessao.md`, as quinze premissas da sonda, dez
   BLOQUEANTES e cinco de ROBUSTEZ
@@ -150,12 +151,14 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
   ressalva no topo (D-080)
 - `docs/pesquisa/CONFERENCIA-taesa-2026-08.md`, a conferência documental da TAESA, com ressalva
   no topo (D-085, D-088)
+- `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, a conferência documental de Banco do Brasil
+  e Bradesco no 3T26, com ressalva no topo; registro datado, não carregado pelo app (D-129)
 - `docs/pesquisa/INGESTAO-video-transcricao.md`, a ingestão de vídeo e por que IA não
   transcreve, com nota de topo e ressalva (D-089 a D-092, D-102, D-103)
 - `docs/pesquisa/consolidacao-normalizacao-transcricao.md`, consolidação de três pesquisas
   sobre normalização com dicionário de termos, 06/09/2026, **sem cabeçalho de ressalva**
 - `docs/pesquisa/design-fluxo-de-documentos-2026-11.md`, pesquisa de design para o fluxo de pedido de documentos, com ressalva no topo (D-080)
-- Caderno de estudo em `docs/pesquisa/caderno-de-estudo-premissas-de-autor.md`, decidido pela D-115. Estado atual: a aula 3 do Projeto Yield e os vídeos msYa10d005E, _7dBYc2d1e8 e vwobczArASw, com a subseção 1.1 de crescimento (D-126) e o método das linhas dos vídeos a confirmar pelo curador; as aulas 1 e 2 ainda não foram lidas para o caderno. Guarda premissas que autores usaram e que dependem do método deles, observações que esperam a segunda fonte da RF-113 e atribuições a terceiro a conferir. Nada no app o carrega, tem ressalva de topo que não é dispensável (o texto está na D-115) e nenhum filtro roda sobre ele
+- Caderno de estudo em `docs/pesquisa/caderno-de-estudo-premissas-de-autor.md`, decidido pela D-115. Estado atual: a aula 3 do Projeto Yield e os vídeos msYa10d005E, _7dBYc2d1e8 e vwobczArASw, com a subseção 1.1 de crescimento (D-126), o método das linhas dos vídeos não confirmado pelo curador, e a aula 3 e os três vídeos contando como uma fonte só, porque são do mesmo autor (D-129); as aulas 1 e 2 ainda não foram lidas para o caderno. Guarda premissas que autores usaram e que dependem do método deles, observações que esperam a segunda fonte da RF-113 e atribuições a terceiro a conferir. Nada no app o carrega, tem ressalva de topo que não é dispensável (o texto está na D-115) e nenhum filtro roda sobre ele
 - `docs/DIFICULDADES-do-projeto.md`, registro dos problemas estruturais do projeto, matéria-prima
   para explicá-lo, **sem cabeçalho de ressalva**
 - `README.md`, na raiz, sem estado repetido: aponta para este arquivo e para o guia de uso (D-128)
@@ -166,7 +169,7 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 Nada desta lista roda sozinho: não há CI no repositório, e cada item roda quando alguém o chama.
 
-- suíte Vitest com **470 testes**, contados em 29/11/2026, por `bun run test`, e `tsc --noEmit`
+- suíte Vitest com **470 testes**, contados em 03/12/2026, por `bun run test`, e `tsc --noEmit`
   sobre os três pacotes e `tools`, por `bun run typecheck`
 - CLI de conhecimento saindo zero contra `conhecimento/`, por `bun run validar-conhecimento`
 - Stryker sobre os **três** pacotes (D-077), por `bun run mutation`, sem limiar, com a regra de
@@ -345,6 +348,9 @@ autorar está em `docs/nao-autorado/EXPURGO-2026-08-27.md`. A skill
 | **Como os documentos de RAP chegam ao app, e como garantir que venham de fonte regulatória e não do release.** A receita do release não é a RAP (N5). Ideia registrada em 09/11/2026, sem decisão: o app lista de início tudo o que vai pedir, com o motivo em uma linha; tenta obter por script o que é público e padronizado, como o anexo da REH; se houver agente conectado pelo MCP, o agente tenta o resto com as ferramentas dele; todo arquivo passa pela mesma validação, venha de onde vier (documento certo, ciclo certo, concessão presente, soma das parcelas igual à RAP); se falhar, mensagem simples com detalhe expansível e passo a passo manual. Três ressalvas: o app não pergunta se o usuário já sabe analisar, porque autodeclaração não mede isso e não dispensa validação; o app não supõe escala, ou confere por aritmética ou mostra o trecho e o usuário confirma, com registro no snapshot (RP-005); sem o documento de conferência o cálculo segue marcado como não conferido, e sem o documento-fonte bloqueia. O app não tem LLM embutido (D-003), então não executa agente: expõe pelo MCP o que falta. Material de apoio para a redação e o desenho: `docs/pesquisa/design-fluxo-de-documentos-2026-11.md` | Fase 2 para o provider, Fase 3 para a extração, Fase 7 para a tela |
 | **Emenda de procedência (RF-304 e RF-309).** Entra depois dos validadores e antes do snapshot (D-105). Precisa cobrir arquivo dentro de pacote, hash do arquivo e localizador por tipo de fonte; vídeo saiu da emenda pela D-108; o Anexo IX da REH 3.348/2024, só em planilha, é o caso que o modelo atual não comporta. Destrava também a D-091, a D-096 e o caminho B da D-102 | Depois dos validadores, antes do snapshot |
 | **Subir a engine de ingestão para a versão que recusa regravar o `legenda.txt`.** Até lá valem as três regras de uso da D-107: não rodar `ingest:video` duas vezes na mesma url, não normalizar `.srt` nem `.vtt` pelo projeto, e manter o backup de `ingest/`. A proteção foi proposta para a 0.8.2 do transcript-normalizer | Resolvida pela D-109: subida para a v0.8.7, que tem a trava; fica só o backup de `ingest/` |
+| **Conferência documental do Itaú no 3T26**, no mesmo formato da de Banco do Brasil e Bradesco (`docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`). Sem vídeo dedicado do Itaú | Decisão do curador |
+| **Seguradoras.** O curador disse em 03/12/2026 que o setor entra no projeto (Porto e BBSE3) depois que o trabalho em aberto acabar. A decisão que abre o setor e a versão dos requisitos ainda não existem; nada de seguradora é feito antes delas | Depois que o trabalho em aberto acabar |
+| **Perguntas abertas da conferência de Banco do Brasil e Bradesco.** Estão na seção 10 de `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, e a lista não se copia aqui (D-129) | Decisão do curador, pergunta a pergunta |
 
 ---
 

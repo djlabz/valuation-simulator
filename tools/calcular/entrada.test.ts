@@ -105,7 +105,12 @@ describe('RF-401, RF-302, campo ausente é erro, e o comando não completa', () 
     expect(problemasDe(e)).toEqual([
       {
         caminho: 'fatos.patrimonio_liquido_inicial',
-        mensagem: 'RF-302, RF-304: fato ausente. Onde encontrar: Balanço Patrimonial, patrimônio líquido consolidado',
+        mensagem:
+          'RF-302, RF-304: fato ausente. Onde encontrar: Balanço patrimonial consolidado das ' +
+          'demonstrações financeiras, grupo do patrimônio líquido. O balanço separa o patrimônio ' +
+          'dos controladores da participação dos não controladores; alguns bancos imprimem a ' +
+          'linha dos controladores e outros só o total e a linha dos não controladores. O ' +
+          'patrimônio líquido que aparece no quadro de capital regulatório pode ser de outra base.',
       },
     ])
   })
