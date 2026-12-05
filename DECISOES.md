@@ -3597,3 +3597,43 @@ entrou está na seção 11 do registro.
 **Requisitos.** Versão 2.6.5, patch pelo critério da D-078: texto de `onde_encontrar` dentro do
 escopo, sem tipo novo de item, sem modo novo e sem estrutura nova de input nem de premissa. A seção
 9.2 acompanha o playbook (D-065).
+
+## Sessão de 05/12/2026
+
+### D-130. A conferência documental do Itaú no 3T26 testa num terceiro banco os `onde_encontrar` da D-129: três mudam, o de ROE fica, e A1 e A5 ganham evidência
+
+**Decisão.**
+
+1. O registro da conferência entra em `docs/pesquisa/CONFERENCIA-itau-3T26.md`. É registro datado,
+   como o de Banco do Brasil e Bradesco (D-129), e não conhecimento nem fonte de verdade: nada dele
+   é carregado pelo app.
+2. `bancos-b3` vai para 0.6.2. O `onde_encontrar` de `patrimonio_liquido_inicial` ganha a frase
+   sobre o balanço pelas normas do Banco Central e o balanço em IFRS, que têm patrimônio líquido
+   diferente nos três bancos conferidos. O de `indice_basileia_atual` e `rwa_atual` ganha a frase
+   sobre o relatório de Pilar 3, com a composição do Patrimônio de Referência e a conciliação com o
+   balanço. O de `npl_90_e_cobertura` ganha o nome do relatório do Itaú e passa a dizer que a
+   cobertura pode ser calculada sobre a carteira vencida há mais de 90 dias ou por estágio de
+   risco. O de `roe_historico_3a` não muda: o texto da D-129 serve para o Itaú. Textos do curador,
+   aprovados sem edição em 05/12/2026, que passam no teste da RNF-013: cada frase se rastreia a
+   documento da companhia aberto na conferência.
+3. Em `docs/premissas-de-interpretacao-ddm.md`, A1 e A5 ganham um parágrafo de evidência do Itaú.
+   Nenhuma premissa muda de estado.
+
+**Motivo.** A D-129 aprovou os textos a partir de dois bancos. O Itaú foi o teste: o texto de
+cobertura não achava o número no Itaú, que publica cobertura por estágio e não sobre os vencidos
+há mais de 90 dias; o de patrimônio não avisava que o banco publica dois balanços consolidados com
+patrimônio líquido diferente; e o de Basileia não apontava o relatório que mostra a passagem do
+balanço ao capital regulatório.
+
+**Descartado.**
+- O custo de capital que o Itaú declara no Fato Relevante de 03/11/2026 como premissa ou faixa de
+  referência: é a companhia falando de si, e a RF-113 pede duas fontes independentes. Fica só no
+  registro, como fato do documento.
+- Dizer que todo banco publica relatório de Pilar 3 com as tabelas CC1 e CC2: só o do Itaú foi
+  aberto, e o texto diz "alguns bancos".
+- Mudar o estado de A1 ou A5: o material novo é evidência, e a pergunta de cada premissa continua
+  sendo sobre a conta da engine.
+
+**Requisitos.** Versão 2.6.6, patch pelo critério da D-078: texto de `onde_encontrar` dentro do
+escopo, sem tipo novo de item, sem modo novo e sem estrutura nova de input nem de premissa. A seção
+9.2 acompanha o playbook (D-065).
