@@ -109,8 +109,10 @@ describe('RF-401, RF-302, campo ausente é erro, e o comando não completa', () 
           'RF-302, RF-304: fato ausente. Onde encontrar: Balanço patrimonial consolidado das ' +
           'demonstrações financeiras, grupo do patrimônio líquido. O balanço separa o patrimônio ' +
           'dos controladores da participação dos não controladores; alguns bancos imprimem a ' +
-          'linha dos controladores e outros só o total e a linha dos não controladores. O ' +
-          'patrimônio líquido que aparece no quadro de capital regulatório pode ser de outra base.',
+          'linha dos controladores e outros só o total e a linha dos não controladores. Um banco ' +
+          'pode publicar um balanço pelas normas do Banco Central e outro em IFRS, e o patrimônio ' +
+          'líquido muda entre os dois. O patrimônio líquido que aparece no quadro de capital ' +
+          'regulatório pode ser de outra base.',
       },
     ])
   })
