@@ -42,7 +42,7 @@ reescrevê-la. Quem declara a segunda propriedade é o curador; aqui ela aparece
 com o PL do início para dar a retenção. O PL do fim de cada ano sai igual ao capital exigido.
 
 **O que a engine assume.** Que o patrimônio líquido contábil é o capital que a Basileia mede.
-A norma mede o Patrimônio de Referência e as suas camadas (Res. CMN 4.958, citada na N12 do arquivo da fcff). A relação entre ele e o PL contábil foi aberta só no Banco do Brasil e no Bradesco, em 30/09/2026 (D-129, evidência abaixo); a Res. CMN 4.955/2021, que trata do cálculo do PR, não foi lida, e como a engine deve representar essa relação continua sem resposta.
+A norma mede o Patrimônio de Referência e as suas camadas (Res. CMN 4.958, citada na N12 do arquivo da fcff). A relação entre ele e o PL contábil foi aberta só no Banco do Brasil, no Bradesco e no Itaú, em 30/09/2026 (D-129 e D-130, evidência abaixo); a Res. CMN 4.955/2021, que trata do cálculo do PR, não foi lida, e como a engine deve representar essa relação continua sem resposta.
 
 **Efeito.** Se o capital que a norma mede for menor que o PL, a engine subestima a retenção e
 superestima o dividendo; se for maior, o contrário.
@@ -86,7 +86,7 @@ Lucro menos retenção é piso de necessidade, não teto de distribuição.
 
 **Evidência (D-129).** Em 30/09/2026, o Banco do Brasil tinha R$ 27.492 milhões de capital complementar e R$ 8.801 milhões de nível II, e o Bradesco, R$ 18.816 milhões e R$ 27.828 milhões. Nenhum desses instrumentos aparece em linha do patrimônio líquido no balanço consolidado dos dois bancos. No Banco do Brasil, o nível II encolhe por regra (limitador de 30% em 2026, 40% em 2025). Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 7.
 
-**Evidência (D-130).** No Itaú, em 30/09/2026, o capital complementar era de R$ 24.709 milhões e o nível II de R$ 20.548 milhões. O relatório de Pilar 3 classifica os instrumentos de capital complementar como passivo pelas regras contábeis, e o banco declara que o capital complementar que conta para o Nível I é limitado a 1,5% do RWA. Registro: `docs/pesquisa/CONFERENCIA-itau-3T26.md`, seção 6.
+**Evidência (D-130).** No Itaú, em 30/09/2026, o capital complementar era de R$ 24.709 milhões e o nível II de R$ 20.548 milhões. O relatório de Pilar 3 classifica os instrumentos de capital complementar como passivo pelas regras contábeis. O banco declara que o capital complementar considerado no Nível I é limitado a 1,5%; a origem desse limite na norma não foi conferida, e o capital complementar da tabela do Pilar 3 dá 1,52% do RWA. Registro: `docs/pesquisa/CONFERENCIA-itau-3T26.md`, seção 6.
 
 ---
 
