@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.6.5
-**Data:** 3 de dezembro de 2026
+**Versão:** 2.6.6
+**Data:** 5 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.6.5:** o `onde_encontrar` de `patrimonio_liquido_inicial`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` é revisto a partir da conferência documental do Itaú no 3T26, com texto aprovado pelo curador, e `bancos-b3` vai para 0.6.2 (D-130). Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa.
 
 **Alterações desde 2.6.4:** o `onde_encontrar` de `patrimonio_liquido_inicial`, `roe_historico_3a`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` é reescrito a partir da conferência documental de Banco do Brasil e Bradesco no 3T26, com texto aprovado pelo curador, e `bancos-b3` vai para 0.6.1 (D-129). Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa.
 
@@ -679,7 +681,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.6.1
+versao: 0.6.2
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -729,14 +731,15 @@ regras_duras:
 modos: null
 
 inputs_obrigatorios:
-  # texto do curador, conferido em documento da companhia (D-129)
+  # texto do curador, conferido em documento da companhia (D-129, D-130)
   - campo: patrimonio_liquido_inicial
     onde_encontrar: >-
       Balanço patrimonial consolidado das demonstrações financeiras, grupo do patrimônio
       líquido. O balanço separa o patrimônio dos controladores da participação dos não
       controladores; alguns bancos imprimem a linha dos controladores e outros só o total e
-      a linha dos não controladores. O patrimônio líquido que aparece no quadro de capital
-      regulatório pode ser de outra base.
+      a linha dos não controladores. Um banco pode publicar um balanço pelas normas do Banco
+      Central e outro em IFRS, e o patrimônio líquido muda entre os dois. O patrimônio
+      líquido que aparece no quadro de capital regulatório pode ser de outra base.
   - campo: roe_historico_3a
     onde_encontrar: >-
       Relatório trimestral de resultados, quadro de destaques ou de informações
@@ -753,6 +756,9 @@ inputs_obrigatorios:
       Referência, Capital Principal, Ativos Ponderados pelo Risco (RWA) e os índices, na
       data do balanço. O quadro é apurado no Conglomerado Prudencial, e o patrimônio líquido
       que aparece nele pode ser diferente do patrimônio líquido do balanço consolidado.
+      Alguns bancos publicam também o relatório de gerenciamento de riscos e capital (Pilar
+      3), com a composição do Patrimônio de Referência parcela a parcela e a conciliação com
+      o balanço.
   - campo: rwa_atual
     onde_encontrar: >-
       Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
@@ -760,15 +766,19 @@ inputs_obrigatorios:
       Referência, Capital Principal, Ativos Ponderados pelo Risco (RWA) e os índices, na
       data do balanço. O quadro é apurado no Conglomerado Prudencial, e o patrimônio líquido
       que aparece nele pode ser diferente do patrimônio líquido do balanço consolidado.
+      Alguns bancos publicam também o relatório de gerenciamento de riscos e capital (Pilar
+      3), com a composição do Patrimônio de Referência parcela a parcela e a conciliação com
+      o balanço.
   - campo: npl_90_e_cobertura
     onde_encontrar: >-
       Relatório trimestral de resultados da companhia (o nome varia: Análise do Desempenho
-      no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco) e a
-      apresentação de resultados, na parte de qualidade da carteira de crédito: índice de
-      inadimplência acima de 90 dias e índice de cobertura. O glossário ou a nota da linha
-      diz sobre qual carteira a cobertura é calculada, e a base pode ser diferente de um
-      banco para outro. Alguns bancos publicam também a inadimplência de 15 a 90 dias, que é
-      outro indicador.
+      no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco, Análise
+      Gerencial da Operação no Itaú) e a apresentação de resultados, na parte de qualidade
+      da carteira de crédito: índice de inadimplência acima de 90 dias e índice de
+      cobertura. A cobertura pode ser calculada sobre a carteira vencida há mais de 90 dias
+      ou por estágio de risco, e o glossário ou a nota da linha diz a base, que pode ser
+      diferente de um banco para outro. Alguns bancos publicam também a inadimplência de 15
+      a 90 dias, que é outro indicador.
     uso: "diagnóstico e alerta, não entra no cálculo"
   # texto do curador, escrito depois de conferir o quadro na página 1 de um ITR e de
   # um DFP reais (D-114, item 6)
