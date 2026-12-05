@@ -49,6 +49,8 @@ superestima o dividendo; se for maior, o contrário.
 
 **Evidência (D-129).** Em 30/09/2026, no Banco do Brasil e no Bradesco, o capital principal ficou abaixo do patrimônio líquido em todas as bases conferidas, entre 0,776 e 0,816 do PL conforme a base (PL do quadro de capital, PL dos controladores ou PL total do balanço consolidado). A diferença vem dos ajustes prudenciais deduzidos, em parte compensados por outras parcelas (instrumento elegível no Banco do Brasil, minoritários e outros no Bradesco) e pelo ajuste da Res. CMN 5.199/2024, que sai por cronograma até 2028. Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 4.
 
+**Evidência (D-130).** No Itaú, em 30/09/2026, o capital principal foi 0,937 do patrimônio líquido dos controladores pelas normas do Banco Central, 0,900 do patrimônio líquido total e 0,899 do patrimônio líquido dos controladores em IFRS. A maior dedução foi a de ativos intangíveis. A diferença entre capital principal e patrimônio líquido existe nos três bancos conferidos, e o tamanho dela muda de banco para banco. Registro: `docs/pesquisa/CONFERENCIA-itau-3T26.md`, seção 3.
+
 **Proposta, não declaração:** candidata a IMPEDE A ENGINE SEGUINTE, porque responder exige um
 input novo (as deduções, ou o PR) nas duas engines de bancos.
 
@@ -83,6 +85,8 @@ o dividendo não passa do lucro menos a retenção derivada (D-121).
 Lucro menos retenção é piso de necessidade, não teto de distribuição.
 
 **Evidência (D-129).** Em 30/09/2026, o Banco do Brasil tinha R$ 27.492 milhões de capital complementar e R$ 8.801 milhões de nível II, e o Bradesco, R$ 18.816 milhões e R$ 27.828 milhões. Nenhum desses instrumentos aparece em linha do patrimônio líquido no balanço consolidado dos dois bancos. No Banco do Brasil, o nível II encolhe por regra (limitador de 30% em 2026, 40% em 2025). Registro: `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, seção 7.
+
+**Evidência (D-130).** No Itaú, em 30/09/2026, o capital complementar era de R$ 24.709 milhões e o nível II de R$ 20.548 milhões. O relatório de Pilar 3 classifica os instrumentos de capital complementar como passivo pelas regras contábeis, e o banco declara que o capital complementar que conta para o Nível I é limitado a 1,5% do RWA. Registro: `docs/pesquisa/CONFERENCIA-itau-3T26.md`, seção 6.
 
 ---
 
