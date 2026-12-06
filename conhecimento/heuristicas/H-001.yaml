@@ -1,0 +1,9 @@
+id: H-001
+playbooks: [bancos-b3]
+aplica_em: ["relatório trimestral de resultados", "apresentação de resultados"]
+onde_olhar: "Parte de qualidade da carteira de crédito do relatório trimestral de resultados (o nome varia: Análise do Desempenho no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco, Análise Gerencial da Operação no Itaú) e da apresentação de resultados: índice de inadimplência acima de 90 dias e índice de cobertura, período a período. O glossário ou a nota da linha diz a base da cobertura, que pode ser a carteira vencida há mais de 90 dias ou o estágio de risco."
+o_que_verificar: "Se a inadimplência acima de 90 dias sobe de um período para o outro, e se o índice de cobertura acompanha ou cai."
+por_que_importa: "Para manter o mesmo índice de cobertura com inadimplência maior, o banco precisa provisionar mais, e provisão maior é custo de crédito maior. A provisão maior reduz o lucro líquido do período, e a projeção do lucro muda com isso."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano
