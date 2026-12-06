@@ -7,7 +7,7 @@
  */
 export { Confianca, FaixaReferencia } from './comum'
 export { Evento } from './evento'
-export { Heuristica, SeveridadeHeuristica } from './heuristica'
+export { Heuristica, HeuristicaEmArquivo, SeveridadeHeuristica } from './heuristica'
 export { Mecanismo } from './mecanismo'
 export { Nota } from './nota'
 export {
@@ -26,6 +26,7 @@ export {
   tipoPeloCaminho,
   validarArquivo,
   validarCamposRelacionados,
+  validarHeuristicasContraPlaybooks,
   validarMecanismosContraPlaybooks,
   validarNotasContraPlaybooks,
   validarPasta,

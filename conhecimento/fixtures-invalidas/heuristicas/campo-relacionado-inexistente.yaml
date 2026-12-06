@@ -1,6 +1,7 @@
 # Quebra RF-107: campo_relacionado aponta para premissa que nao existe em playbook
 # nenhum. Valida em todo o resto.
 id: H-904
+playbooks: [transmissao-energia-b3]
 aplica_em: [release_resultados]
 onde_olhar: "Secao qualquer do release"
 o_que_verificar: "Item qualquer"

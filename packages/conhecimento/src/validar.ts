@@ -3,7 +3,7 @@ import { basename, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { z, type ZodType } from 'zod'
 import { Evento } from './evento'
-import { Heuristica } from './heuristica'
+import { HeuristicaEmArquivo } from './heuristica'
 import { Mecanismo } from './mecanismo'
 import { Nota } from './nota'
 import { Playbook } from './playbook'
@@ -56,6 +56,17 @@ const IdentidadeDeMecanismo = z.object({
   campo_relacionado: z.string().optional(),
 })
 
+/** O que a heurística em arquivo próprio confere no playbook: só as premissas (D-131). */
+const AlvosDeHeuristica = z.object({
+  premissas_do_usuario: z.array(z.object({ campo: z.string() })),
+})
+
+/** Leitura mínima da heurística em arquivo próprio, para a checagem da D-131. */
+const IdentidadeDeHeuristicaEmArquivo = z.object({
+  playbooks: z.array(z.string()),
+  campo_relacionado: z.string().optional(),
+})
+
 const IdentidadeDeNota = z.object({
   playbook: z.string().optional(),
   sobreescreve: z.object({ modelos_habilitados: z.array(z.string()).optional() }).optional(),
@@ -92,7 +103,8 @@ function ehYaml(nome: string): boolean {
 
 const SCHEMA_POR_TIPO: Record<TipoItem, ZodType> = {
   playbooks: Playbook,
-  heuristicas: Heuristica,
+  // a heurística solta na pasta declara playbooks; a embutida no playbook não (D-131)
+  heuristicas: HeuristicaEmArquivo,
   notas: Nota,
   eventos: Evento,
   mecanismos: Mecanismo,
@@ -266,15 +278,19 @@ export function validarNotasContraPlaybooks(
  * ao campo no momento do preenchimento. Vínculo com campo que não existe não tem
  * onde aparecer, e o schema sozinho só checa tipo e não vazio.
  *
- * Vale para heurística e para evento. Só RF-107 declara a semântica, e ele fala de
- * heurística, mas o campo existe nos dois e o modo de falha é idêntico: alerta
- * apontando para campo inexistente não é exibível em nenhum dos dois casos.
+ * Heurística embutida em playbook é conferida aqui contra as premissas daquele
+ * playbook. Os itens da lista `itens` são os eventos: só RF-107 declara a
+ * semântica, e ele fala de heurística, mas o campo existe no evento e o modo de
+ * falha é idêntico, alerta apontando para campo inexistente não é exibível. O
+ * evento não declara a que playbook pertence, então sobra a checagem fraca contra
+ * a união das premissas de todos os playbooks: campo que não existe em playbook
+ * nenhum é necessariamente vínculo quebrado. É a mesma gradação da checagem de
+ * RF-109.
  *
- * Heurística embutida em playbook é conferida contra as premissas daquele
- * playbook. Item em arquivo próprio não declara a que playbook pertence, então
- * sobra a checagem fraca contra a união das premissas de todos os playbooks:
- * campo que não existe em playbook nenhum é necessariamente vínculo quebrado. É a
- * mesma gradação da checagem de RF-109.
+ * Heurística em arquivo próprio não passa por aqui desde a D-131: ela declara
+ * `playbooks`, e a checagem forte, contra os playbooks nomeados, mora em
+ * `validarHeuristicasContraPlaybooks`. A fraca deixaria passar um campo que existe
+ * em bancos numa heurística escrita para transmissão.
  */
 export function validarCamposRelacionados(
   itens: { caminho: string; documento: unknown }[],
@@ -341,9 +357,10 @@ export function validarCamposRelacionados(
  * lista: num setor onde o modelo não roda ou o campo não existe, ele não tem onde
  * aparecer, e é a mesma falha do RF-107.
  *
- * Diferente da heurística em arquivo próprio, aqui a checagem é forte, contra os
- * playbooks nomeados, e não contra a união de todos. Foi para isso que o campo
- * `playbooks` nasceu obrigatório.
+ * Diferente do evento, aqui a checagem é forte, contra os playbooks nomeados, e não
+ * contra a união de todos. Foi para isso que o campo `playbooks` nasceu
+ * obrigatório. A heurística em arquivo próprio ganhou a mesma checagem pela D-131,
+ * em `validarHeuristicasContraPlaybooks`.
  *
  * Playbook que não existe é relatado uma vez, e modelo e campo são conferidos só
  * contra os que existem, para a fixture que quebra uma regra não acusar três.
@@ -353,14 +370,7 @@ export function validarMecanismosContraPlaybooks(
   playbooks: { caminho: string; documento: unknown }[],
 ): Problema[] {
   const problemas: Problema[] = []
-  const alvosPorPlaybook = new Map<string, z.infer<typeof AlvosDeMecanismo> | null>()
-
-  for (const { documento } of playbooks) {
-    const id = IdDePlaybook.safeParse(documento)
-    if (!id.success) continue
-    const alvos = AlvosDeMecanismo.safeParse(documento)
-    alvosPorPlaybook.set(id.data.id, alvos.success ? alvos.data : null)
-  }
+  const alvosPorPlaybook = lerAlvosPorPlaybook(playbooks, AlvosDeMecanismo)
 
   for (const { caminho, documento } of mecanismos) {
     const analisado = IdentidadeDeMecanismo.safeParse(documento)
@@ -410,6 +420,92 @@ export function validarMecanismosContraPlaybooks(
             `RF-125: campo_relacionado aponta para ${campo}, que não é premissa do usuário ` +
             `do playbook ${id}. O mecanismo vale para todos os playbooks da lista, e nesse ` +
             'o campo não existe',
+        })
+      }
+    }
+  }
+  return problemas
+}
+
+/**
+ * Mapa de id de playbook para as listas que mecanismo e heurística conferem, cada
+ * um com a sua leitura. O valor null quer dizer que o playbook existe e as listas
+ * não são legíveis, que é diferente de não existir.
+ */
+function lerAlvosPorPlaybook<T extends ZodType>(
+  playbooks: { caminho: string; documento: unknown }[],
+  leitura: T,
+): Map<string, z.infer<T> | null> {
+  const alvosPorPlaybook = new Map<string, z.infer<T> | null>()
+  for (const { documento } of playbooks) {
+    const id = IdDePlaybook.safeParse(documento)
+    if (!id.success) continue
+    const alvos = leitura.safeParse(documento)
+    alvosPorPlaybook.set(id.data.id, alvos.success ? (alvos.data as z.infer<T>) : null)
+  }
+  return alvosPorPlaybook
+}
+
+/**
+ * RF-106, RF-107 e D-131, a metade que o schema não faz sozinho.
+ *
+ * A heurística em arquivo próprio declara a lista de playbooks a que se aplica.
+ * Cada um tem que existir, e `campo_relacionado`, quando declarado, tem que ser
+ * premissa do usuário em todos. "Todos" e não "algum", pelo mesmo motivo do
+ * mecanismo: o texto é um só e o alerta aparece junto ao campo em cada setor da
+ * lista, e num setor onde o campo não existe ele não tem onde aparecer.
+ *
+ * Mesma disciplina de `validarMecanismosContraPlaybooks`: playbook que não existe
+ * é relatado uma vez e não gera também erro de campo, e playbook sem as listas
+ * legíveis é relatado em vez de calar a checagem.
+ */
+export function validarHeuristicasContraPlaybooks(
+  heuristicas: { caminho: string; documento: unknown }[],
+  playbooks: { caminho: string; documento: unknown }[],
+): Problema[] {
+  const problemas: Problema[] = []
+  const alvosPorPlaybook = lerAlvosPorPlaybook(playbooks, AlvosDeHeuristica)
+
+  for (const { caminho, documento } of heuristicas) {
+    const analisada = IdentidadeDeHeuristicaEmArquivo.safeParse(documento)
+    if (!analisada.success) continue
+    const { playbooks: ids, campo_relacionado: campo } = analisada.data
+
+    for (const id of ids) {
+      if (!alvosPorPlaybook.has(id)) {
+        problemas.push({
+          arquivo: caminho,
+          campo: 'playbooks',
+          mensagem:
+            `RF-106, D-131: heurística aponta para o playbook ${id}, que não existe`,
+        })
+        continue
+      }
+      const alvos = alvosPorPlaybook.get(id)
+      if (!alvos) {
+        problemas.push({
+          arquivo: caminho,
+          campo: 'playbooks',
+          mensagem:
+            `RF-106, RF-107, D-131: o playbook ${id} não tem premissas_do_usuario legíveis. ` +
+            'Sem essa lista não há como conferir o campo_relacionado da heurística contra ele',
+        })
+        continue
+      }
+      // vazio já é recusado pelo schema com RF-107, e reportar aqui de novo contaria
+      // o mesmo defeito duas vezes
+      if (
+        campo !== undefined &&
+        campo.trim() !== '' &&
+        !alvos.premissas_do_usuario.some((p) => p.campo === campo)
+      ) {
+        problemas.push({
+          arquivo: caminho,
+          campo: 'campo_relacionado',
+          mensagem:
+            `RF-107, D-131: campo_relacionado aponta para ${campo}, que não é premissa do ` +
+            `usuário do playbook ${id}. A heurística vale para todos os playbooks da lista, e ` +
+            'nesse o alerta não tem campo onde aparecer',
         })
       }
     }
@@ -478,11 +574,11 @@ export function validarPasta(raiz: string): Resultado {
 
   const playbooks = porTipo.get('playbooks') ?? []
   problemas.push(...validarNotasContraPlaybooks(porTipo.get('notas') ?? [], playbooks))
+  // heurística em arquivo próprio tem checagem forte, contra os playbooks que
+  // declara; evento continua com a fraca, contra a união de todos (D-131)
+  problemas.push(...validarCamposRelacionados(porTipo.get('eventos') ?? [], playbooks))
   problemas.push(
-    ...validarCamposRelacionados(
-      [...(porTipo.get('heuristicas') ?? []), ...(porTipo.get('eventos') ?? [])],
-      playbooks,
-    ),
+    ...validarHeuristicasContraPlaybooks(porTipo.get('heuristicas') ?? [], playbooks),
   )
   problemas.push(...validarMecanismosContraPlaybooks(porTipo.get('mecanismos') ?? [], playbooks))
 

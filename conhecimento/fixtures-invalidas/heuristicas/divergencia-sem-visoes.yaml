@@ -1,5 +1,6 @@
 # Quebra RF-108: divergencia true sem as visoes conflitantes. Valida em todo o resto.
 id: H-903
+playbooks: [transmissao-energia-b3]
 aplica_em: [release_resultados]
 onde_olhar: "Secao qualquer do release"
 o_que_verificar: "Item qualquer"

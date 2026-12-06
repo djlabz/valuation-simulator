@@ -1,0 +1,13 @@
+# Quebra RF-106 pela D-131: um dos playbooks da lista não existe. O outro existe, para
+# provar que a checagem olha cada id e não só o primeiro. Valida em todo o resto. Texto
+# sintético, não afirma sobre setor nem empresa.
+id: H-908
+playbooks: [transmissao-energia-b3, playbook-que-nao-existe]
+aplica_em: [release_resultados]
+onde_olhar: "Secao qualquer do release"
+o_que_verificar: "Item qualquer"
+por_que_importa: "Altera o fluxo projetado"
+acao_do_agente: sinalizar_ao_usuario
+severidade: informativo
+confianca: alta
+fonte: "Fixture de teste"
