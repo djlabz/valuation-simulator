@@ -171,7 +171,7 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 Nada desta lista roda sozinho: não há CI no repositório, e cada item roda quando alguém o chama.
 
-- suíte Vitest com **500 testes**, contados em 06/12/2026, por `bun run test`, e `tsc --noEmit`
+- suíte Vitest com **508 testes**, contados em 06/12/2026, por `bun run test`, e `tsc --noEmit`
   sobre os três pacotes e `tools`, por `bun run typecheck`
 - CLI de conhecimento saindo zero contra `conhecimento/`, por `bun run validar-conhecimento`
 - Stryker sobre os **três** pacotes (D-077), por `bun run mutation`, sem limiar, com a regra de

@@ -113,7 +113,7 @@ function checarValorDePremissa(
       code: 'custom',
       message:
         `${requisito}, RP-006: ${campo} contém ${achado.nome} ("${achado.trecho}"). ` +
-        'Texto de premissa não carrega valor, nem como exemplo',
+        'Texto de conhecimento não carrega valor de premissa, nem como exemplo',
     })
   }
 }
