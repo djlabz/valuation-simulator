@@ -1,0 +1,9 @@
+id: H-002
+playbooks: [bancos-b3]
+aplica_em: ["relatório trimestral de resultados", "apresentação de resultados"]
+onde_olhar: "Relatório trimestral de resultados (o nome varia: Análise do Desempenho no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco, Análise Gerencial da Operação no Itaú) e apresentação de resultados, período a período: o saldo da carteira de crédito, o custo de crédito em reais e o índice de inadimplência acima de 90 dias. Cada banco põe esses dados em quadros e partes diferentes, e o custo de crédito pode aparecer na demonstração de resultado, na parte de qualidade do crédito, numa parte própria ou junto da margem financeira. O nome e a base também mudam: o custo em reais pode aparecer como despesa com PDD expandida, o índice que relaciona a despesa à carteira pode usar outra despesa, outra carteira e outro período, e a carteira pode incluir títulos privados e garantias prestadas. A base aparece na nota da linha, na legenda do gráfico ou no glossário, nem sempre por inteiro, e o índice sobre a carteira pode aparecer só em gráfico."
+o_que_verificar: "Quando a carteira de crédito cresce de um período para o outro, se o custo de crédito em reais cresce no mesmo ritmo, mais ou menos que a carteira, e como se move a inadimplência acima de 90 dias."
+por_que_importa: "Quanto mais o banco cresce, mais difícil fica ampliar o crédito, e continuar emprestando pode exigir emprestar a tomadores de mais risco, o que pesa sobre o ROE."
+severidade: informativo
+confianca: media
+campo_relacionado: crescimento_rwa
