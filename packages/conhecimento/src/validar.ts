@@ -9,13 +9,22 @@ import { Nota } from './nota'
 import { Playbook } from './playbook'
 
 /**
+ * Identificador lido pelas checagens cruzadas: id de playbook, modelo, campo de
+ * premissa, `campo_relacionado` e o playbook da nota. Sai sem os espaços das
+ * pontas, dos dois lados da comparação, como o schema já o aceita. Sem isso,
+ * `playbooks: ["bancos-b3 "]` passava no schema e a checagem cruzada acusava que
+ * o playbook não existe (revisão da PR #25).
+ */
+const identificador = () => z.string().trim()
+
+/**
  * Leituras mínimas para a checagem cruzada de RF-109. Não são schema de
  * validação, são extração dos dois campos de que a comparação precisa, para ela
  * funcionar mesmo quando o arquivo tem outro problema em outro lugar.
  */
 const IdentidadeDePlaybook = z.object({
-  id: z.string(),
-  modelos_habilitados: z.array(z.string()),
+  id: identificador(),
+  modelos_habilitados: z.array(identificador()),
 })
 
 /**
@@ -25,16 +34,18 @@ const IdentidadeDePlaybook = z.object({
  * tem outro defeito.
  */
 const IdentidadeDePremissas = z.object({
-  id: z.string(),
-  premissas_do_usuario: z.array(z.object({ campo: z.string() })),
+  id: identificador(),
+  premissas_do_usuario: z.array(z.object({ campo: identificador() })),
   heuristicas_de_leitura: z
-    .array(z.object({ id: z.string().optional(), campo_relacionado: z.string().optional() }))
+    .array(
+      z.object({ id: z.string().optional(), campo_relacionado: identificador().optional() }),
+    )
     .nullish(),
 })
 
 const IdentidadeDeVinculo = z.object({
   id: z.string().optional(),
-  campo_relacionado: z.string().optional(),
+  campo_relacionado: identificador().optional(),
 })
 
 /**
@@ -42,15 +53,7 @@ const IdentidadeDeVinculo = z.object({
  * separadas de propósito: a do id diz se ele existe, e a dos dois campos diz se dá
  * para conferir o mecanismo contra ele. Juntar as duas faria playbook com defeito
  * em outro lugar aparecer como inexistente, que é diagnóstico errado.
- *
- * Ids de playbook, modelos, campos de premissa e `campo_relacionado` saem daqui
- * sem os espaços das pontas, dos dois lados da comparação, como o schema já os
- * aceita.
- * Sem isso, `playbooks: ["bancos-b3 "]` passava no schema e a checagem cruzada
- * acusava que o playbook não existe (revisão da PR #25).
  */
-const identificador = () => z.string().trim()
-
 const IdDePlaybook = z.object({ id: identificador() })
 
 const AlvosDeMecanismo = z.object({
@@ -76,8 +79,10 @@ const IdentidadeDeHeuristicaEmArquivo = z.object({
 })
 
 const IdentidadeDeNota = z.object({
-  playbook: z.string().optional(),
-  sobreescreve: z.object({ modelos_habilitados: z.array(z.string()).optional() }).optional(),
+  playbook: identificador().optional(),
+  sobreescreve: z
+    .object({ modelos_habilitados: z.array(identificador()).optional() })
+    .optional(),
 })
 
 /**

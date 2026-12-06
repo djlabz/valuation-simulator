@@ -311,6 +311,45 @@ describe('RF-107, campo_relacionado vincula heurística a premissa', () => {
     expect(problemas[0]?.mensagem).toContain('nenhum playbook do repositório')
   })
 
+  // o schema tira os espaços das pontas, e a checagem cruzada compara do mesmo
+  // jeito (revisão da PR #25)
+  it('evento: campo_relacionado com espaço nas pontas passa, se sem o espaço é válido', () => {
+    const evento = { id: 'E-903', campo_relacionado: ' taxa_desconto ' }
+    const playbooks = ['transmissao-energia-b3'].map((n) => ({
+      caminho: n,
+      documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
+    }))
+    expect(
+      validarCamposRelacionados([{ caminho: 'memoria', documento: evento }], playbooks),
+    ).toEqual([])
+  })
+
+  it('evento: campo desconhecido com espaço continua recusado', () => {
+    const evento = { id: 'E-904', campo_relacionado: ' premissa_que_nao_existe ' }
+    const playbooks = ['transmissao-energia-b3'].map((n) => ({
+      caminho: n,
+      documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
+    }))
+    expect(
+      validarCamposRelacionados([{ caminho: 'memoria', documento: evento }], playbooks).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual([
+      'RF-107: campo_relacionado aponta para premissa_que_nao_existe, que não é premissa de ' +
+        'nenhum playbook do repositório. O alerta aparece junto ao campo, e esse campo não existe',
+    ])
+  })
+
+  it('heurística embutida: campo_relacionado com espaço nas pontas passa, se válido', () => {
+    const playbook = carregar(
+      join(CONHECIMENTO, 'playbooks', 'transmissao-energia-b3.yaml'),
+    ) as Record<string, unknown>
+    playbook['heuristicas_de_leitura'] = [{ id: 'H-907', campo_relacionado: ' taxa_desconto ' }]
+    expect(validarCamposRelacionados([], [{ caminho: 'memoria', documento: playbook }])).toEqual(
+      [],
+    )
+  })
+
   it('evento: a checagem fraca deixa passar campo_relacionado de algum playbook', () => {
     const evento = { id: 'E-902', campo_relacionado: 'basileia_alvo' }
     const playbooks = ['transmissao-energia-b3', 'bancos-b3'].map((n) => ({
@@ -1303,6 +1342,45 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
       [{ caminho: playbook, documento: carregar(playbook) }],
     )
     expect(problemas).toEqual([])
+  })
+
+  // o schema da nota tira os espaços das pontas, e a checagem cruzada compara do
+  // mesmo jeito (revisão da PR #25)
+  const notaRestritiva = (playbook: string, modelo: string) => ({
+    id: 'NA-901',
+    playbook,
+    sobreescreve: { modelos_habilitados: [modelo] },
+  })
+  const commodities = () => {
+    const caminho = join(CONHECIMENTO, 'playbooks', 'commodities-b3.yaml')
+    return [{ caminho, documento: carregar(caminho) }]
+  }
+
+  it('playbook e modelo com espaço nas pontas passam, se sem o espaço são válidos', () => {
+    const nota = notaRestritiva(' commodities-b3 ', ' fcff_normalizado ')
+    expect(validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities()))
+      .toEqual([])
+  })
+
+  it('playbook desconhecido continua recusado, com ou sem espaço', () => {
+    const nota = notaRestritiva(' playbook-que-nao-existe ', 'fcff_normalizado')
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities()).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual(['RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe'])
+  })
+
+  it('modelo que amplia a lista continua recusado, com ou sem espaço', () => {
+    const nota = notaRestritiva('commodities-b3', ' ddm ')
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities()).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual([
+      'RF-109, D-020: nota inclui o modelo ddm, que o playbook commodities-b3 não habilita. ' +
+        'Nota restringe a lista, nunca amplia',
+    ])
   })
 })
 
