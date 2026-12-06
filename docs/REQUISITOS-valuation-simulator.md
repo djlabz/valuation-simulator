@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.6.6
-**Data:** 5 de dezembro de 2026
+**Versão:** 2.7.0
+**Data:** 6 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.6.6:** material de autor volta a ter caminho até a heurística de leitura, que em arquivo próprio passa a declarar `playbooks`, e todo input obrigatório pode declarar `ajuda`, com as restrições da `ajuda` de premissa (D-131). Minor pelo critério da D-078: muda a estrutura de input e de item de conhecimento. Os playbooks não mudam de conteúdo.
 
 **Alterações desde 2.6.5:** o `onde_encontrar` de `patrimonio_liquido_inicial`, `indice_basileia_atual`, `rwa_atual` e `npl_90_e_cobertura` é revisto a partir da conferência documental do Itaú no 3T26, com texto aprovado pelo curador, e `bancos-b3` vai para 0.6.2 (D-130). Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa.
 
@@ -200,16 +202,16 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 |---|---|
 | RF-101 | Todo conhecimento é carregado e validado no boot. Arquivo malformado impede a inicialização com erro explícito |
 | RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Horizonte de projeção é declarado quando o setor o deriva de fato. Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
-| RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia |
+| RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia. Pode declarar `ajuda`, que diz o que o campo é, com as restrições da `ajuda` de premissa (RF-112, D-131) |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
-| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125) |
+| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125). Heurística em arquivo próprio declara `playbooks`, lista com pelo menos um id de playbook existente, e `campo_relacionado`, quando declarado, tem que ser premissa do usuário em todos os playbooks da lista (D-131) |
 | RF-107 | Heurística pode vincular-se a uma premissa por `campo_relacionado`, e então o alerta aparece junto ao campo no momento do preenchimento |
 | RF-108 | Heurísticas com `divergencia: true` apresentam as visões conflitantes lado a lado, sem que o sistema escolha uma |
 | RF-109 | Nota de ativo registra característica estrutural de uma empresa. Pode restringir modelos habilitados e adicionar heurísticas. Não pode ampliar a lista de modelos, alterar regras duras ou múltiplos bloqueados |
 | RF-110 | Evento registra circunstância temporária e exige `validade_ate` e `revisar_em`. Evento sem prazo é rejeitado na ingestão. Evento vencido é ocultado automaticamente |
 | RF-111 | Evento descreve fato e mecanismo. Não qualifica probabilidade de desfecho (RP-007) |
-| RF-112 | Nenhum item de conhecimento contém valor de premissa (RP-006). A `ajuda` de premissa do playbook também não qualifica probabilidade de desfecho (RP-007, D-125) |
+| RF-112 | Nenhum item de conhecimento contém valor de premissa (RP-006). A `ajuda` de premissa e a de input do playbook também não qualificam probabilidade de desfecho (RP-007, D-125, D-131) |
 | RF-113 | Faixa de referência declara mínimo e máximo, na unidade da premissa, número de observações, base, confiança e data, e, quando a premissa é taxa ou crescimento, se está em termos nominais ou reais. É sempre setorial e agregada, nunca por ativo individual, e entra no playbook do setor em que a fonte usou o valor. Agregada quer dizer observações de pelo menos duas fontes independentes; o número de observações conta uma por fonte, e a atribuição que uma fonte faz a terceiro não conta como fonte. A `base` descreve o tipo de fonte, sem nome de autor (D-108). Valor que a fonte calibrou dentro do próprio método não entra como observação (D-112, D-115) |
 | RF-114 | Faixa com data superior a 12 meses é exibida marcada como desatualizada |
 | RF-115 | Valor digitado fora da faixa gera indicação informativa e não impede o prosseguimento. Quando a premissa é taxa ou crescimento, a indicação só é gerada se a faixa estiver nos mesmos termos, nominais ou reais, do cálculo (D-114) |
