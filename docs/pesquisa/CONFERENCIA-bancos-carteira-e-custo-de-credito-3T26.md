@@ -105,7 +105,8 @@ bancos, sem divergência. O que ela trouxe a mais foi conferido aqui, página po
 entrar na seção 1: o glossário do BB-AD (PDF 119), a composição da carteira expandida do Bradesco
 (BD-RA, PDF 42), a linha da demonstração do resultado recorrente do Bradesco (BD-RA, PDF 7), o
 total do Itaú no sumário gerencial (IT-AG, PDF 3) e o texto do índice do Itaú (IT-AG, PDF 6), além
-das páginas das apresentações. O relatório dela fica fora do git, com o material do curador.
+das páginas das apresentações. O relatório dela está em
+`docs/pesquisa/conferencia-externa-carteira-custo-credito-3T26.md`, com ressalva no topo (D-080).
 
 ## 4. Notas
 

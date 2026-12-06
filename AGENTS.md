@@ -160,6 +160,10 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
   do Brasil, Bradesco e Itaú publicam a carteira de crédito e o custo de crédito no 3T26, com a
   conferência às cegas por outra IA nos mesmos PDFs, com ressalva no topo; registro datado, não
   carregado pelo app, base do `onde_olhar` da H-002 (D-131)
+- `docs/pesquisa/conferencia-externa-carteira-custo-credito-3T26.md`, o relatório da conferência às
+  cegas por outra IA, com ressalva no topo; versionado pela D-080, não é fonte de verdade
+- `docs/pesquisa/revisao-externa-h002.md`, a revisão adversarial do texto da H-002 pela mesma IA, com
+  ressalva no topo; versionado pela D-080, não é fonte de verdade
 - `docs/pesquisa/INGESTAO-video-transcricao.md`, a ingestão de vídeo e por que IA não
   transcreve, com nota de topo e ressalva (D-089 a D-092, D-102, D-103)
 - `docs/pesquisa/consolidacao-normalizacao-transcricao.md`, consolidação de três pesquisas
