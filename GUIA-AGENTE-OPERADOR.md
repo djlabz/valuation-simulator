@@ -32,7 +32,7 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 2. **Confira se o comando roda o par.** Hoje o comando calcula só `bancos-b3` com `ddm`. Outro par
    é recusado pelo comando, e você diz isso ao usuário, sem calcular de outro jeito.
 3. **Liste o que falta.** Para cada campo de `inputs_obrigatorios` que a engine consome, mostre o
-   texto de `onde_encontrar` do playbook, como está escrito.
+   texto de `onde_encontrar` do playbook, como está escrito, e o `ajuda` do campo, quando houver.
 4. **Peça os documentos ao usuário.** Os documentos da companhia (demonstrações, notas
    explicativas, releases, formulários entregues à CVM) vêm do usuário, ou de busca que ele
    autorizar.
@@ -42,8 +42,7 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte e data, e é
    mostrado ao usuário como fato, nunca como escolha sua.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
-   peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook, que existe também em campo
-   de `inputs_obrigatorios` e vale do mesmo jeito no passo 3, e explicar o mecanismo de
+   peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook e explicar o mecanismo de
    cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). Não
    pode propor valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4.
