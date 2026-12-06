@@ -3637,3 +3637,73 @@ balanço ao capital regulatório.
 **Requisitos.** Versão 2.6.6, patch pelo critério da D-078: texto de `onde_encontrar` dentro do
 escopo, sem tipo novo de item, sem modo novo e sem estrutura nova de input nem de premissa. A seção
 9.2 acompanha o playbook (D-065).
+
+## Sessão de 06/12/2026
+
+### D-131. Material de autor volta a ter caminho até a heurística de leitura, e o input ganha `ajuda`
+
+**Decisão.**
+
+1. **Leitura de indicador vira heurística de leitura.** O conflito 4 da D-112 ganha um destino:
+   material que explica como ler um indicador que a companhia publica vira heurística de leitura
+   (RF-106), com estas condições, além das cinco da D-112:
+   - `aplica_em` e `onde_olhar` só saem de documento da companhia conferido pelo curador, como o
+     `onde_encontrar`. A fala do autor não basta para dizer onde olhar.
+   - `por_que_importa` diz o efeito no cálculo, porque é o segundo bloco do alerta e ele é
+     obrigatório (RF-116). Item cuja fala não diz efeito no cálculo vira "nada".
+   - A severidade é sempre `informativo`. Material de transcrição nunca gera
+     `bloqueia_ate_ciente`.
+   - Severidade e confiança são escolha do curador, item por item. O agente não propõe esses
+     campos.
+   - `fonte` fica vazia (D-108), e por isso nenhum número entra em `o_que_verificar` nem em
+     `por_que_importa` (D-111).
+2. **Heurística vinda de material de autor mora em arquivo próprio**, em
+   `conhecimento/heuristicas/<id>.yaml`, e não dentro do playbook. A heurística em arquivo próprio
+   passa a declarar `playbooks`, lista com pelo menos um id, e cada um tem que existir.
+   `campo_relacionado`, quando declarado, tem que ser premissa do usuário em todos os playbooks da
+   lista, como no mecanismo (D-120). A heurística embutida no playbook continua aceita, como está
+   hoje.
+3. **Input ganha `ajuda` opcional.** Todo input obrigatório pode declarar `ajuda`, com as regras da
+   `ajuda` de premissa: sem valor de premissa (RF-112), sem probabilidade de desfecho (RP-007,
+   D-125), sem linguagem valorativa e sem forma imperativa. No conflito 4 da D-112, "explicação de
+   campo vira `ajuda` de premissa" passa a "vira `ajuda` do campo, de premissa ou de input".
+
+**Motivo.** A D-120 separou o mecanismo da heurística e deixou o material de transcrição sem
+caminho até ela. O levantamento de 05/12/2026 achou 29 itens parados nas filas de cinco runs,
+cobrindo 40 ids do inventário: 20 sobre como ler um indicador publicado e 3 sobre o que um campo de
+input significa. O tipo para os primeiros já existia, e faltava a regra. Os segundos não tinham
+onde morar, porque só premissa tinha `ajuda`. Exigir efeito no cálculo em `por_que_importa` mantém
+a heurística do lado da conta, e não da opinião sobre a empresa.
+
+**Descartado.**
+- Heurística vinda de autor dentro do playbook: cada leva passaria pela seção 9, byte a byte, com
+  versão nova do playbook e dos requisitos. Foi o mesmo motivo da D-120 para o mecanismo.
+- Tipo novo de conhecimento para leitura de indicador: duplicaria a heurística, que já existe para
+  isso.
+- Explicação de input dentro do `onde_encontrar`: mistura o que o campo é com onde achar o dado.
+- Deixar os itens fora: o app perderia o tipo de conhecimento que mais aparece nos vídeos
+  estudados.
+- Severidade `bloqueia_ate_ciente` para material de autor: travar o usuário por leitura de uma
+  fonte só pesa demais.
+
+**Inspeção adversarial.** Heurística de leitura diz do que desconfiar, e isso pode ser lido como
+conselho. A proteção é a estrutura:
+- o alerta tem quatro blocos e informa sem concluir (RF-116);
+- os filtros de RP-004 e RP-007 barram linguagem valorativa e probabilidade de desfecho;
+- a severidade de material de autor é sempre informativa;
+- `por_que_importa` fala do efeito no cálculo;
+- nenhuma heurística liga a empresa a uma ponta de faixa nem a compra ou venda (D-112).
+
+**O que muda em decisões anteriores.** D-112, conflito 4: ganha o destino do item 1 e a redação
+nova da `ajuda` do item 3. D-096: a proibição de material de analista propor entrada em playbook
+ganha mais uma exceção, a `ajuda` de input. D-120: a heurística em arquivo próprio ganha
+`playbooks`, como o mecanismo. RNF-013 e `CLAUDE.md`, seção 5.2: não mudam, porque a condição 2 da
+exceção já cobre texto de heurística e de `ajuda`.
+
+**Requisitos.** Versão 2.7.0, minor pela D-078, porque muda a estrutura de input e de item de
+conhecimento:
+- RF-103 ganha a `ajuda` opcional do input;
+- RF-106 ganha `playbooks` na heurística em arquivo próprio;
+- RF-112 passa a valer para a `ajuda` de input.
+
+Os playbooks não mudam de conteúdo neste passo.
