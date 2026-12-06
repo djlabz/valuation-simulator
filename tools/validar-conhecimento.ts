@@ -16,6 +16,7 @@ import {
   tipoPeloCaminho,
   validarArquivo,
   validarCamposRelacionados,
+  validarHeuristicasContraPlaybooks,
   validarMecanismosContraPlaybooks,
   validarNotasContraPlaybooks,
   validarPasta,
@@ -23,7 +24,7 @@ import {
 
 /**
  * Carrega os playbooks do repositório para as checagens cruzadas de RF-109,
- * RF-107 e RF-125.
+ * RF-107, RF-125 e D-131.
  *
  * No modo arquivo, sem isto, uma nota que amplia a lista de modelos passaria com
  * "nenhum problema encontrado", porque a comparação precisa da lista do playbook.
@@ -82,7 +83,11 @@ function main(argumentos: string[]): number {
             problemas.push(...validarNotasContraPlaybooks(item, playbooks))
           } else if (tipo === 'mecanismos') {
             problemas.push(...validarMecanismosContraPlaybooks(item, playbooks))
+          } else if (tipo === 'heuristicas') {
+            // checagem forte, contra os playbooks que a heurística declara (D-131)
+            problemas.push(...validarHeuristicasContraPlaybooks(item, playbooks))
           } else {
+            // evento: checagem fraca, contra a união das premissas de todos (RF-107)
             problemas.push(...validarCamposRelacionados(item, playbooks))
           }
         } catch {

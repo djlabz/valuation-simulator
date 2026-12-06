@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { Evento } from './evento'
-import { Heuristica } from './heuristica'
+import { Heuristica, HeuristicaEmArquivo } from './heuristica'
 import { Mecanismo } from './mecanismo'
 import { InputObrigatorio, Playbook, PremissaDoUsuario } from './playbook'
 import { PADROES_DE_PROBABILIDADE, paraBuscaGlobal, texto, textoInterno } from './comum'
@@ -14,6 +14,7 @@ import {
   tipoPeloCaminho,
   validarArquivo,
   validarCamposRelacionados,
+  validarHeuristicasContraPlaybooks,
   validarMecanismosContraPlaybooks,
   validarNotasContraPlaybooks,
   validarPasta,
@@ -175,7 +176,7 @@ describe('RF-103 e D-131, input obrigatório pode declarar ajuda', () => {
     expect(e[0]).toContain('R$ 5')
   })
 
-  it('recusa ajuda que qualifica probabilidade de desfecho, citando RF-103, RF-112 e RP-007', () => {
+  it('recusa ajuda que qualifica probabilidade, citando RF-103, RF-112 e RP-007', () => {
     const e = errosDoInput({ ...inputBase(), ajuda: 'Ha chance de reversao' })
     expect(e).toEqual([
       'RF-103, RF-112, RP-007: ajuda qualifica probabilidade ("chance de"). ' +
@@ -190,7 +191,10 @@ describe('RF-103 e D-131, input obrigatório pode declarar ajuda', () => {
   })
 
   it('recusa pela fixture de valor, com uma mensagem só', () => {
-    const erros = mensagens(join(FIXTURES, 'playbooks', 'input-ajuda-com-valor.yaml'), 'playbooks')
+    const erros = mensagens(
+      join(FIXTURES, 'playbooks', 'input-ajuda-com-valor.yaml'),
+      'playbooks',
+    )
     expect(erros.length).toBe(1)
     expect(erros[0]).toContain('RF-103, RF-112, RP-006: ajuda contém percentual')
   })
@@ -204,7 +208,8 @@ describe('RF-103 e D-131, input obrigatório pode declarar ajuda', () => {
     expect(erros[0]).toContain('RF-103, RF-112, RP-007: ajuda qualifica probabilidade')
   })
 
-  for (const arquivo of ['input-ajuda-com-valor.yaml', 'input-ajuda-qualifica-probabilidade.yaml']) {
+  const FIXTURES_DE_AJUDA = ['input-ajuda-com-valor.yaml', 'input-ajuda-qualifica-probabilidade.yaml']
+  for (const arquivo of FIXTURES_DE_AJUDA) {
     it(`${arquivo} passa, corrigida a única violação (prova B)`, () => {
       const playbook = carregar(join(FIXTURES, 'playbooks', arquivo)) as {
         inputs_obrigatorios: Record<string, unknown>[]
@@ -274,13 +279,13 @@ describe('RF-107, campo_relacionado vincula heurística a premissa', () => {
     expect(erros[0]).toContain('RF-107')
   })
 
-  it('a checagem cruzada recusa campo_relacionado que não é premissa de playbook nenhum', () => {
+  it('a checagem cruzada recusa campo_relacionado que não é premissa do playbook listado', () => {
     const alvo = join(FIXTURES, 'heuristicas', 'campo-relacionado-inexistente.yaml')
     const playbooks = ['transmissao-energia-b3', 'bancos-b3', 'commodities-b3'].map((n) => ({
       caminho: n,
       documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
     }))
-    const problemas = validarCamposRelacionados(
+    const problemas = validarHeuristicasContraPlaybooks(
       [{ caminho: alvo, documento: carregar(alvo) }],
       playbooks,
     )
@@ -289,17 +294,31 @@ describe('RF-107, campo_relacionado vincula heurística a premissa', () => {
     expect(problemas[0]?.mensagem).toContain('premissa_que_nao_existe')
   })
 
-  it('deixa passar campo_relacionado que é premissa de algum playbook', () => {
-    const heuristica = {
-      id: 'H-905',
-      campo_relacionado: 'taxa_desconto',
-    }
-    const playbooks = ['transmissao-energia-b3'].map((n) => ({
+  // desde a D-131 a checagem fraca, contra a união das premissas de todos os
+  // playbooks, vale só para evento, que não declara a que playbook pertence
+  it('evento: a checagem fraca recusa campo_relacionado ausente de todos os playbooks', () => {
+    const evento = { id: 'E-901', campo_relacionado: 'premissa_que_nao_existe' }
+    const playbooks = ['transmissao-energia-b3', 'bancos-b3', 'commodities-b3'].map((n) => ({
+      caminho: n,
+      documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
+    }))
+    const problemas = validarCamposRelacionados(
+      [{ caminho: 'memoria', documento: evento }],
+      playbooks,
+    )
+    expect(problemas.length).toBe(1)
+    expect(problemas[0]?.mensagem).toContain('RF-107')
+    expect(problemas[0]?.mensagem).toContain('nenhum playbook do repositório')
+  })
+
+  it('evento: a checagem fraca deixa passar campo_relacionado de algum playbook', () => {
+    const evento = { id: 'E-902', campo_relacionado: 'basileia_alvo' }
+    const playbooks = ['transmissao-energia-b3', 'bancos-b3'].map((n) => ({
       caminho: n,
       documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
     }))
     expect(
-      validarCamposRelacionados([{ caminho: 'memoria', documento: heuristica }], playbooks),
+      validarCamposRelacionados([{ caminho: 'memoria', documento: evento }], playbooks),
     ).toEqual([])
   })
 
@@ -342,6 +361,173 @@ describe('RF-107, campo_relacionado vincula heurística a premissa', () => {
   })
 })
 
+describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbooks', () => {
+  const playbooksReais = () =>
+    ['transmissao-energia-b3', 'bancos-b3', 'commodities-b3'].map((n) => ({
+      caminho: n,
+      documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
+    }))
+  const cruzar = (documento: unknown) =>
+    validarHeuristicasContraPlaybooks([{ caminho: 'memoria', documento }], playbooksReais())
+  const heuristicaValida = (): Record<string, unknown> => ({
+    id: 'H-910',
+    playbooks: ['transmissao-energia-b3'],
+    aplica_em: ['release_resultados'],
+    onde_olhar: 'Secao qualquer do release',
+    o_que_verificar: 'Item qualquer',
+    por_que_importa: 'Altera o fluxo projetado',
+    severidade: 'informativo',
+    confianca: 'alta',
+  })
+
+  it('aprova a heurística mínima com playbooks, no schema e na checagem cruzada', () => {
+    expect(HeuristicaEmArquivo.safeParse(heuristicaValida()).success).toBe(true)
+    expect(cruzar(heuristicaValida())).toEqual([])
+  })
+
+  it('aprova campo_relacionado que é premissa de todos os playbooks da lista', () => {
+    const h = {
+      ...heuristicaValida(),
+      playbooks: ['bancos-b3', 'commodities-b3'],
+      campo_relacionado: 'crescimento_perpetuidade',
+    }
+    expect(HeuristicaEmArquivo.safeParse(h).success).toBe(true)
+    expect(cruzar(h)).toEqual([])
+  })
+
+  it('recusa heurística sem playbooks, pela fixture, citando RF-106 e D-131', () => {
+    const erros = mensagens(join(FIXTURES, 'heuristicas', 'sem-playbooks.yaml'), 'heuristicas')
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-106, D-131')
+    expect(erros[0]).toContain('playbooks')
+  })
+
+  it('recusa playbooks vazio, pela fixture, citando RF-106 e D-131', () => {
+    const erros = mensagens(join(FIXTURES, 'heuristicas', 'playbooks-vazio.yaml'), 'heuristicas')
+    expect(erros).toEqual([
+      'RF-106, D-131: playbooks da heurística em arquivo próprio precisa de pelo menos um id',
+    ])
+  })
+
+  it('recusa playbooks escrito como texto solto, e não como lista', () => {
+    const r = HeuristicaEmArquivo.safeParse({ ...heuristicaValida(), playbooks: 'bancos-b3' })
+    expect(r.success).toBe(false)
+    expect(r.success ? '' : r.error.issues[0]?.message).toContain('RF-106, D-131')
+  })
+
+  it('recusa playbook inexistente na lista, uma vez só, pela fixture', () => {
+    const alvo = join(FIXTURES, 'heuristicas', 'playbook-inexistente.yaml')
+    expect(mensagens(alvo, 'heuristicas')).toEqual([])
+    const problemas = cruzar(carregar(alvo))
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      'RF-106, D-131: heurística aponta para o playbook playbook-que-nao-existe, que não existe',
+    ])
+  })
+
+  it('playbook inexistente não gera também erro de campo', () => {
+    const problemas = cruzar({
+      ...heuristicaValida(),
+      playbooks: ['playbook-que-nao-existe'],
+      campo_relacionado: 'premissa_que_nao_existe',
+    })
+    expect(problemas.length).toBe(1)
+    expect(problemas[0]?.campo).toBe('playbooks')
+  })
+
+  it('recusa campo_relacionado que existe em outro playbook do repositório, pela fixture', () => {
+    const alvo = join(FIXTURES, 'heuristicas', 'campo-relacionado-de-outro-playbook.yaml')
+    expect(mensagens(alvo, 'heuristicas')).toEqual([])
+    const problemas = cruzar(carregar(alvo))
+    expect(problemas.length).toBe(1)
+    expect(problemas[0]?.mensagem).toContain('RF-107, D-131')
+    expect(problemas[0]?.mensagem).toContain('basileia_alvo')
+    expect(problemas[0]?.mensagem).toContain('transmissao-energia-b3')
+    // a mesma fixture passaria na checagem fraca, que é a que a D-131 tirou da heurística
+    expect(
+      validarCamposRelacionados([{ caminho: alvo, documento: carregar(alvo) }], playbooksReais()),
+    ).toEqual([])
+  })
+
+  it('campo_relacionado tem que existir em todos os playbooks da lista, não em algum', () => {
+    const problemas = cruzar({
+      ...heuristicaValida(),
+      playbooks: ['bancos-b3', 'transmissao-energia-b3'],
+      campo_relacionado: 'basileia_alvo',
+    })
+    expect(problemas.length).toBe(1)
+    expect(problemas[0]?.mensagem).toContain('transmissao-energia-b3')
+  })
+
+  it('não se cala quando o playbook existe mas não tem as premissas legíveis', () => {
+    const problemas = validarHeuristicasContraPlaybooks(
+      [{ caminho: 'memoria', documento: { ...heuristicaValida(), campo_relacionado: 'x' } }],
+      [{ caminho: 'quebrado', documento: { id: 'transmissao-energia-b3' } }],
+    )
+    expect(problemas.length).toBe(1)
+    expect(problemas[0]?.mensagem).toContain('RF-106, RF-107, D-131')
+    expect(problemas[0]?.mensagem).toContain('premissas_do_usuario')
+  })
+
+  it('a heurística embutida no playbook não ganha playbooks', () => {
+    const r = Heuristica.safeParse({ ...heuristicaValida() })
+    expect(r.success).toBe(false)
+    const semLista = heuristicaValida()
+    delete semLista['playbooks']
+    expect(Heuristica.safeParse(semLista).success).toBe(true)
+  })
+
+  it('a varredura da pasta aplica o schema e a checagem forte à heurística', () => {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'heuristicas'))
+    copyFileSync(
+      join(FIXTURES, 'heuristicas', 'campo-relacionado-de-outro-playbook.yaml'),
+      join(raiz, 'heuristicas', 'H-909.yaml'),
+    )
+    // bancos-b3, que a pasta descartável já tem, declara basileia_alvo; o listado não
+    copyFileSync(
+      join(CONHECIMENTO, 'playbooks', 'transmissao-energia-b3.yaml'),
+      join(raiz, 'playbooks', 'transmissao-energia-b3.yaml'),
+    )
+    const { problemas } = validarPasta(raiz)
+    expect(problemas.length).toBe(1)
+    expect(problemas[0]?.arquivo.endsWith('H-909.yaml')).toBe(true)
+    expect(problemas[0]?.mensagem).toContain('RF-107, D-131')
+  })
+
+  it('a varredura da pasta recusa heurística sem playbooks', () => {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'heuristicas'))
+    copyFileSync(
+      join(FIXTURES, 'heuristicas', 'sem-playbooks.yaml'),
+      join(raiz, 'heuristicas', 'H-906.yaml'),
+    )
+    const { problemas } = validarPasta(raiz)
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      expect.stringContaining('RF-106, D-131'),
+    ])
+  })
+
+  // prova B: corrigir a única violação de cada fixture nova faz ela passar no
+  // schema e na checagem cruzada
+  const CORRECOES: [string, Record<string, unknown>][] = [
+    ['sem-playbooks.yaml', { playbooks: ['transmissao-energia-b3'] }],
+    ['playbooks-vazio.yaml', { playbooks: ['transmissao-energia-b3'] }],
+    ['playbook-inexistente.yaml', { playbooks: ['transmissao-energia-b3'] }],
+    ['campo-relacionado-de-outro-playbook.yaml', { campo_relacionado: 'taxa_desconto' }],
+    ['campo-relacionado-inexistente.yaml', { campo_relacionado: 'taxa_desconto' }],
+  ]
+  for (const [arquivo, correcao] of CORRECOES) {
+    it(`${arquivo} passa, corrigida a única violação (prova B)`, () => {
+      const corrigido = {
+        ...(carregar(join(FIXTURES, 'heuristicas', arquivo)) as Record<string, unknown>),
+        ...correcao,
+      }
+      expect(HeuristicaEmArquivo.safeParse(corrigido).success).toBe(true)
+      expect(cruzar(corrigido)).toEqual([])
+    })
+  }
+})
+
 describe('RF-108, divergência exige as visões lado a lado', () => {
   it('recusa divergencia true sem visoes, citando RF-108', () => {
     const erros = mensagens(
@@ -358,7 +544,7 @@ describe('RF-108, divergência exige as visões lado a lado', () => {
       join(FIXTURES, 'heuristicas', 'divergencia-sem-visoes.yaml'),
     ) as Record<string, unknown>
     base['visoes'] = [{ fonte: 'Fonte A de fixture', posicao: 'Posicao A' }]
-    const r = Heuristica.safeParse(base)
+    const r = HeuristicaEmArquivo.safeParse(base)
     expect(r.success).toBe(false)
     expect(r.success ? '' : r.error.issues[0]?.message).toContain('RF-108')
   })
@@ -372,7 +558,7 @@ describe('RF-108, divergência exige as visões lado a lado', () => {
       { fonte: 'Fonte A de fixture', posicao: 'Posicao A' },
       { fonte: 'Fonte B de fixture', posicao: 'Posicao B' },
     ]
-    const r = Heuristica.safeParse(base)
+    const r = HeuristicaEmArquivo.safeParse(base)
     expect(r.success).toBe(false)
     expect(r.success ? '' : r.error.issues[0]?.message).toContain('RF-108')
   })
@@ -382,7 +568,7 @@ describe('RF-108, divergência exige as visões lado a lado', () => {
       join(FIXTURES, 'heuristicas', 'divergencia-sem-visoes.yaml'),
     ) as Record<string, unknown>
     delete base['confianca']
-    const r = Heuristica.safeParse(base)
+    const r = HeuristicaEmArquivo.safeParse(base)
     expect(r.success).toBe(false)
     const mensagensDoErro = r.success ? [] : r.error.issues.map((i) => i.message)
     expect(mensagensDoErro.some((m) => m.includes('RF-108'))).toBe(false)
@@ -473,7 +659,7 @@ describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e aj
         'RF-125, RP-007: texto qualifica probabilidade',
       )
 
-      const heuristica = Heuristica.safeParse({ ...heuristicaBase(), o_que_verificar: caso })
+      const heuristica = HeuristicaEmArquivo.safeParse({ ...heuristicaBase(), o_que_verificar: caso })
       expect(primeiraMensagem(heuristica)).toContain(
         'RF-106, RF-116, RP-007: o_que_verificar qualifica probabilidade',
       )
@@ -535,7 +721,7 @@ describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e aj
     expect(erros.length).toBe(1)
     expect(erros[0]).toContain('RF-106, RF-116, RP-007')
     expect(erros[0]).toContain('tende a')
-    const r = Heuristica.safeParse({
+    const r = HeuristicaEmArquivo.safeParse({
       ...heuristicaBase(),
       o_que_verificar: 'Item qualquer',
       por_que_importa: 'Ha probabilidade de reversao',
@@ -557,7 +743,7 @@ describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e aj
     const limpo = 'Texto sintetico: com o mesmo fluxo, taxa menor da valor presente maior'
     expect(Mecanismo.safeParse({ ...mecanismoValido(), texto: limpo }).success).toBe(true)
     expect(
-      Heuristica.safeParse({ ...heuristicaBase(), o_que_verificar: limpo, por_que_importa: limpo })
+      HeuristicaEmArquivo.safeParse({ ...heuristicaBase(), o_que_verificar: limpo, por_que_importa: limpo })
         .success,
     ).toBe(true)
     expect(PremissaDoUsuario.safeParse({ ...premissaBase(), ajuda: limpo }).success).toBe(true)
@@ -565,7 +751,7 @@ describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e aj
 
   it('prova B: cada fixture passa, corrigida a única violação', () => {
     const heuristica = { ...heuristicaBase(), o_que_verificar: 'Item qualquer' }
-    expect(Heuristica.safeParse(heuristica).success).toBe(true)
+    expect(HeuristicaEmArquivo.safeParse(heuristica).success).toBe(true)
     const playbook = carregar(
       join(FIXTURES, 'playbooks', 'ajuda-qualifica-probabilidade.yaml'),
     ) as { premissas_do_usuario: Record<string, unknown>[] }
@@ -578,7 +764,7 @@ describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e aj
     // onde_olhar aponta documento e visoes.posicao é posição atribuída a fonte
     // nomeada (RF-108); "esperado" tem uso legítimo em retorno esperado do CAPM,
     // e "provavelmente" não foi medido. Rede, não prova (D-061)
-    const ondeOlhar = Heuristica.safeParse({
+    const ondeOlhar = HeuristicaEmArquivo.safeParse({
       ...heuristicaBase(),
       o_que_verificar: 'Item qualquer',
       onde_olhar: 'Secao com chance de reversao',

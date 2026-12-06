@@ -2,6 +2,7 @@
 # Limite conhecido: a protecao atual so checa tipo e nao vazio. Apontar para
 # premissa inexistente passa, e isso esta registrado como achado na D-073.
 id: H-902
+playbooks: [transmissao-energia-b3]
 aplica_em: [release_resultados]
 onde_olhar: "Secao qualquer do release"
 o_que_verificar: "Item qualquer"

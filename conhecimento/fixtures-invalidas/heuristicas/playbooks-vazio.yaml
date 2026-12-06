@@ -1,0 +1,12 @@
+# Quebra RF-106 pela D-131: heurística em arquivo próprio com playbooks vazio. Valida em
+# todo o resto. Texto sintético, não afirma sobre setor nem empresa.
+id: H-907
+playbooks: []
+aplica_em: [release_resultados]
+onde_olhar: "Secao qualquer do release"
+o_que_verificar: "Item qualquer"
+por_que_importa: "Altera o fluxo projetado"
+acao_do_agente: sinalizar_ao_usuario
+severidade: informativo
+confianca: alta
+fonte: "Fixture de teste"

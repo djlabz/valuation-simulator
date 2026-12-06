@@ -1,5 +1,6 @@
 # Quebra RF-112 pela D-111: percentual em o_que_verificar sem fonte. Valida em todo o resto.
 id: H-904
+playbooks: [transmissao-energia-b3]
 aplica_em: [release_resultados]
 onde_olhar: "Secao qualquer do release"
 o_que_verificar: "Use taxa de desconto de 12%"

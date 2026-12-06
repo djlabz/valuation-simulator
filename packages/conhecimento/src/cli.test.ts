@@ -55,6 +55,19 @@ describe('o CLI sai com exit code, que é o contrato da etapa', () => {
     expect(saida).toContain('playbook-que-nao-existe')
   })
 
+  it('checa heurística contra os playbooks que ela declara no modo arquivo, sem falso verde', () => {
+    const pasta = join('conhecimento', 'fixtures-invalidas', 'heuristicas')
+    const inexistente = rodar([join(pasta, 'playbook-inexistente.yaml')])
+    expect(inexistente.codigo).toBe(1)
+    expect(inexistente.saida).toContain('RF-106, D-131')
+    expect(inexistente.saida).toContain('playbook-que-nao-existe')
+    // passaria na checagem fraca, contra a união de todos os playbooks
+    const deOutro = rodar([join(pasta, 'campo-relacionado-de-outro-playbook.yaml')])
+    expect(deOutro.codigo).toBe(1)
+    expect(deOutro.saida).toContain('RF-107, D-131')
+    expect(deOutro.saida).toContain('basileia_alvo')
+  })
+
   it('recusa arquivo cuja pasta não diz o tipo do item', () => {
     const { saida, codigo } = rodar([join('package.json')])
     expect(codigo).toBe(1)
