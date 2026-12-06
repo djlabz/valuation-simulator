@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.7.0
+**Versão:** 2.7.1
 **Data:** 6 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.7.0:** `bancos-b3` vai para 0.7.0 com a `ajuda` dos inputs `acoes_ex_tesouraria` e `npl_90_e_cobertura`, aprovadas pelo curador pela D-131. Patch: conteúdo de playbook dentro do escopo, sem alteração de estrutura.
 
 **Alterações desde 2.6.6:** material de autor volta a ter caminho até a heurística de leitura, que em arquivo próprio passa a declarar `playbooks`, e todo input obrigatório pode declarar `ajuda`, com as restrições da `ajuda` de premissa (D-131). Minor pelo critério da D-078: muda a estrutura de input e de item de conhecimento. Os playbooks não mudam de conteúdo.
 
@@ -683,7 +685,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.6.2
+versao: 0.7.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -782,6 +784,7 @@ inputs_obrigatorios:
       diferente de um banco para outro. Alguns bancos publicam também a inadimplência de 15
       a 90 dias, que é outro indicador.
     uso: "diagnóstico e alerta, não entra no cálculo"
+    ajuda: "A inadimplência acima de 90 dias, também chamada de NPL, é a parte da carteira de crédito com atraso de mais de 90 dias."
   # texto do curador, escrito depois de conferir o quadro na página 1 de um ITR e de
   # um DFP reais (D-114, item 6)
   - campo: acoes_ex_tesouraria
@@ -796,6 +799,7 @@ inputs_obrigatorios:
          social e Ações em tesouraria.
       3. Composição da unit, quando a companhia tem unit: estatuto social, capítulo
          de emissão de units.
+    ajuda: "O número de ações do cálculo exclui as ações em tesouraria, porque elas não recebem dividendos. A unit é um pacote com mais de uma ação, como preferenciais e ordinárias juntas. O cálculo é feito por ação, e o valor da unit é o valor por ação vezes o número de ações dentro dela."
 
 premissas_do_usuario:
   - campo: base_nominal_ou_real
