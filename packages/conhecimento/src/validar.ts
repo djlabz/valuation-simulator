@@ -42,29 +42,37 @@ const IdentidadeDeVinculo = z.object({
  * separadas de propósito: a do id diz se ele existe, e a dos dois campos diz se dá
  * para conferir o mecanismo contra ele. Juntar as duas faria playbook com defeito
  * em outro lugar aparecer como inexistente, que é diagnóstico errado.
+ *
+ * Ids de playbook, modelos, campos de premissa e `campo_relacionado` saem daqui
+ * sem os espaços das pontas, dos dois lados da comparação, como o schema já os
+ * aceita.
+ * Sem isso, `playbooks: ["bancos-b3 "]` passava no schema e a checagem cruzada
+ * acusava que o playbook não existe (revisão da PR #25).
  */
-const IdDePlaybook = z.object({ id: z.string() })
+const identificador = () => z.string().trim()
+
+const IdDePlaybook = z.object({ id: identificador() })
 
 const AlvosDeMecanismo = z.object({
-  modelos_habilitados: z.array(z.string()),
-  premissas_do_usuario: z.array(z.object({ campo: z.string() })),
+  modelos_habilitados: z.array(identificador()),
+  premissas_do_usuario: z.array(z.object({ campo: identificador() })),
 })
 
 const IdentidadeDeMecanismo = z.object({
-  playbooks: z.array(z.string()),
-  modelo: z.string().optional(),
-  campo_relacionado: z.string().optional(),
+  playbooks: z.array(identificador()),
+  modelo: identificador().optional(),
+  campo_relacionado: identificador().optional(),
 })
 
 /** O que a heurística em arquivo próprio confere no playbook: só as premissas (D-131). */
 const AlvosDeHeuristica = z.object({
-  premissas_do_usuario: z.array(z.object({ campo: z.string() })),
+  premissas_do_usuario: z.array(z.object({ campo: identificador() })),
 })
 
 /** Leitura mínima da heurística em arquivo próprio, para a checagem da D-131. */
 const IdentidadeDeHeuristicaEmArquivo = z.object({
-  playbooks: z.array(z.string()),
-  campo_relacionado: z.string().optional(),
+  playbooks: z.array(identificador()),
+  campo_relacionado: identificador().optional(),
 })
 
 const IdentidadeDeNota = z.object({

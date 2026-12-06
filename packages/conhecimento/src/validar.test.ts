@@ -165,7 +165,7 @@ describe('RF-103 e D-131, input obrigatório pode declarar ajuda', () => {
     const e = errosDoInput({ ...inputBase(), ajuda: 'Texto sintetico com 12% dentro' })
     expect(e).toEqual([
       'RF-103, RF-112, RP-006: ajuda contém percentual ("12%"). ' +
-        'Texto de premissa não carrega valor, nem como exemplo',
+        'Texto de conhecimento não carrega valor de premissa, nem como exemplo',
     ])
   })
 
@@ -383,6 +383,27 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
   it('aprova a heurística mínima com playbooks, no schema e na checagem cruzada', () => {
     expect(HeuristicaEmArquivo.safeParse(heuristicaValida()).success).toBe(true)
     expect(cruzar(heuristicaValida())).toEqual([])
+  })
+
+  // o schema tira os espaços das pontas, e a checagem cruzada compara do mesmo
+  // jeito, senão acusa playbook ou campo inexistente (revisão da PR #25)
+  it('id de playbook com espaço nas pontas passa, se sem o espaço é válido', () => {
+    const h = { ...heuristicaValida(), playbooks: [' transmissao-energia-b3 '] }
+    expect(HeuristicaEmArquivo.safeParse(h).success).toBe(true)
+    expect(cruzar(h)).toEqual([])
+  })
+
+  it('campo_relacionado com espaço nas pontas passa, se sem o espaço é válido', () => {
+    const h = { ...heuristicaValida(), campo_relacionado: ' taxa_desconto ' }
+    expect(HeuristicaEmArquivo.safeParse(h).success).toBe(true)
+    expect(cruzar(h)).toEqual([])
+  })
+
+  it('id de playbook desconhecido continua recusado, com ou sem espaço', () => {
+    const h = { ...heuristicaValida(), playbooks: [' playbook-que-nao-existe '] }
+    expect(cruzar(h).map((p) => p.mensagem)).toEqual([
+      'RF-106, D-131: heurística aponta para o playbook playbook-que-nao-existe, que não existe',
+    ])
   })
 
   it('aprova campo_relacionado que é premissa de todos os playbooks da lista', () => {
@@ -843,7 +864,9 @@ describe('RF-112 e D-111, número em texto de heurística só entra com fonte', 
           expect(e[0]).toContain('D-111')
           expect(e[0]).toContain(campo)
           expect(e[0]).toContain('heurística')
-          expect(e[0]).not.toContain('Texto de premissa')
+          expect(e[0]).not.toContain(
+            'Texto de conhecimento não carrega valor de premissa, nem como exemplo',
+          )
         })
         it(`${campo} com fonte aceita "${frase}", corrigida a única violação (prova B)`, () => {
           expect(erros({ ...base(), [campo]: frase, fonte: FONTE })).toEqual([])
@@ -868,7 +891,9 @@ describe('RF-112 e D-111, número em texto de heurística só entra com fonte', 
           expect(e[0]).toContain('RF-112')
           expect(e[0]).toContain('D-111')
           expect(e[0]).toContain('onde_olhar')
-          expect(e[0]).not.toContain('Texto de premissa')
+          expect(e[0]).not.toContain(
+            'Texto de conhecimento não carrega valor de premissa, nem como exemplo',
+          )
         })
         it(`onde_olhar ${rotulo}: voltar o texto da base faz passar (prova B)`, () => {
           const objeto = { ...base(), ...(comFonte ? { fonte: FONTE } : {}) }
@@ -1309,6 +1334,43 @@ describe('RF-125 e D-120, mecanismo de cálculo', () => {
   it('aprova o mecanismo mínimo, no schema e na checagem cruzada', () => {
     expect(Mecanismo.safeParse(mecanismoValido()).success).toBe(true)
     expect(cruzar(mecanismoValido())).toEqual([])
+  })
+
+  // o schema tira os espaços das pontas, e a checagem cruzada compara do mesmo
+  // jeito, senão acusa playbook ou campo inexistente (revisão da PR #25)
+  it('id de playbook com espaço nas pontas passa, se sem o espaço é válido', () => {
+    const mecanismo = { ...mecanismoValido(), playbooks: [' transmissao-energia-b3 '] }
+    expect(Mecanismo.safeParse(mecanismo).success).toBe(true)
+    expect(cruzar(mecanismo)).toEqual([])
+  })
+
+  it('campo_relacionado com espaço nas pontas passa, se sem o espaço é válido', () => {
+    const mecanismo = { ...mecanismoValido(), campo_relacionado: ' taxa_desconto ' }
+    expect(Mecanismo.safeParse(mecanismo).success).toBe(true)
+    expect(cruzar(mecanismo)).toEqual([])
+  })
+
+  it('modelo com espaço nas pontas passa, se sem o espaço é válido', () => {
+    const mecanismo = { ...mecanismoValido(), modelo: ' ddm ' }
+    expect(Mecanismo.safeParse(mecanismo).success).toBe(true)
+    expect(cruzar(mecanismo)).toEqual([])
+  })
+
+  it('modelo desconhecido continua recusado, com ou sem espaço', () => {
+    const mecanismo = { ...mecanismoValido(), modelo: ' modelo_que_nao_existe ' }
+    expect(Mecanismo.safeParse(mecanismo).success).toBe(true)
+    expect(cruzar(mecanismo).map((p) => p.mensagem)).toEqual([
+      'RF-125: modelo modelo_que_nao_existe não está em modelos_habilitados do playbook ' +
+        'transmissao-energia-b3. O mecanismo vale para todos os playbooks da lista, e nesse ' +
+        'o modelo não roda',
+    ])
+  })
+
+  it('id de playbook desconhecido continua recusado, com ou sem espaço', () => {
+    const mecanismo = { ...mecanismoValido(), playbooks: [' playbook-que-nao-existe '] }
+    expect(cruzar(mecanismo).map((p) => p.mensagem)).toEqual([
+      'RF-125: mecanismo aponta para o playbook playbook-que-nao-existe, que não existe',
+    ])
   })
 
   it('aprova modelo e campo que valem em todos os playbooks da lista', () => {
