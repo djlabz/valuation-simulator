@@ -21,7 +21,14 @@ export const MultiploBloqueado = z.strictObject({
   motivo: texto('motivo', 'RF-104'),
 })
 
-/** RF-103: todo input obrigatório declara onde_encontrar. */
+/**
+ * RF-103: todo input obrigatório declara onde_encontrar, e pode declarar ajuda.
+ *
+ * A ajuda diz o que o campo é, e o onde_encontrar diz onde achar o dado: juntar os
+ * dois num texto só misturaria as duas coisas (D-131). Ela tem as restrições da
+ * ajuda de premissa, porque também é exibida ao lado de um campo: sem valor de
+ * premissa e sem probabilidade de desfecho (RF-112, RP-007, D-125).
+ */
 export const InputObrigatorio = z.strictObject({
   campo: texto('campo', 'RF-103'),
   tipo: texto('tipo', 'RF-103').optional(),
@@ -31,6 +38,8 @@ export const InputObrigatorio = z.strictObject({
   onde_encontrar: texto('onde_encontrar', 'RF-103, RF-302'),
   fallback_manual: z.boolean().optional(),
   uso: texto('uso', 'RF-103').optional(),
+  // D-131: exibida ao lado do campo, não carrega valor nem qualifica desfecho
+  ajuda: textoSemValorNemProbabilidade('ajuda', 'RF-103, RF-112').optional(),
 })
 
 /**
