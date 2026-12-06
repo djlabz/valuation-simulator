@@ -42,7 +42,8 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte e data, e é
    mostrado ao usuário como fato, nunca como escolha sua.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
-   peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook e explicar o mecanismo de
+   peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook, que existe também em campo
+   de `inputs_obrigatorios` e vale do mesmo jeito no passo 3, e explicar o mecanismo de
    cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). Não
    pode propor valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4.
@@ -169,6 +170,7 @@ E mais:
 |---|---|
 | Playbooks | `conhecimento/playbooks/` |
 | Mecanismos de cálculo | `conhecimento/mecanismos/` |
+| Heurísticas de leitura | `conhecimento/heuristicas/` |
 | Premissas de interpretação da engine | `docs/premissas-de-interpretacao-<engine>.md` |
 | Restrições permanentes | seção 2 do `CLAUDE.md` (RP-001 a RP-008) |
 | Comando | `tools/calcular/` |
