@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { Evento } from './evento'
 import { Heuristica } from './heuristica'
 import { Mecanismo } from './mecanismo'
-import { Playbook, PremissaDoUsuario } from './playbook'
+import { InputObrigatorio, Playbook, PremissaDoUsuario } from './playbook'
 import { PADROES_DE_PROBABILIDADE, paraBuscaGlobal, texto, textoInterno } from './comum'
 import {
   EXCECOES_NA_RAIZ,
@@ -138,6 +138,82 @@ describe('RF-103, input obrigatório declara onde_encontrar', () => {
     expect(erros[0]).toContain('RF-103')
     expect(erros[0]).toContain('RF-302')
   })
+})
+
+describe('RF-103 e D-131, input obrigatório pode declarar ajuda', () => {
+  const inputBase = (): Record<string, unknown> => ({
+    campo: 'entrada',
+    onde_encontrar: 'Release de resultados, secao qualquer',
+  })
+  const errosDoInput = (objeto: Record<string, unknown>): string[] => {
+    const r = InputObrigatorio.safeParse(objeto)
+    return r.success ? [] : r.error.issues.map((i) => i.message)
+  }
+
+  it('aceita input com ajuda em texto comum', () => {
+    expect(
+      errosDoInput({ ...inputBase(), ajuda: 'Texto sintetico que diz o que o campo e' }),
+    ).toEqual([])
+  })
+
+  it('aceita input sem ajuda, porque ela é opcional', () => {
+    expect(errosDoInput(inputBase())).toEqual([])
+  })
+
+  it('recusa ajuda com percentual, citando RF-103, RF-112 e RP-006', () => {
+    const e = errosDoInput({ ...inputBase(), ajuda: 'Texto sintetico com 12% dentro' })
+    expect(e).toEqual([
+      'RF-103, RF-112, RP-006: ajuda contém percentual ("12%"). ' +
+        'Texto de premissa não carrega valor, nem como exemplo',
+    ])
+  })
+
+  it('recusa ajuda com valor em reais, citando RF-103, RF-112 e RP-006', () => {
+    const e = errosDoInput({ ...inputBase(), ajuda: 'Texto sintetico com R$ 5 dentro' })
+    expect(e.length).toBe(1)
+    expect(e[0]).toContain('RF-103, RF-112, RP-006: ajuda contém valor em reais')
+    expect(e[0]).toContain('R$ 5')
+  })
+
+  it('recusa ajuda que qualifica probabilidade de desfecho, citando RF-103, RF-112 e RP-007', () => {
+    const e = errosDoInput({ ...inputBase(), ajuda: 'Ha chance de reversao' })
+    expect(e).toEqual([
+      'RF-103, RF-112, RP-007: ajuda qualifica probabilidade ("chance de"). ' +
+        'Texto de conhecimento descreve fato e mecanismo, e quem pondera desfecho é o usuário',
+    ])
+  })
+
+  it('recusa ajuda valorativa, pelo filtro padrão de RP-004', () => {
+    const e = errosDoInput({ ...inputBase(), ajuda: 'Texto sintetico de papel barato' })
+    expect(e.length).toBe(1)
+    expect(e[0]).toContain('RF-103, RF-112, RP-004')
+  })
+
+  it('recusa pela fixture de valor, com uma mensagem só', () => {
+    const erros = mensagens(join(FIXTURES, 'playbooks', 'input-ajuda-com-valor.yaml'), 'playbooks')
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-103, RF-112, RP-006: ajuda contém percentual')
+  })
+
+  it('recusa pela fixture de probabilidade, com uma mensagem só', () => {
+    const erros = mensagens(
+      join(FIXTURES, 'playbooks', 'input-ajuda-qualifica-probabilidade.yaml'),
+      'playbooks',
+    )
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-103, RF-112, RP-007: ajuda qualifica probabilidade')
+  })
+
+  for (const arquivo of ['input-ajuda-com-valor.yaml', 'input-ajuda-qualifica-probabilidade.yaml']) {
+    it(`${arquivo} passa, corrigida a única violação (prova B)`, () => {
+      const playbook = carregar(join(FIXTURES, 'playbooks', arquivo)) as {
+        inputs_obrigatorios: Record<string, unknown>[]
+      }
+      const [input] = playbook.inputs_obrigatorios
+      if (input !== undefined) input['ajuda'] = 'Texto sintetico de fixture'
+      expect(Playbook.safeParse(playbook).success).toBe(true)
+    })
+  }
 })
 
 describe('RF-507, regra dura declara mensagem', () => {
