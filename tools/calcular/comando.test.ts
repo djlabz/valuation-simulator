@@ -60,7 +60,7 @@ describe('o comando no exemplo', () => {
     const gravado = ResultadoDoComando.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
     expect(gravado.resultado).toEqual(executarDdm(BANCO_TRES_ANOS))
     expect(gravado.natureza).toBe(NATUREZA)
-    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.6.2' })
+    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.7.0' })
     expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.1.0' })
     expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-102', 'R-103'])
     expect(gravado.premissas_do_usuario.origem).toBe('informado pelo usuário')
