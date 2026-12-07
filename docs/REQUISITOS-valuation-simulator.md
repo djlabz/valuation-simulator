@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.7.1
+**Versão:** 2.7.2
 **Data:** 6 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.7.1:** o validador da pasta `conhecimento/` passa a exigir, em mecanismo e em heurística de arquivo próprio, nome de arquivo igual ao `id` e `id` sem repetição na pasta (D-132). Patch pelo critério da D-078: regra de validação, sem campo novo.
 
 **Alterações desde 2.7.0:** `bancos-b3` vai para 0.7.0 com a `ajuda` dos inputs `acoes_ex_tesouraria` e `npl_90_e_cobertura`, aprovadas pelo curador pela D-131. Patch: conteúdo de playbook dentro do escopo, sem alteração de estrutura.
 
@@ -207,7 +209,7 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 | RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia. Pode declarar `ajuda`, que diz o que o campo é, com as restrições da `ajuda` de premissa (RF-112, D-131) |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
-| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125). Heurística em arquivo próprio declara `playbooks`, lista com pelo menos um id de playbook existente, e `campo_relacionado`, quando declarado, tem que ser premissa do usuário em todos os playbooks da lista (D-131) |
+| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125). Heurística em arquivo próprio declara `playbooks`, lista com pelo menos um id de playbook existente, e `campo_relacionado`, quando declarado, tem que ser premissa do usuário em todos os playbooks da lista (D-131). O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta (D-132) |
 | RF-107 | Heurística pode vincular-se a uma premissa por `campo_relacionado`, e então o alerta aparece junto ao campo no momento do preenchimento |
 | RF-108 | Heurísticas com `divergencia: true` apresentam as visões conflitantes lado a lado, sem que o sistema escolha uma |
 | RF-109 | Nota de ativo registra característica estrutural de uma empresa. Pode restringir modelos habilitados e adicionar heurísticas. Não pode ampliar a lista de modelos, alterar regras duras ou múltiplos bloqueados |
@@ -261,7 +263,7 @@ Todo alerta gerado por heurística, nota ou evento segue quatro blocos. A estrut
 
 | ID | Requisito |
 |---|---|
-| RF-125 | Mecanismo de cálculo explica o efeito de uma premissa ou de uma parte do modelo no resultado, do que uma premissa é composta, ou o que usar uma premissa supõe. Os mecanismos se leem em conjunto, e cada um não precisa dizer, sozinho, o efeito no resultado (D-127). Declara `id`, `playbooks` e `texto`. `playbooks` é lista com pelo menos um id, e cada um tem que existir. Pode declarar `modelo`, que precisa estar entre os modelos habilitados de todos os playbooks da lista, e `campo_relacionado`, que precisa ser premissa do usuário em todos eles. Vários mecanismos podem apontar o mesmo campo, e um mecanismo pode não apontar campo nenhum. Não aponta documento, não tem severidade e não gera alerta (RF-106, RF-116). Nenhum campo de texto contém percentual, número decimal ou valor em reais (RF-112) nem vocabulário valorativo (RP-004), nem qualificação de probabilidade de desfecho (RP-007, D-125). Não liga característica de empresa a ponta de faixa de referência nem marca ponto dentro dela (D-120) |
+| RF-125 | Mecanismo de cálculo explica o efeito de uma premissa ou de uma parte do modelo no resultado, do que uma premissa é composta, ou o que usar uma premissa supõe. Os mecanismos se leem em conjunto, e cada um não precisa dizer, sozinho, o efeito no resultado (D-127). Declara `id`, `playbooks` e `texto`. `playbooks` é lista com pelo menos um id, e cada um tem que existir. Pode declarar `modelo`, que precisa estar entre os modelos habilitados de todos os playbooks da lista, e `campo_relacionado`, que precisa ser premissa do usuário em todos eles. Vários mecanismos podem apontar o mesmo campo, e um mecanismo pode não apontar campo nenhum. Não aponta documento, não tem severidade e não gera alerta (RF-106, RF-116). Nenhum campo de texto contém percentual, número decimal ou valor em reais (RF-112) nem vocabulário valorativo (RP-004), nem qualificação de probabilidade de desfecho (RP-007, D-125). Não liga característica de empresa a ponta de faixa de referência nem marca ponto dentro dela (D-120). O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta (D-132) |
 
 > **Por que mecanismo não é heurística.** A heurística diz onde ler no documento e do que desconfiar, e por isso aponta documento e gera alerta. O mecanismo diz o que o valor faz na conta, e não depende de documento nenhum. Forçar um no formato do outro obrigaria a preencher campo com conteúdo que ninguém pediu (RNF-013).
 
