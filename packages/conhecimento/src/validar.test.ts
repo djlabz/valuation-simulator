@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parse as parseYaml } from 'yaml'
@@ -1691,4 +1691,137 @@ describe('RF-125 e D-120, mecanismo de cálculo', () => {
       expect(cruzar(corrigido)).toEqual([])
     })
   }
+})
+
+describe('D-132, nome de arquivo igual ao id e id sem repetição na pasta', () => {
+  const M018 = join(CONHECIMENTO, 'mecanismos', 'M-018.yaml')
+  const H001 = join(CONHECIMENTO, 'heuristicas', 'H-001.yaml')
+
+  /** Pasta descartável com bancos-b3 e as pastas de mecanismo e de heurística. */
+  function pastaComItens(): string {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'mecanismos'))
+    mkdirSync(join(raiz, 'heuristicas'))
+    return raiz
+  }
+
+  it('aprova nome igual ao id, também com espaço nas pontas do id', () => {
+    const raiz = pastaComItens()
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-018.yaml'))
+    copyFileSync(H001, join(raiz, 'heuristicas', 'H-001.yaml'))
+    writeFileSync(
+      join(raiz, 'mecanismos', 'M-952.yaml'),
+      readFileSync(M018, 'utf8').replace('id: M-018\n', 'id: " M-952 "\n'),
+    )
+    expect(validarPasta(raiz).problemas).toEqual([])
+  })
+
+  it('recusa mecanismo com nome diferente do id', () => {
+    const raiz = pastaComItens()
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-950.yaml'))
+    expect(validarPasta(raiz).problemas).toEqual([
+      {
+        arquivo: join(raiz, 'mecanismos', 'M-950.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-125, D-132: o arquivo mecanismos/M-950.yaml tem id M-018. ' +
+          'O nome do arquivo em pasta própria é o id, sem a extensão',
+      },
+    ])
+  })
+
+  it('recusa heurística com nome diferente do id', () => {
+    const raiz = pastaComItens()
+    copyFileSync(H001, join(raiz, 'heuristicas', 'H-950.yaml'))
+    expect(validarPasta(raiz).problemas).toEqual([
+      {
+        arquivo: join(raiz, 'heuristicas', 'H-950.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-106, D-132: o arquivo heuristicas/H-950.yaml tem id H-001. ' +
+          'O nome do arquivo em pasta própria é o id, sem a extensão',
+      },
+    ])
+  })
+
+  it('recusa id de mecanismo repetido, relatado em cada arquivo que o repete', () => {
+    const raiz = pastaComItens()
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-018.yaml'))
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-951.yaml'))
+    expect(validarPasta(raiz).problemas).toEqual([
+      {
+        arquivo: join(raiz, 'mecanismos', 'M-951.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-125, D-132: o arquivo mecanismos/M-951.yaml tem id M-018. ' +
+          'O nome do arquivo em pasta própria é o id, sem a extensão',
+      },
+      {
+        arquivo: join(raiz, 'mecanismos', 'M-018.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-125, D-132: o id M-018 se repete na pasta mecanismos, também em ' +
+          'mecanismos/M-951.yaml. O id não se repete na pasta',
+      },
+      {
+        arquivo: join(raiz, 'mecanismos', 'M-951.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-125, D-132: o id M-018 se repete na pasta mecanismos, também em ' +
+          'mecanismos/M-018.yaml. O id não se repete na pasta',
+      },
+    ])
+  })
+
+  it('recusa id de heurística repetido, relatado em cada arquivo que o repete', () => {
+    const raiz = pastaComItens()
+    copyFileSync(H001, join(raiz, 'heuristicas', 'H-001.yaml'))
+    copyFileSync(H001, join(raiz, 'heuristicas', 'H-951.yaml'))
+    expect(validarPasta(raiz).problemas).toEqual([
+      {
+        arquivo: join(raiz, 'heuristicas', 'H-951.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-106, D-132: o arquivo heuristicas/H-951.yaml tem id H-001. ' +
+          'O nome do arquivo em pasta própria é o id, sem a extensão',
+      },
+      {
+        arquivo: join(raiz, 'heuristicas', 'H-001.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-106, D-132: o id H-001 se repete na pasta heuristicas, também em ' +
+          'heuristicas/H-951.yaml. O id não se repete na pasta',
+      },
+      {
+        arquivo: join(raiz, 'heuristicas', 'H-951.yaml'),
+        campo: 'id',
+        mensagem:
+          'RF-106, D-132: o id H-001 se repete na pasta heuristicas, também em ' +
+          'heuristicas/H-001.yaml. O id não se repete na pasta',
+      },
+    ])
+  })
+
+  it('recusa id repetido mesmo quando os dois nomes são o id, em .yaml e .yml', () => {
+    const raiz = pastaComItens()
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-018.yaml'))
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-018.yml'))
+    expect(validarPasta(raiz).problemas.map((p) => p.mensagem)).toEqual([
+      'RF-125, D-132: o id M-018 se repete na pasta mecanismos, também em ' +
+        'mecanismos/M-018.yml. O id não se repete na pasta',
+      'RF-125, D-132: o id M-018 se repete na pasta mecanismos, também em ' +
+        'mecanismos/M-018.yaml. O id não se repete na pasta',
+    ])
+  })
+
+  it('não vale no modo arquivo nem para as fixtures inválidas', () => {
+    const raiz = pastaComItens()
+    copyFileSync(M018, join(raiz, 'mecanismos', 'M-950.yaml'))
+    expect(validarArquivo(join(raiz, 'mecanismos', 'M-950.yaml'), 'mecanismos')).toEqual([])
+    rmSync(join(raiz, 'mecanismos', 'M-950.yaml'))
+    mkdirSync(join(raiz, 'fixtures-invalidas', 'mecanismos'), { recursive: true })
+    copyFileSync(M018, join(raiz, 'fixtures-invalidas', 'mecanismos', 'nome-da-regra.yaml'))
+    copyFileSync(M018, join(raiz, 'fixtures-invalidas', 'mecanismos', 'outra-regra.yaml'))
+    expect(validarPasta(raiz).problemas).toEqual([])
+  })
 })
