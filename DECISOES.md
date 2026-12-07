@@ -3707,3 +3707,22 @@ conhecimento:
 - RF-112 passa a valer para a `ajuda` de input.
 
 Os playbooks não mudam de conteúdo neste passo.
+
+### D-132. Nome de arquivo igual ao `id`, e `id` sem repetição, em mecanismo e em heurística de arquivo próprio
+
+**Decisão.** Na validação da pasta `conhecimento/`, todo arquivo de `conhecimento/mecanismos/` e de
+`conhecimento/heuristicas/` tem o nome igual ao `id`, sem a extensão, e nenhum `id` se repete dentro
+da pasta. A conferência vale na validação da pasta inteira, porque um arquivo validado sozinho não
+tem com o que comparar.
+
+**Motivo.** Pendência registrada no `AGENTS.md` com o gatilho "antes do próximo lote de
+mecanismos", que o M-019 passou sem cumprir (06/12/2026). Com 19 mecanismos e a primeira
+heurística, um `id` repetido faria dois textos responderem pelo mesmo item, e um nome diferente do
+`id` faria a revisão olhar o arquivo errado.
+
+**Descartado.** Manter só por convenção, como até aqui. Aplicar a regra às fixtures inválidas,
+cujo nome diz a regra que quebram, e não o `id`.
+
+**Requisitos.** Versão 2.7.2, patch pela D-078: regra de validação, sem campo novo. RF-106 e RF-125
+ganham a frase "O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta
+(D-132)".
