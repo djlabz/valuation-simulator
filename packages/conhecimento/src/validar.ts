@@ -526,6 +526,75 @@ export function validarHeuristicasContraPlaybooks(
   return problemas
 }
 
+/** Leitura mínima do `id` de mecanismo e de heurística em arquivo próprio (D-132). */
+const IdDeItem = z.object({ id: identificador() })
+
+/** Requisito citado pela regra da D-132 em cada pasta onde ela vale. */
+const REQUISITO_DO_NOME: Partial<Record<TipoItem, string>> = {
+  mecanismos: 'RF-125',
+  heuristicas: 'RF-106',
+}
+
+function nomeSemExtensao(caminho: string): string {
+  return basename(caminho).replace(/\.ya?ml$/, '')
+}
+
+/**
+ * D-132: na pasta de mecanismos e na de heurísticas, o nome do arquivo sem a
+ * extensão é o `id`, e o `id` não se repete na pasta.
+ *
+ * Vale só na validação da pasta inteira, porque um arquivo validado sozinho não
+ * tem com o que comparar, e por isso não roda no modo arquivo do CLI nem nas
+ * fixtures inválidas, cujo nome diz a regra que quebram. O `id` é lido sem os
+ * espaços das pontas, como o schema o aceita; `id` ausente ou vazio fica para o
+ * schema, para o mesmo defeito não ser contado duas vezes. O repetido é relatado
+ * em cada arquivo que o repete, porque não há como saber qual dos dois é o certo.
+ */
+function validarNomeEIdNaPasta(
+  itens: { caminho: string; documento: unknown }[],
+  tipo: TipoItem,
+): Problema[] {
+  const requisito = REQUISITO_DO_NOME[tipo]
+  if (requisito === undefined) return []
+  const problemas: Problema[] = []
+  const caminhosPorId = new Map<string, string[]>()
+
+  for (const { caminho, documento } of itens) {
+    const lido = IdDeItem.safeParse(documento)
+    if (!lido.success || lido.data.id === '') continue
+    const { id } = lido.data
+    const nome = nomeSemExtensao(caminho)
+    if (nome !== id) {
+      problemas.push({
+        arquivo: caminho,
+        campo: 'id',
+        mensagem:
+          `${requisito}, D-132: o arquivo ${tipo}/${basename(caminho)} tem id ${id}. ` +
+          'O nome do arquivo em pasta própria é o id, sem a extensão',
+      })
+    }
+    caminhosPorId.set(id, [...(caminhosPorId.get(id) ?? []), caminho])
+  }
+
+  for (const [id, caminhos] of caminhosPorId) {
+    if (caminhos.length < 2) continue
+    for (const caminho of caminhos) {
+      const outros = caminhos
+        .filter((outro) => outro !== caminho)
+        .map((outro) => `${tipo}/${basename(outro)}`)
+        .join(', ')
+      problemas.push({
+        arquivo: caminho,
+        campo: 'id',
+        mensagem:
+          `${requisito}, D-132: o id ${id} se repete na pasta ${tipo}, também em ${outros}. ` +
+          'O id não se repete na pasta',
+      })
+    }
+  }
+  return problemas
+}
+
 /** Valida a pasta inteira: as pastas da lista branca, e reprova o que não é delas. */
 export function validarPasta(raiz: string): Resultado {
   const arquivosLidos: string[] = []
@@ -583,6 +652,7 @@ export function validarPasta(raiz: string): Resultado {
       }
     }
     porTipo.set(entrada, doTipo)
+    problemas.push(...validarNomeEIdNaPasta(doTipo, entrada))
   }
 
   const playbooks = porTipo.get('playbooks') ?? []
