@@ -10,10 +10,11 @@
 > passagem as tabelas ficaram achatadas, com as colunas separadas por tabulação, e os links das
 > fontes se perderam: a lista "Fontes" traz só os nomes.
 >
-> **O que foi conferido.** A parte da Resolução CNSP 432 foi conferida depois no texto oficial da
-> Susep, por dois leitores, e o resultado está na consolidação. Os números das companhias, a
-> literatura e o que a própria pesquisa marca como não verificado não foram conferidos por mais
-> ninguém.
+> **O que foi conferido.** Só os artigos da Resolução CNSP 432 que a consolidação classifica como
+> CONFERIDO foram lidos depois no texto oficial da Susep, por dois leitores: o art. 2º (I e V a
+> VIII), o art. 56 (caput, inciso I, alíneas a a g, e inciso III), os arts. 58 a 61 e o art. 75. O
+> resto do que ela diz da norma, os números das companhias, a literatura e o que a própria pesquisa
+> marca como não verificado não foram conferidos por mais ninguém.
 >
 > **Como está.** Abaixo da linha, o texto vem como foi colado, sem edição, inclusive as linhas de
 > andamento da sessão e a pergunta final dela. Versionado pela D-080.
