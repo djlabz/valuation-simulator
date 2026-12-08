@@ -12,7 +12,7 @@
 >
 > **O que foi conferido.** Só os artigos da Resolução CNSP 432 que a consolidação classifica como
 > CONFERIDO foram lidos depois no texto oficial da Susep, por dois leitores: o art. 2º (I e V a
-> VIII), o art. 56 (caput, inciso I, alíneas a a g, e inciso III), os arts. 58 a 61 e o art. 75. O
+> VIII), o art. 56 (caput, inciso I, alíneas a a g, inciso II e inciso III), os arts. 58 a 61 e o art. 75. O
 > resto do que ela diz da norma, os números das companhias, a literatura e o que a própria pesquisa
 > marca como não verificado não foram conferidos por mais ninguém.
 >
