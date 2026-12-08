@@ -1,0 +1,5 @@
+id: M-020
+playbooks: [bancos-b3]
+modelo: ddm
+campo_relacionado: roe_projetado_por_ano
+texto: "Projetar ROE baixo nos primeiros anos e mais alto nos seguintes supõe que a queda do lucro é temporária, e não permanente. Enquanto o lucro não volta, o dividendo é menor, e o resultado muda com o número de anos que a volta leva."
