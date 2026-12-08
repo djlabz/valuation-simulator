@@ -10,7 +10,7 @@
 > oficial da Resolução CNSP 432, a Resolução CNSP 444, a Circular Susep 650 e a Resolução CNSP 388,
 > e comparou por script os trechos entre aspas com esses quatro textos: de 260 trechos distintos,
 > 171 bateram palavra por palavra. Foram lidos lá: na 432, o art. 2º (I e V a VIII), o art. 56
-> (caput, inciso I, alíneas a a g, e inciso III), os arts. 58 a 61 e o art. 75; o art. 5º da 444; os
+> (caput, inciso I, alíneas a a g, inciso II e inciso III), os arts. 58 a 61 e o art. 75; o art. 5º da 444; os
 > arts. 3º, 4º e 10 da Circular 650; e o art. 2º, IV, da 388. O resto, inclusive as fórmulas dos
 > anexos, as regras de SSPE e de cooperativas e as minutas, foi lido só por ela.
 >
