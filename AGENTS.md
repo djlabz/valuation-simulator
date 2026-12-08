@@ -164,6 +164,16 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
   onde Banco do Brasil, Bradesco e Itaú publicam a margem financeira e o custo de crédito no 3T26,
   sem conferência às cegas por outra IA, com ressalva no topo; registro datado, não carregado pelo
   app, base do `aplica_em` e do `onde_olhar` da H-003 (D-080, D-131)
+- `docs/pesquisa/pesquisa-seguradoras-claude-code-2026-12-06.md`, a pesquisa de uma sessão do Claude
+  Code sobre como se avalia seguradora no Brasil, leitura P1 da consolidação, como o curador a colou,
+  com ressalva no topo; versionada pela D-080, não é fonte de verdade
+- `docs/pesquisa/conferencia-externa-capital-solvencia-seguradoras-2026-12-08.md`, o relatório da
+  conferência às cegas por outra IA da regra de capital e solvência de seguradoras, leitura P2 da
+  consolidação, com ressalva no topo; versionado pela D-080, não é fonte de verdade
+- `docs/pesquisa/consolidacao-seguradoras-2026-12.md`, a consolidação das três leituras sobre
+  avaliação de seguradoras e regra de capital da Susep, aprovada pelo curador em 08/12/2026 como
+  registro de pesquisa, com ressalva no topo; insumo da decisão que abre o setor, não é a decisão
+  nem fonte de verdade (D-080)
 - `docs/pesquisa/conferencia-externa-carteira-custo-credito-3T26.md`, o relatório da conferência às
   cegas por outra IA, com ressalva no topo; versionado pela D-080, não é fonte de verdade
 - `docs/pesquisa/revisao-externa-h002.md`, a revisão adversarial do texto da H-002 pela mesma IA, com
@@ -361,7 +371,7 @@ autorar está em `docs/nao-autorado/EXPURGO-2026-08-27.md`. A skill
 | **Como os documentos de RAP chegam ao app, e como garantir que venham de fonte regulatória e não do release.** A receita do release não é a RAP (N5). Ideia registrada em 09/11/2026, sem decisão: o app lista de início tudo o que vai pedir, com o motivo em uma linha; tenta obter por script o que é público e padronizado, como o anexo da REH; se houver agente conectado pelo MCP, o agente tenta o resto com as ferramentas dele; todo arquivo passa pela mesma validação, venha de onde vier (documento certo, ciclo certo, concessão presente, soma das parcelas igual à RAP); se falhar, mensagem simples com detalhe expansível e passo a passo manual. Três ressalvas: o app não pergunta se o usuário já sabe analisar, porque autodeclaração não mede isso e não dispensa validação; o app não supõe escala, ou confere por aritmética ou mostra o trecho e o usuário confirma, com registro no snapshot (RP-005); sem o documento de conferência o cálculo segue marcado como não conferido, e sem o documento-fonte bloqueia. O app não tem LLM embutido (D-003), então não executa agente: expõe pelo MCP o que falta. Material de apoio para a redação e o desenho: `docs/pesquisa/design-fluxo-de-documentos-2026-11.md` | Fase 2 para o provider, Fase 3 para a extração, Fase 7 para a tela |
 | **Emenda de procedência (RF-304 e RF-309).** Entra depois dos validadores e antes do snapshot (D-105). Precisa cobrir arquivo dentro de pacote, hash do arquivo e localizador por tipo de fonte; vídeo saiu da emenda pela D-108; o Anexo IX da REH 3.348/2024, só em planilha, é o caso que o modelo atual não comporta. Destrava também a D-091, a D-096 e o caminho B da D-102 | Depois dos validadores, antes do snapshot |
 | **Subir a engine de ingestão para a versão que recusa regravar o `legenda.txt`.** Até lá valem as três regras de uso da D-107: não rodar `ingest:video` duas vezes na mesma url, não normalizar `.srt` nem `.vtt` pelo projeto, e manter o backup de `ingest/`. A proteção foi proposta para a 0.8.2 do transcript-normalizer | Resolvida pela D-109: subida para a v0.8.7, que tem a trava; fica só o backup de `ingest/` |
-| **Seguradoras.** O curador disse em 03/12/2026 que o setor entra no projeto (Porto e BBSE3) depois que o trabalho em aberto acabar. A decisão que abre o setor e a versão dos requisitos ainda não existem; nada de seguradora é feito antes delas | Depois que o trabalho em aberto acabar |
+| **Seguradoras.** O curador disse em 03/12/2026 que o setor entra no projeto (Porto e BBSE3) depois que o trabalho em aberto acabar. A decisão que abre o setor e a versão dos requisitos ainda não existem; nada de seguradora é feito antes delas. A pesquisa e a conferência da norma de capital estão consolidadas em `docs/pesquisa/consolidacao-seguradoras-2026-12.md` (08/12/2026), e a decisão que abre o setor continua sem existir | Depois que o trabalho em aberto acabar |
 | **Perguntas abertas da conferência de Banco do Brasil e Bradesco.** Estão na seção 10 de `docs/pesquisa/CONFERENCIA-bancos-bb-bradesco-3T26.md`, e a lista não se copia aqui (D-129) | Decisão do curador, pergunta a pergunta |
 | **O que continua aberto da conferência do Itaú.** Está na seção 9 de `docs/pesquisa/CONFERENCIA-itau-3T26.md`, e a lista não se copia aqui (D-130) | Decisão do curador, item a item |
 
