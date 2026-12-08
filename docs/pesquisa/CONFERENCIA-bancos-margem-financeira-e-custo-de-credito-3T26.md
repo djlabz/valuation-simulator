@@ -47,14 +47,14 @@ arquivos entregues à CVM, e não foram conferidos contra o site de RI nem contr
 | Linha da margem | "Margem Financeira Bruta" | "Margem Financeira", aberta em "Margem com Clientes" e "Margem com Mercado" | "Margem Financeira Gerencial", aberta em "Margem Financeira com Clientes" e "Margem Financeira com o Mercado" |
 | Linha do custo de crédito | "Custo do Crédito", aberta em recuperação de crédito, despesa de perda esperada e descontos concedidos | "Despesa de PDD Expandida" | "Custo do Crédito", aberta em despesa de perda esperada, descontos concedidos e recuperação de créditos baixados como prejuízo |
 | Linha do que sobra | "Margem Financeira Líquida", logo abaixo do custo do crédito | "Margem Financeira Líquida", logo abaixo da despesa de PDD expandida, e "Margem com Clientes Líquida" | Não há linha para a margem total nas páginas conferidas. IT-AG, PDF 10 (impressa 12), seção "Margem Financeira Gerencial", quadro "Taxas Médias anualizadas da Margem Financeira com Clientes", linha "Margem Financeira com Clientes ajustada ao Risco" |
-| Definição | BB-AD, PDF 120 (impressa 118), glossário, verbete "Margem Financeira Bruta"; BB-AD, PDF 31 (impressa 29), nota (2) da Tabela 24 | BD-RA, PDF 8, seção "Margem Financeira", nota (1) da margem com clientes | IT-AG, PDF 29 (impressa 31), glossário, verbetes "Margem Financeira Gerencial", "Margem Financeira com Clientes" e "Margem Financeira com o Mercado" |
+| Definição | BB-AD, PDF 120 (impressa 118), glossário, verbete "Margem Financeira Bruta"; BB-AD, PDF 31 (impressa 29), nota (2) da Tabela 25 | BD-RA, PDF 8, seção "Margem Financeira", nota (1) da margem com clientes | IT-AG, PDF 29 (impressa 31), glossário, verbetes "Margem Financeira Gerencial", "Margem Financeira com Clientes" e "Margem Financeira com o Mercado" |
 
 O que os trechos dizem, copiados do documento:
 
 - BB-AD, PDF 120, glossário: "Margem Financeira Bruta: é calculada pela diferença entre as receitas
   e despesas de intermediação financeira considerando as realocações. Representa o resultado das
   operações de intermediação financeira, antes da provisão para risco de crédito."
-- BB-AD, PDF 31 (impressa 29), nota (2) da Tabela 24, "Spread Global e Margem Financeira Bruta": "Margem
+- BB-AD, PDF 31 (impressa 29), nota (2) da Tabela 25, "Spread Global e Spread Ajustado pelo Risco": "Margem
   Financeira Líquida (MFB menos Custo do Crédito) dividida pelo Saldo Médio dos Ativos Rentáveis,
   anualizado."
 - IT-AG, PDF 29, glossário: "Margem Financeira Gerencial. É a soma da Margem Financeira com Clientes
