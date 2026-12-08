@@ -26,11 +26,14 @@
 |---|---|---|---|---|
 | P1 | Sessão do Claude Code | 06/12/2026 | As oito perguntas amplas do prompt neutro de pesquisa | Resolução CNSP 432 numa cópia da LegisWeb; demonstrações de 2025 da BB Seguridade; relatório do 4T25 da Porto; Damodaran, cap. 21; voto da Consulta Pública 14/2026. O resto veio de busca e está marcado por ela como não verificado |
 | P2 | ChatGPT, modo Work, às cegas | 08/12/2026 | Dez perguntas abertas sobre a norma, sem citar artigo nem o nome da resolução | A biblioteca oficial da Susep: compilação da 432 de 15/07/2026, os seis atos que a alteram, as Resoluções 388, 444, 453, 467 e 492, as Circulares 648 e 650, e as minutas das consultas de 2026 |
-| P3 | Chat de arquitetura | 08/12/2026 | Conferir os pontos da P1 e depois os da P2 | Duas cópias privadas da 432 (LegisWeb e Normas Brasil); dois documentos da Susep no gov.br (orientação de cálculo do CMR, de março de 2022, e apresentação sobre o PLA); depois, pelos links da P2, a compilação oficial da 432, a Resolução 444, a Circular 650 e a Resolução 388 |
+| P3 | Chat de arquitetura | 08/12/2026 | Conferir os pontos da P1 e depois os da P2 | Duas cópias privadas da 432 (LegisWeb e Normas Brasil); dois documentos da Susep no gov.br (orientação de cálculo do CMR, de março de 2022, e apresentação sobre o PLA); depois, pelos links da P2, a compilação oficial da 432, a Resolução 444, a Circular 650 e a Resolução 388. Nesses textos oficiais leu: na 432, o art. 2º (I e V a VIII), o art. 56 (caput, inciso I, alíneas a a g, e inciso III), os arts. 58 a 61 e o art. 75; na 444, o art. 5º; na Circular 650, os arts. 3º, 4º e 10; na 388, o art. 2º, IV |
 
 A P2 não viu a P1 nem a P3. A P3 comparou por script os trechos entre aspas da P2 com os quatro
 textos oficiais que abriu: de 260 trechos distintos, 171 bateram palavra por palavra. Dos outros
 89, 31 batem no começo ou no fim, e 58 são de atos que a P3 não abriu ou não são citação.
+
+A P3 leu os arts. 2º, 56 e 59 da 432 no texto oficial depois do apontamento do CodeRabbit na PR
+#30, que mostrou que a classificação CONFERIDO dessas linhas ia além do que ela tinha lido lá.
 
 ## Como ler a classificação
 
@@ -51,11 +54,11 @@ textos oficiais que abriu: de 260 trechos distintos, 171 bateram palavra por pal
 | Exigência | PLA igual ou superior ao CMR, todo mês, no fechamento do balancete, e cobertura das provisões técnicas a qualquer tempo (art. 58) | CONFERIDO |
 | De onde sai o PLA | Parte do patrimônio líquido contábil e sofre ajustes contábeis, ajustes econômicos e limites de qualidade (art. 56). Entre as deduções: participações societárias permanentes, despesas antecipadas, créditos tributários de prejuízo fiscal e intangíveis | CONFERIDO |
 | Qualidade do capital | No mínimo 50% do CMR coberto por PLA de nível 1; no máximo 15% por nível 3; no máximo 50% por nível 2 mais nível 3 (art. 56, III) | CONFERIDO |
-| Falta de capital | Até 50% de insuficiência, plano de regularização; acima de 50% e até 70%, direção fiscal; acima de 70%, liquidação extrajudicial (arts. 59 a 61) | CONFERIDO |
+| Falta de capital | Até 50% de insuficiência, plano de regularização, que só é exigido se a insuficiência durar três meses seguidos ou for apurada em junho ou dezembro (art. 59, § 1º); acima de 50% e até 70%, direção fiscal; acima de 70%, liquidação extrajudicial (arts. 59 a 61) | CONFERIDO |
 | Trava de dividendo | Com PLA abaixo do CMR ou cobertura insuficiente, "inclusive na hipótese de serem acarretadas por estes desembolsos", fica vedado remunerar o capital próprio, inclusive por JCP (art. 75) | CONFERIDO |
 | Quando a trava vale | Não depende de plano aprovado nem de três meses de insuficiência | INFERÊNCIA (P2), coerente com o texto lido |
 | Medida preventiva | A Susep pode, por decisão fundamentada, exigir "valores adicionais ao CMR" e limitar ou suspender a remuneração do capital próprio (Resolução CNSP 444/2022, art. 5º) | CONFERIDO (P2 e P3) |
-| Liquidez | Não há na 432 exigência geral de liquidez sobre o capital de risco. A regra era de norma revogada | CONFERIDO como ausência no texto lido |
+| Liquidez | Não há na 432 exigência geral de liquidez sobre o capital de risco. Na compilação oficial a palavra aparece uma vez, no art. 83, I, como princípio de gestão dos investimentos. A regra era de norma revogada | CONFERIDO como ausência no texto lido |
 | Fórmula de dividendo | A norma não traz percentual de lucro a reter, nem autoriza distribuir todo o excesso de PLA sobre o CMR | LIDO POR UM (P2), como "não encontrado" |
 | Capital de risco | Quatro parcelas: subscrição, crédito, mercado e operacional. As três primeiras se agregam com correlação, e a operacional soma por fora (Anexo XXVI) | LIDO POR UM (P2) |
 | Do que o capital de risco depende | Em danos, de prêmios e sinistros retidos dos últimos 12 meses, por classe de negócio. Em vida e previdência, de provisões, capitais segurados e rendas | LIDO POR UM (P2). A orientação da Susep de 2022, lida pela P3, diz o mesmo para danos |
