@@ -1,0 +1,9 @@
+id: H-003
+playbooks: [bancos-b3]
+aplica_em: ["relatório trimestral de resultados"]
+onde_olhar: "Demonstração de resultado do relatório trimestral de resultados (com realocações na Análise do Desempenho do Banco do Brasil, recorrente no Relatório de Análise Econômica e Financeira do Bradesco, no sumário executivo da Análise Gerencial da Operação do Itaú), período a período: a linha da margem financeira e a linha do custo de crédito. O nome e a composição das duas linhas mudam de banco para banco: a margem pode aparecer como margem financeira bruta, margem financeira ou margem financeira gerencial, e o custo de crédito, como despesa de PDD expandida. A linha seguinte pode ser a margem financeira líquida, que é a margem menos o custo de crédito. Quando ela não existe para a margem total, a margem ajustada ao risco pode aparecer só para a margem com clientes, na parte da margem financeira."
+o_que_verificar: "Que parte da margem financeira o custo de crédito consome no período, e se essa parte cresce ou diminui de um período para o outro."
+por_que_importa: "Quando o custo de crédito consome mais da margem, sobra menos para pagar as despesas do banco e virar lucro. Com o custo de crédito de volta a um nível menor, o lucro do ano é maior, e a projeção do lucro muda com isso."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano
