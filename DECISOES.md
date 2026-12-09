@@ -3744,13 +3744,17 @@ ganham a frase "O nome do arquivo em pasta própria é o `id`, e o `id` não se 
    A forma exata, inclusive o CMR por ano do horizonte, fica para a sonda, que declara as premissas
    de interpretação dela (D-105). A pergunta "o PL do balanço faz o papel do PLA?" entra como
    premissa da sonda, no mesmo molde da A1 dos bancos.
-3. **O art. 75 é regra dura.** Dividendo e juros sobre capital próprio não podem deixar o PLA abaixo
-   do CMR. Vira validador com id da série R-3xx e teste próprio (RF-506), e nasce com a sonda.
+3. **O art. 75 é regra dura.** A supervisionada com cobertura insuficiente de provisões técnicas ou
+   com PLA abaixo do CMR, inclusive quando é o próprio desembolso que causa a insuficiência, não pode
+   remunerar o capital próprio, inclusive por juros sobre capital próprio. Vira validador com id da
+   série R-3xx e teste próprio (RF-506), e nasce com a sonda, que diz como confere cada um dos dois
+   casos.
 4. **Holding se avalia por soma das partes.** BB Seguridade e Porto são holdings. A holding não
    supervisionada não tem capital mínimo próprio: a Porto declara que a controladora não possui CMR
    (demonstrações financeiras de 2025, nota 6). O valor da holding é a soma do valor de cada parte,
    cada uma pela sua engine e pela sua regra, na proporção que a holding detém. Isso pede a engine
-   `sotp`, que está nos requisitos (seção 5.5) e não existe.
+   `sotp`, que está nos requisitos (seção 5.5) e não existe. O que é da própria holding, como caixa,
+   dívida e despesas, entra ou não na soma pela decisão que abrir a `sotp`.
 5. **Nem BBSE3 nem PSSA3 ficam calculáveis na primeira etapa.** As duas holdings têm partes fora da
    Susep: a nota 6 da Porto atribui à ANS a necessidade de capital de empresas do grupo (item iii) e
    calcula a das financeiras pelo conglomerado prudencial (item ii); a nota b.1 das demonstrações
