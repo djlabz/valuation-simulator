@@ -3726,3 +3726,125 @@ cujo nome diz a regra que quebram, e não o `id`.
 **Requisitos.** Versão 2.7.2, patch pela D-078: regra de validação, sem campo novo. RF-106 e RF-125
 ganham a frase "O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta
 (D-132)".
+
+## Sessão de 09/12/2026
+
+### D-133. Seguradoras abrem em etapas: primeiro a parte supervisionada pela Susep, com a retenção vinda do capital exigido pela Susep; a holding se avalia por soma das partes
+
+**Decisão.** O setor de seguradoras abre em etapas.
+
+1. **Primeira etapa: a parte supervisionada pela Susep.** Entram seguro, previdência complementar
+   aberta e capitalização, as entidades que a Resolução CNSP 432/2021 chama de supervisionadas
+   (art. 2º, I). O playbook se chama `seguradoras-b3`, o id que `bancos-b3` já cita em
+   `nao_confundir_com`.
+2. **A engine da parte Susep é a `ddm`, com a regra de capital da Susep.** Como em bancos (D-114),
+   o dividendo não é premissa: sai do lucro menos a retenção, e a retenção sai do capital exigido.
+   Muda a base da exigência. Em bancos é a Basileia alvo vezes os RWA; aqui é o capital mínimo
+   requerido (CMR) e o patrimônio líquido ajustado (PLA) que o cobre (arts. 2º, V a VIII, 56 e 58).
+   A forma exata, inclusive o CMR por ano do horizonte, fica para a sonda, que declara as premissas
+   de interpretação dela (D-105). A pergunta "o PL do balanço faz o papel do PLA?" entra como
+   premissa da sonda, no mesmo molde da A1 dos bancos.
+3. **O art. 75 é regra dura.** Dividendo e juros sobre capital próprio não podem deixar o PLA abaixo
+   do CMR. Vira validador com id da série R-3xx e teste próprio (RF-506), e nasce com a sonda.
+4. **Holding se avalia por soma das partes.** BB Seguridade e Porto são holdings. A holding não
+   supervisionada não tem capital mínimo próprio: a Porto declara que a controladora não possui CMR
+   (demonstrações financeiras de 2025, nota 6). O valor da holding é a soma do valor de cada parte,
+   cada uma pela sua engine e pela sua regra, na proporção que a holding detém. Isso pede a engine
+   `sotp`, que está nos requisitos (seção 5.5) e não existe.
+5. **Nem BBSE3 nem PSSA3 ficam calculáveis na primeira etapa.** As duas holdings têm partes fora da
+   Susep: a nota 6 da Porto atribui à ANS a necessidade de capital de empresas do grupo (item iii) e
+   calcula a das financeiras pelo conglomerado prudencial (item ii); a nota b.1 das demonstrações
+   intermediárias do 3T26 da BB Seguridade cita uma investida regulada pela ANS. A Porto tem ainda
+   serviços, e a BB Seguridade tem a BB Corretora, cuja regra de capital não foi conferida. Cada uma
+   dessas partes abre por decisão própria, e a `sotp` também. Até lá, a primeira etapa calcula uma
+   investida supervisionada pela Susep e é testada com os números publicados dela.
+
+**Motivo, soma das partes e não lucro consolidado.** Os vídeos do canal Geração Dividendos
+(a8kohRs8mgg, ACJ1n3kj6HQ, 4JShWApWNjI, njgRByIyhO4 e vwobczArASw; uma fonte só, pela D-129) avaliam
+a holding pelo lucro consolidado, com payout tirado do histórico da companhia, e não usam o capital
+regulatório: dos dez termos de capital buscados nas cinco legendas, só "patrimônio ajustado" e
+"sobra de capital" aparecem, uma vez cada, no vwobczArASw, e nenhum entra na conta. Esse caminho tem
+três problemas:
+
+- o dividendo que chega à holding é limitado pelo capital de cada investida (art. 75), e o lucro
+  consolidado esconde esse limite;
+- payout tirado do histórico do ticker é semente pelo histórico (RP-003), e em bancos o payout já é
+  derivado da regra de capital (D-114);
+- é o método de autor que a D-113 recusou reproduzir.
+
+O que os vídeos ensinam e é compatível com a soma das partes fica como insumo: o resultado da holding
+é o resultado das participações, a despesa fica dentro das controladas, e cada braço tem balanço e DRE
+próprios no relatório.
+
+**Motivo, a ordem das etapas.** A parte Susep é a única com a regra lida no texto oficial por dois
+leitores (`docs/pesquisa/consolidacao-seguradoras-2026-12.md`) e com o dado publicado por investida:
+a Análise do Desempenho do 3T26 da BB Seguridade traz PLA, CMR e suficiência da Brasilseg, da
+Brasilprev e da Brasilcap (Tabelas 21, 34 e 46). Com a matriz de correlação lida na conferência
+externa, a agregação do capital de risco do Anexo XXVI reproduz à unidade o CMR publicado das quatro
+companhias (`docs/pesquisa/CONFERENCIA-seguradoras-capital-3T26.md`). Saúde, banco e serviços não
+foram conferidos.
+
+**O que não se modela.** A Susep pode exigir capital acima do CMR e limitar dividendo por medida
+preventiva (Resolução CNSP 444/2022, art. 5º). É decisão caso a caso, e não regra. Fica como limite
+declarado do resultado, e não como validador.
+
+**Base contábil.** O teste de capital roda no padrão Susep, e a companhia aberta publica o societário
+em IFRS 17. Qual base a sonda usa para o lucro e o patrimônio é premissa de interpretação da sonda.
+
+**Desenho de holding da D-105.** A D-105 diz que a avaliação de holdings tem desenho fora do
+repositório. Em 08/12/2026 o curador disse que não sabe dizer se esse desenho existe, e ele não foi
+localizado. A partir desta decisão vale o item 4.
+
+**Destino das perguntas dos vídeos.** Respondidas pelo curador em 09/12/2026, sobre o consolidado
+`ingest/runs/_consolidado-seguradoras-2026-12-08/insumos-decisao-setor.md`, fora do git:
+
+- heurística de seguradora sem efeito no cálculo dito segue a D-131 sem exceção, e é reavaliada
+  quando o playbook existir;
+- lucro do ano em reais não vira premissa: a parte Susep usa ROE e patrimônio, como bancos;
+- banco com braço de seguros e lucro recorrente viram questões abertas no `AGENTS.md`;
+- obrigatoriedade do seguro prestamista, provisão por estágio atribuída a "Basileia três",
+  reavaliação a cada trimestral, eficiência e spread do Porto Bank, taxação de dividendos e o exemplo
+  de risco da carteira ficam "nada"; o que vier de norma entra pela norma;
+- o investimento do IFC na Porto Saúde fica como nota de evento não apontada até a parte saúde abrir.
+  O preço da operação não entra em lugar nenhum;
+- dividend yield desejado, payout e premissa repetida com outro motivo vão para o caderno (D-134).
+
+**O que esta decisão não muda.** Requisitos, playbooks e schema ficam como estão. O playbook
+`seguradoras-b3`, as premissas e o validador entram com a sonda, como fez a D-114. Os insumos dos
+vídeos ficam fora do git, em `ingest/runs/`, até o playbook existir; só então se propõe conhecimento,
+pelo fluxo da D-112 e da D-131.
+
+**Descartado.**
+- Avaliar a holding pelo lucro consolidado com payout do histórico: os três problemas acima.
+- Abrir tudo de uma vez: saúde, banco e serviços ficariam com regra não conferida.
+- Engine nova só para seguradora: a `ddm` já tem o caminho do dividendo pela retenção, e só a base da
+  exigência muda. Se a sonda mostrar que a troca exige reescrever a engine, isso volta como decisão.
+- Usar `bancos-b3` para o Porto Bank já nesta etapa: a parte banco de uma seguradora pede a mesma
+  `sotp`.
+
+### D-134. O caderno de estudo ganha as subseções 1.2, de dividend yield desejado, e 1.3, de payout, e premissa repetida pelo mesmo autor entra na mesma linha (estende a D-115 e a D-126)
+
+**Decisão.** A seção 1 do caderno (`docs/pesquisa/caderno-de-estudo-premissas-de-autor.md`) ganha
+duas subseções, com tabela própria:
+
+- **1.2, "Dividend yield desejado no método do autor"**, com as colunas Empresa, Dividend yield
+  desejado, Data, Selic da data, Método usado, Motivo dado pelo autor, e Vídeo e instante;
+- **1.3, "Payout usado no método do autor"**, com as colunas Empresa, Payout, Payout histórico dito,
+  Data, Método usado, Motivo dado pelo autor, e Vídeo e instante. Não tem coluna de Selic.
+
+Valem as cinco regras da D-115 e as da D-126: nenhuma linha leva lucro em reais nem preço teto, o
+método usado nas linhas de vídeo não é confirmado pelo curador só pela fala (D-129), e a célula de
+motivo é uma frase curta.
+
+Quando o mesmo autor repete uma premissa já registrada, com outro motivo ou em outra data, a fala
+entra na mesma linha: as células de data, Selic, motivo e instante ganham a nova fala, separada pelo
+nome do vídeo. Pela D-129 é a mesma fonte, e a linha não vira duas.
+
+**Motivo.** O curador quer registrar por que o autor escolheu cada premissa, e não só o número. O
+dividend yield desejado é a exigência do método pelo dividendo, e não taxa de desconto, e não cabe
+na coluna "Taxa". O payout é escolha do autor dentro do método dele: em bancos o payout do app é
+derivado da regra de capital (D-114), e payout tirado do histórico do ticker esbarra no RP-003. Por
+isso fica só no caderno, que o app não lê.
+
+**Descartado.** Coluna nova na seção 1: misturaria três premissas numa linha. Linha nova para cada
+repetição do mesmo autor: contaria a mesma fonte mais de uma vez na leitura.
