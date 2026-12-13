@@ -3852,3 +3852,123 @@ isso fica só no caderno, que o app não lê.
 
 **Descartado.** Coluna nova na seção 1: misturaria três premissas numa linha. Linha nova para cada
 repetição do mesmo autor: contaria a mesma fonte mais de uma vez na leitura.
+
+## Sessão de 13/12/2026
+
+### D-135. O conhecimento ganha a camada geral: item de escopo geral ligado a conceito, e o resultado diz o que cada camada trouxe (estende a D-019, a D-120 e a D-131)
+
+**Decisão.**
+
+1. **As camadas passam a ser quatro**, do geral ao específico: geral, playbook, nota de ativo e
+   evento. Elas somam: num cálculo valem os itens gerais, os do playbook do setor e as notas e
+   eventos vigentes do ativo. A mais específica restringe a mais geral, e nenhuma contraria regra
+   dura, como já diz a seção 1.4 dos requisitos.
+2. **Mecanismo de cálculo e heurística em arquivo próprio declaram a lista de playbooks, como hoje,
+   ou escopo geral.** Um dos dois, nunca os dois.
+3. **Item de escopo geral não aponta campo pelo nome.** Quando se liga a uma premissa, aponta um
+   conceito, e cada playbook declara, na premissa do usuário, o conceito que ela representa, quando
+   representa algum. O item aparece em todo playbook que tem premissa com aquele conceito, junto do
+   campo. Item geral sem conceito aparece em todos os playbooks.
+4. **Item de escopo geral pode declarar `modelo`**, e então vale só nos playbooks que habilitam o
+   modelo.
+5. **Não há lista de exceção.** Item que é falso em algum playbook aponta o conceito que falta lá,
+   ou continua com lista de playbooks.
+6. **Checagem cruzada.** Conceito apontado por item geral tem que existir em pelo menos um
+   playbook, e dentro de um playbook um conceito aparece em no máximo uma premissa.
+7. **O resultado de um cálculo diz o que cada camada trouxe.** Lista, por camada, os itens de
+   conhecimento que se aplicam àquele cálculo, e diz com todas as letras quando uma camada não tem
+   item. Vale no modo repositório e no modo app.
+8. **Nenhum item muda de escopo por esta decisão.** Os 20 mecanismos e as 3 heurísticas continuam
+   como estão até o curador aprovar a mudança de cada um, item por item (D-112).
+
+**Motivo.** O estudo de 13/12/2026 (`docs/pesquisa/estudo-camadas-geral-grupo-ativo-2026-12.md`)
+leu os 20 mecanismos da main `ea4ed6a`: 17 não são de banco (10 gerais, 5 gerais com condição e 2
+por modelo), e os 20 declaram `playbooks: [bancos-b3]`. Commodities e transmissão recebem zero
+mecanismo e zero heurística. Com a lista de playbooks, cada playbook novo obriga a editar todo item
+geral, e o quarto playbook vem com a D-133. O curador pediu em 11/12 e em 13/12/2026 que o projeto
+tenha conhecimento geral, de grupo e de ativo, e que avise quando o geral não existir para o ativo
+analisado.
+
+**Por que conceito, e não nome de campo.** A taxa se chama `custo_capital_proprio_ke` em bancos e
+`taxa_desconto` em commodities e em transmissão, e o horizonte só é premissa em bancos. Oito
+mecanismos gerais ficam presos por isso, cinco de taxa e três de horizonte. O conceito resolve sem
+renomear nada, e resolve também o item geral com condição: transmissão não tem crescimento na
+perpetuidade (R-001), então item que aponta esse conceito não aparece lá.
+
+**O que esta decisão não muda.** Faixa de referência continua setorial e nunca por ativo (RF-113,
+D-024). Nota de ativo continua sem ampliar modelo nem alterar regra dura (RF-109, D-020). Nenhum
+item leva valor de premissa (RF-112), e os filtros de texto valem como hoje. Item com lista de
+playbooks continua valendo como está. Requisitos, schema e código não mudam aqui: a forma do schema,
+o nome dos campos novos e a versão dos requisitos entram na PR de implementação, e até lá nada
+valida escopo geral.
+
+**Fica aberto.** Ajuda geral, porque a `ajuda` mora dentro do campo do playbook. Input geral: só
+`bancos-b3` declara as ações fora da tesouraria. Observação que o autor dá como geral, como o
+crescimento na perpetuidade, continua só no caderno. M-005 em commodities e `modelo` em M-010 e em
+M-020 se decidem item por item.
+
+**Ordem.** A implementação vem antes da sonda da `ddm` da parte Susep (D-133), para o playbook
+`seguradoras-b3` nascer declarando conceitos.
+
+**Descartado.**
+- Listar os playbooks um a um em cada item geral: cada playbook novo obrigaria a editar os itens, o
+  nome do campo continuaria prendendo oito mecanismos, e nada marcaria o item como geral.
+- Igualar os nomes dos campos: quebra engine, fixtures e a seção 9 dos requisitos, e afirma que a
+  taxa de bancos e a dos outros dois playbooks são a mesma coisa, o que não foi conferido.
+- Lista de exceção por item: é a lista de playbooks ao contrário, e envelhece do mesmo jeito.
+- Começar o cálculo pelo geral e só depois ir para o grupo: o modelo depende do grupo, e a
+  classificação já vem antes de qualquer cálculo (RF-201, RF-202).
+
+### D-136. Ativo sem playbook continua sem cálculo e recebe o levantamento geral (emenda o RF-203)
+
+**Decisão.**
+
+1. Ativo sem playbook correspondente continua sem cálculo.
+2. No lugar de só rejeitar, a ferramenta entrega o levantamento geral: os itens de escopo geral
+   (D-135), os playbooks que existem e a informação de que nenhum cobre o ativo. Não sai número.
+3. Cálculo por engine genérica, para qualquer ativo, não entra. Volta a ser avaliado quando a
+   `fcff_normalizado` estiver escrita e a premissa B1 (o que é o fluxo livre) estiver respondida.
+4. O texto do RF-203 muda na PR de implementação da D-135.
+
+**Motivo.** O curador pediu em 13/12/2026 que a ferramenta calcule qualquer ativo de forma geral
+quando não houver conhecimento de grupo. Não há impedimento de restrição permanente: o risco é de
+qualidade do número. Nenhuma engine genérica existe nem está na lista da seção 5.5 dos requisitos, e
+a `fcff_normalizado` é o modelo de commodities. A pergunta que uma engine genérica teria que
+responder é a B1, que está aberta. E um cálculo genérico precisaria de lista dos setores em que é
+proibido (instituição financeira, seguradora, concessão com prazo, produtora de commodity), o que
+exige classificar o ativo de todo jeito. O levantamento dá utilidade sem número sem metodologia.
+
+**O que não é caso desta decisão.** Ativo que cabe num playbook existente cuja engine ainda não foi
+escrita tem playbook: o que falta ali é a engine.
+
+**Descartado.**
+- Manter o RF-203 como está: o usuário fica sem nada, com conhecimento geral disponível.
+- Cálculo geral agora, em modo de precisão reduzida com aviso obrigatório (RF-105): pede engine
+  nova e a resposta da B1, e é o caminho mais curto para número errado com aparência de correto.
+
+### D-137. Fala de autor sobre característica permanente de uma empresa é candidata a nota de ativo (estende a D-112, dentro da D-096)
+
+**Decisão.**
+
+1. A classificação do inventário ganha a forma de saída "nota de ativo": fala que descreve
+   característica estrutural e permanente de uma empresa.
+2. A fala é só a pista. A nota é proposta depois de conferida no documento da companhia, e a
+   `fonte` da nota é o documento, como manda a D-096.
+3. A nota não leva valor de premissa (RF-112, RP-006), não amplia modelo nem altera regra dura
+   (RF-109), e passa pelos filtros de texto. Circunstância com prazo é evento (RF-110), e não nota.
+4. Entra só o que o curador aprovar ou editar, item por item, por commit (D-112).
+5. O nome do relatório de cada banco, que hoje está dentro do `onde_olhar` de H-001, H-002 e H-003
+   e do `onde_encontrar` de `bancos-b3`, fica como está, e vira questão aberta no `AGENTS.md`.
+
+**Motivo.** A camada de ativo existe desde a D-019 e nunca recebeu conteúdo: não há nota nem evento
+em `conhecimento/`. O fluxo da D-112 tem destino para mecanismo, heurística, `onde_encontrar`,
+`ajuda`, validador, faixa e caderno, e nenhum é de ativo. Os exemplos que o curador deu em
+13/12/2026, de banco com carteira concentrada num setor, são característica de empresa.
+
+**O que esta decisão não muda.** Opinião sobre empresa específica continua etiquetada no inventário
+e nunca vira conhecimento (D-112, D-117). Número de premissa por empresa continua só no caderno
+(D-115). A condição 2 da exceção 2 da RNF-013, no `CLAUDE.md`, passa a citar o texto de nota de
+ativo na PR de implementação da D-135.
+
+**Descartado.** Nota escrita direto da fala, sem documento: a fonte que sustenta nota de ativo é o
+documento da companhia sobre ela mesma (D-096), e fala de terceiro sobre a empresa não é isso.
