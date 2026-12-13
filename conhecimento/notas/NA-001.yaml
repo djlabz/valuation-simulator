@@ -1,0 +1,7 @@
+id: NA-001
+ativo: BBAS3
+tipo: concentracao_de_carteira
+playbook: bancos-b3
+justificativa: "O Banco do Brasil divide a carteira de crédito do país em três segmentos: pessoa física, pessoa jurídica e agronegócio. O agronegócio é cerca de um terço da carteira nas três datas da tabela. Um problema nesse setor afeta o resultado do banco."
+confianca: media
+fonte: "Banco do Brasil, Análise do Desempenho 3T26, Tabela 43, Carteira de Crédito e Carteira de Crédito Expandida, página 52"
