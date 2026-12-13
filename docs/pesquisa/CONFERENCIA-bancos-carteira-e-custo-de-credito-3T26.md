@@ -115,3 +115,24 @@ das páginas das apresentações. O relatório dela está em
   impresso.
 - A capa do IT-AG diz "1o trimestre de 2026", e o conteúdo é do 3T26, como já registrado em
   `CONFERENCIA-itau-3T26.md`.
+
+## 5. Carteira do Banco do Brasil por segmento, acrescentada em 13/12/2026
+
+Acrescentada pelo chat de arquitetura em 13/12/2026, no mesmo BB-AD da tabela de documentos, para a
+nota de ativo NA-001 (D-137). Esta seção não passou pela conferência às cegas da seção 3.
+
+- **Onde está.** BB-AD, PDF 54 (impressa 52), Tabela 43, "Carteira de Crédito e Carteira de Crédito
+  Expandida", em R$ milhões, com saldos de set/25, jun/26 e set/26 e uma coluna "Part. %" para cada
+  data.
+- **O que a tabela mostra.** A carteira de crédito se divide em "Interna" e "Exterior", e a interna
+  em três segmentos: "Pessoa Física", "Pessoa Jurídica" e "Agronegócio". O agronegócio se abre em
+  "Pessoa Física" e "Pessoa Jurídica". A coluna "Part. %" do agronegócio traz 33,2, 33,0 e 33,9 nas
+  três datas.
+- **Nota, conta que não fecha.** O saldo do agronegócio dividido pelo total da carteira de crédito
+  dá 32,8% em set/25 (398.790 sobre 1.214.345), 33,8% em jun/26 (421.550 sobre 1.245.872) e 32,7% em
+  set/26 (403.588 sobre 1.235.239), contra 33,2, 33,0 e 33,9 impressos. As participações impressas
+  de set/26 somam 100,0 (29,3 + 31,8 + 33,9 + 5,0). O motivo da diferença não foi achado.
+- **Nota, número de vídeo que o documento não mostra.** No vídeo msYa10d005E (I-076, 16:45 a 17:04) o
+  autor diz que o agronegócio, "juntando só o agro nas as pessoas físicas expostas ao agro, dá quase
+  50% da carteira". A Tabela 43 não traz esse número, e a linha de agronegócio já inclui o produtor
+  pessoa física. O número do vídeo não entrou na nota.
