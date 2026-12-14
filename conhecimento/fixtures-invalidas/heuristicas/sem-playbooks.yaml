@@ -1,5 +1,5 @@
-# Quebra RF-106 pela D-131: heurística em arquivo próprio sem playbooks. Valida em todo
-# o resto. Texto sintético, não afirma sobre setor nem empresa.
+# Quebra RF-106 pela D-131 e pela D-135: heurística em arquivo próprio sem playbooks e
+# sem escopo. Valida em todo o resto. Texto sintético, não afirma sobre setor nem empresa.
 id: H-906
 aplica_em: [release_resultados]
 onde_olhar: "Secao qualquer do release"

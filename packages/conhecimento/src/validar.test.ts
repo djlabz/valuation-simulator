@@ -1,6 +1,14 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { Evento } from './evento'
@@ -10,6 +18,7 @@ import { InputObrigatorio, Playbook, PremissaDoUsuario } from './playbook'
 import { PADROES_DE_PROBABILIDADE, paraBuscaGlobal, texto, textoInterno } from './comum'
 import {
   EXCECOES_NA_RAIZ,
+  itensQueSeAplicam,
   PASTAS_VALIDAS,
   tipoPeloCaminho,
   validarArquivo,
@@ -455,11 +464,15 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
     expect(cruzar(h)).toEqual([])
   })
 
-  it('recusa heurística sem playbooks, pela fixture, citando RF-106 e D-131', () => {
+  // desde a D-135, a heurística sem lista pode ter escopo geral, então a fixture sem
+  // os dois cai na regra de forma, que cita a D-135
+  it('recusa heurística sem playbooks nem escopo, pela fixture, citando RF-106 e D-135', () => {
     const erros = mensagens(join(FIXTURES, 'heuristicas', 'sem-playbooks.yaml'), 'heuristicas')
-    expect(erros.length).toBe(1)
-    expect(erros[0]).toContain('RF-106, D-131')
-    expect(erros[0]).toContain('playbooks')
+    expect(erros).toEqual([
+      'RF-106, RF-107, D-135: o item não declara playbooks nem escopo. Declara um dos dois: ' +
+        'playbooks, quando vale para os playbooks da lista, ou escopo: geral, quando vale ' +
+        'para todo playbook que tem o conceito que aponta',
+    ])
   })
 
   it('recusa playbooks vazio, pela fixture, citando RF-106 e D-131', () => {
@@ -554,7 +567,7 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
     expect(problemas[0]?.mensagem).toContain('RF-107, D-131')
   })
 
-  it('a varredura da pasta recusa heurística sem playbooks', () => {
+  it('a varredura da pasta recusa heurística sem playbooks nem escopo', () => {
     const raiz = conhecimentoDescartavel()
     mkdirSync(join(raiz, 'heuristicas'))
     copyFileSync(
@@ -563,7 +576,7 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
     )
     const { problemas } = validarPasta(raiz)
     expect(problemas.map((p) => p.mensagem)).toEqual([
-      expect.stringContaining('RF-106, D-131'),
+      expect.stringContaining('RF-106, RF-107, D-135: o item não declara playbooks nem escopo'),
     ])
   })
 
@@ -1270,7 +1283,10 @@ describe('D-062, o filtro é o padrão e não a exceção', () => {
       string,
       unknown
     >
-    base['premissas_do_usuario'] = [{ campo: 'taxa_desconto', obrigatorio: true, default: null }]
+    // conceito entra na base para o campo novo da D-135 ser coberto também
+    base['premissas_do_usuario'] = [
+      { campo: 'taxa_desconto', conceito: 'taxa_de_desconto', obrigatorio: true, default: null },
+    ]
     expect(Playbook.safeParse(base).success).toBe(true)
 
     const caminhos = folhasDeTexto(base).filter((c) => !CAMINHOS_DE_ENUM.includes(c))
@@ -1823,5 +1839,557 @@ describe('D-132, nome de arquivo igual ao id e id sem repetição na pasta', () 
     copyFileSync(M018, join(raiz, 'fixtures-invalidas', 'mecanismos', 'nome-da-regra.yaml'))
     copyFileSync(M018, join(raiz, 'fixtures-invalidas', 'mecanismos', 'outra-regra.yaml'))
     expect(validarPasta(raiz).problemas).toEqual([])
+  })
+})
+
+/** Primeira mensagem de um safeParse que falhou, ou vazio se passou. */
+function mensagensDe(r: { success: boolean; error?: { issues: { message: string }[] } }) {
+  return r.success ? [] : (r.error?.issues ?? []).map((i) => i.message)
+}
+
+/** Mecanismo de escopo geral válido em tudo, para cada caso mexer numa coisa só. */
+function mecanismoGeral(): Record<string, unknown> {
+  return {
+    id: 'M-930',
+    escopo: 'geral',
+    texto: 'Texto sintetico de teste, sem afirmacao sobre setor ou empresa',
+  }
+}
+
+/** Heurística de escopo geral válida em tudo. */
+function heuristicaGeral(): Record<string, unknown> {
+  return {
+    id: 'H-930',
+    escopo: 'geral',
+    aplica_em: ['release_resultados'],
+    onde_olhar: 'Secao qualquer do release',
+    o_que_verificar: 'Item qualquer',
+    por_que_importa: 'Altera o fluxo projetado',
+    severidade: 'informativo',
+    confianca: 'alta',
+  }
+}
+
+const cruzarHeuristica = (documento: unknown) =>
+  validarHeuristicasContraPlaybooks([{ caminho: 'memoria', documento }], playbooksDoRepositorio())
+
+const FORMA =
+  'Declara um dos dois: playbooks, quando vale para os playbooks da lista, ou escopo: ' +
+  'geral, quando vale para todo playbook que tem o conceito que aponta'
+
+describe('D-135, forma do escopo: playbooks ou escopo geral, um dos dois', () => {
+  it('aprova mecanismo e heurística de escopo geral, com e sem conceito', () => {
+    for (const extra of [{}, { conceito_relacionado: 'taxa_de_desconto' }]) {
+      expect(Mecanismo.safeParse({ ...mecanismoGeral(), ...extra }).success).toBe(true)
+      expect(cruzar({ ...mecanismoGeral(), ...extra })).toEqual([])
+      expect(HeuristicaEmArquivo.safeParse({ ...heuristicaGeral(), ...extra }).success).toBe(true)
+      expect(cruzarHeuristica({ ...heuristicaGeral(), ...extra })).toEqual([])
+    }
+  })
+
+  const CASOS: [string, 'mecanismos' | 'heuristicas', string][] = [
+    ['escopo-e-playbooks.yaml', 'mecanismos', `RF-125, D-135: o item declara playbooks e escopo. ${FORMA}`],
+    ['sem-escopo-nem-playbooks.yaml', 'mecanismos', `RF-125, D-135: o item não declara playbooks nem escopo. ${FORMA}`],
+    ['escopo-invalido.yaml', 'mecanismos', 'RF-125, D-135: escopo só aceita geral. Item que vale para playbooks nomeados declara a lista em playbooks, e não escopo'],
+    ['geral-com-campo-relacionado.yaml', 'mecanismos', 'RF-125, D-135: item de escopo geral não aponta campo pelo nome, porque o nome muda de playbook para playbook. Aponta o conceito, em conceito_relacionado'],
+    ['playbooks-com-conceito-relacionado.yaml', 'mecanismos', 'RF-125, D-135: item com lista de playbooks aponta o campo pelo nome, em campo_relacionado. conceito_relacionado é de item de escopo geral'],
+    ['escopo-e-playbooks.yaml', 'heuristicas', `RF-106, RF-107, D-135: o item declara playbooks e escopo. ${FORMA}`],
+    ['escopo-invalido.yaml', 'heuristicas', 'RF-106, RF-107, D-135: escopo só aceita geral. Item que vale para playbooks nomeados declara a lista em playbooks, e não escopo'],
+    ['geral-com-campo-relacionado.yaml', 'heuristicas', 'RF-106, RF-107, D-135: item de escopo geral não aponta campo pelo nome, porque o nome muda de playbook para playbook. Aponta o conceito, em conceito_relacionado'],
+    ['playbooks-com-conceito-relacionado.yaml', 'heuristicas', 'RF-106, RF-107, D-135: item com lista de playbooks aponta o campo pelo nome, em campo_relacionado. conceito_relacionado é de item de escopo geral'],
+  ]
+  for (const [arquivo, tipo, esperada] of CASOS) {
+    it(`recusa ${tipo}/${arquivo}, com uma mensagem só, e a checagem cruzada não repete`, () => {
+      const alvo = join(FIXTURES, tipo, arquivo)
+      expect(mensagens(alvo, tipo)).toEqual([esperada])
+      const cruzado =
+        tipo === 'mecanismos' ? cruzar(carregar(alvo)) : cruzarHeuristica(carregar(alvo))
+      expect(cruzado).toEqual([])
+    })
+  }
+
+  // a razão do `when` (D-073): a regra de forma roda mesmo com outro campo quebrado,
+  // e o erro do outro campo continua aparecendo. Com união de dois objetos estritos
+  // a segunda mensagem sumia, e com refine sem `when` sumia a primeira
+  it('a regra de forma e o erro de campo aparecem juntos, no mecanismo e na heurística', () => {
+    const mec = mensagensDe(
+      Mecanismo.safeParse({
+        ...mecanismoGeral(),
+        playbooks: ['bancos-b3'],
+        texto: 'papel barato frente aos pares',
+      }),
+    )
+    expect(mec).toEqual([
+      expect.stringContaining('RP-004'),
+      `RF-125, D-135: o item declara playbooks e escopo. ${FORMA}`,
+    ])
+    const { escopo: _, ...semEscopo } = heuristicaGeral()
+    const heur = mensagensDe(
+      HeuristicaEmArquivo.safeParse({ ...semEscopo, severidade: 'qualquer' }),
+    )
+    expect(heur).toContain(`RF-106, RF-107, D-135: o item não declara playbooks nem escopo. ${FORMA}`)
+    expect(heur.some((m) => m.includes('RF-106: severidade'))).toBe(true)
+  })
+
+  it('valor que não é objeto fica para o schema, sem a regra de forma', () => {
+    expect(mensagensDe(Mecanismo.safeParse('lixo')).length).toBe(1)
+    expect(mensagensDe(Mecanismo.safeParse([])).length).toBe(1)
+  })
+
+  it('com os dois ou com nenhum, a regra de campo não acusa de novo', () => {
+    const r = mensagensDe(
+      Mecanismo.safeParse({
+        ...mecanismoGeral(),
+        playbooks: ['bancos-b3'],
+        campo_relacionado: 'taxa_desconto',
+        conceito_relacionado: 'taxa_de_desconto',
+      }),
+    )
+    expect(r).toEqual([`RF-125, D-135: o item declara playbooks e escopo. ${FORMA}`])
+  })
+
+  it('a heurística embutida no playbook não aceita escopo nem conceito_relacionado', () => {
+    const { escopo: _, ...embutida } = heuristicaGeral()
+    expect(Heuristica.safeParse(embutida).success).toBe(true)
+    expect(Heuristica.safeParse({ ...embutida, escopo: 'geral' }).success).toBe(false)
+    expect(
+      Heuristica.safeParse({ ...embutida, conceito_relacionado: 'taxa_de_desconto' }).success,
+    ).toBe(false)
+  })
+
+  const CORRECOES: [string, 'mecanismos' | 'heuristicas', Record<string, unknown>, string[]][] = [
+    ['escopo-e-playbooks.yaml', 'mecanismos', {}, ['escopo']],
+    ['sem-escopo-nem-playbooks.yaml', 'mecanismos', { escopo: 'geral' }, []],
+    ['escopo-invalido.yaml', 'mecanismos', { escopo: 'geral' }, []],
+    ['geral-com-campo-relacionado.yaml', 'mecanismos', { conceito_relacionado: 'taxa_de_desconto' }, ['campo_relacionado']],
+    ['playbooks-com-conceito-relacionado.yaml', 'mecanismos', { campo_relacionado: 'taxa_desconto' }, ['conceito_relacionado']],
+    ['escopo-e-playbooks.yaml', 'heuristicas', {}, ['escopo']],
+    ['sem-playbooks.yaml', 'heuristicas', { escopo: 'geral' }, []],
+    ['escopo-invalido.yaml', 'heuristicas', { escopo: 'geral' }, []],
+    ['geral-com-campo-relacionado.yaml', 'heuristicas', { conceito_relacionado: 'taxa_de_desconto' }, ['campo_relacionado']],
+    ['playbooks-com-conceito-relacionado.yaml', 'heuristicas', { campo_relacionado: 'taxa_desconto' }, ['conceito_relacionado']],
+  ]
+  for (const [arquivo, tipo, correcao, remover] of CORRECOES) {
+    it(`${tipo}/${arquivo} passa, corrigida a única violação (prova B)`, () => {
+      const corrigido: Record<string, unknown> = {
+        ...(carregar(join(FIXTURES, tipo, arquivo)) as Record<string, unknown>),
+        ...correcao,
+      }
+      for (const chave of remover) delete corrigido[chave]
+      if (tipo === 'mecanismos') {
+        expect(mensagensDe(Mecanismo.safeParse(corrigido))).toEqual([])
+        expect(cruzar(corrigido)).toEqual([])
+      } else {
+        expect(mensagensDe(HeuristicaEmArquivo.safeParse(corrigido))).toEqual([])
+        expect(cruzarHeuristica(corrigido)).toEqual([])
+      }
+    })
+  }
+})
+
+describe('D-062 e D-135, os campos novos passam pelos filtros dos vizinhos', () => {
+  it('conceito_relacionado de mecanismo recusa valor, pela fixture, com uma mensagem no schema', () => {
+    const alvo = join(FIXTURES, 'mecanismos', 'conceito-relacionado-com-numero.yaml')
+    expect(mensagens(alvo, 'mecanismos')).toEqual([
+      'RF-125, RP-006: conceito_relacionado contém percentual ("12%"). Texto de conhecimento ' +
+        'não carrega valor de premissa, nem como exemplo',
+    ])
+  })
+
+  it('conceito_relacionado de mecanismo recusa também valorativo e probabilidade', () => {
+    for (const [valor, trecho] of [
+      ['conceito barato', 'RP-004'],
+      ['conceito tende a', 'RF-125, RP-007: conceito_relacionado qualifica'],
+    ] as const) {
+      const r = Mecanismo.safeParse({ ...mecanismoGeral(), conceito_relacionado: valor })
+      expect(mensagensDe(r).some((m) => m.includes(trecho)), valor).toBe(true)
+    }
+  })
+
+  it('conceito_relacionado de heurística recusa valorativo, pela fixture, com uma mensagem no schema', () => {
+    const alvo = join(FIXTURES, 'heuristicas', 'conceito-relacionado-valorativo.yaml')
+    const erros = mensagens(alvo, 'heuristicas')
+    expect(erros.length).toBe(1)
+    expect(erros[0]).toContain('RF-107, D-135, RP-004')
+    expect(erros[0]).toContain('barato')
+  })
+
+  // inspeção da PR 2a: com o filtro dos vizinhos, estes passavam
+  it('conceito de premissa recusa também probabilidade de desfecho', () => {
+    for (const valor of ['cenario mais provavel', 'tende a subir']) {
+      const r = PremissaDoUsuario.safeParse({ campo: 'x', obrigatorio: true, conceito: valor })
+      expect(mensagensDe(r), valor).toEqual([
+        expect.stringContaining('RF-102, RF-112, RP-007: conceito qualifica'),
+      ])
+    }
+  })
+
+  it('conceito_relacionado de heurística recusa valor e probabilidade já no schema', () => {
+    for (const [valor, trecho] of [
+      ['taxa de 12%', 'RF-107, D-135, RP-006: conceito_relacionado contém'],
+      ['conceito mais provavel', 'RF-107, D-135, RP-007: conceito_relacionado qualifica'],
+    ] as const) {
+      const r = HeuristicaEmArquivo.safeParse({ ...heuristicaGeral(), conceito_relacionado: valor })
+      expect(mensagensDe(r), valor).toEqual([expect.stringContaining(trecho)])
+    }
+  })
+
+  it('conceito de premissa recusa valor, pela fixture, com uma mensagem só', () => {
+    const erros = mensagens(join(FIXTURES, 'playbooks', 'conceito-com-valor.yaml'), 'playbooks')
+    expect(erros).toEqual([
+      'RF-102, RF-112, RP-006: conceito contém percentual ("12%"). Texto de conhecimento não ' +
+        'carrega valor de premissa, nem como exemplo',
+    ])
+  })
+
+  it('prova B dos filtros: cada fixture passa, corrigido o campo', () => {
+    const mec = carregar(join(FIXTURES, 'mecanismos', 'conceito-relacionado-com-numero.yaml'))
+    const corrigidoMec = { ...(mec as object), conceito_relacionado: 'taxa_de_desconto' }
+    expect(mensagensDe(Mecanismo.safeParse(corrigidoMec))).toEqual([])
+    expect(cruzar(corrigidoMec)).toEqual([])
+    const heur = carregar(join(FIXTURES, 'heuristicas', 'conceito-relacionado-valorativo.yaml'))
+    const corrigidaHeur = { ...(heur as object), conceito_relacionado: 'taxa_de_desconto' }
+    expect(mensagensDe(HeuristicaEmArquivo.safeParse(corrigidaHeur))).toEqual([])
+    expect(cruzarHeuristica(corrigidaHeur)).toEqual([])
+    const pb = carregar(join(FIXTURES, 'playbooks', 'conceito-com-valor.yaml')) as {
+      premissas_do_usuario: { conceito: string }[]
+    }
+    pb.premissas_do_usuario[0]!.conceito = 'taxa_de_desconto'
+    expect(mensagensDe(Playbook.safeParse(pb))).toEqual([])
+  })
+})
+
+describe('D-135, dentro de um playbook um conceito aparece em no máximo uma premissa', () => {
+  const MENSAGEM =
+    'RF-102, D-135: o conceito conceito_de_fixture aparece em mais de uma premissa do ' +
+    'playbook (premissa_a, premissa_b). Um conceito aparece em no máximo uma premissa, senão o ' +
+    'item de escopo geral que aponta o conceito não tem um campo só onde aparecer'
+  const fixture = () =>
+    carregar(join(FIXTURES, 'playbooks', 'conceito-repetido.yaml')) as Record<string, unknown> & {
+      premissas_do_usuario: Record<string, unknown>[]
+    }
+
+  it('recusa pela fixture, com uma mensagem só, também no modo arquivo', () => {
+    expect(mensagens(join(FIXTURES, 'playbooks', 'conceito-repetido.yaml'), 'playbooks')).toEqual([
+      MENSAGEM,
+    ])
+  })
+
+  it('compara o conceito sem os espaços das pontas, como o schema o aceita', () => {
+    const pb = fixture()
+    pb.premissas_do_usuario[1]!['conceito'] = ' conceito_de_fixture '
+    expect(mensagensDe(Playbook.safeParse(pb))).toEqual([MENSAGEM])
+  })
+
+  it('roda mesmo com outro campo do playbook quebrado (o limite da D-073 não vale aqui)', () => {
+    // erro de tipo, que aborta o parse: sem o when, o refine não rodaria aqui
+    const pb = { ...fixture(), versao: 7 }
+    const erros = mensagensDe(Playbook.safeParse(pb))
+    expect(erros).toContain(MENSAGEM)
+    expect(erros.length).toBe(2)
+  })
+
+  it('prova B: com conceitos diferentes, ou com um só, passa', () => {
+    const pb = fixture()
+    pb.premissas_do_usuario[1]!['conceito'] = 'outro_conceito'
+    expect(mensagensDe(Playbook.safeParse(pb))).toEqual([])
+    delete pb.premissas_do_usuario[1]!['conceito']
+    expect(mensagensDe(Playbook.safeParse(pb))).toEqual([])
+  })
+})
+
+describe('D-135, item de escopo geral vale em pelo menos um playbook', () => {
+  const CASOS: [string, 'mecanismos' | 'heuristicas', string, string][] = [
+    [
+      'conceito-sem-playbook.yaml',
+      'mecanismos',
+      'conceito_relacionado',
+      'RF-125, D-135: conceito_relacionado aponta para conceito_que_nao_existe, que nenhum ' +
+        'playbook declara em premissa. O item de escopo geral aparece onde o conceito existe, e ' +
+        'ele não existe em lugar nenhum',
+    ],
+    [
+      'modelo-geral-sem-playbook.yaml',
+      'mecanismos',
+      'modelo',
+      'RF-125, D-135: modelo modelo_que_nao_existe não está em modelos_habilitados de nenhum ' +
+        'playbook. O item de escopo geral vale onde o modelo roda, e ele não roda em lugar nenhum',
+    ],
+    [
+      'conceito-e-modelo-em-playbooks-diferentes.yaml',
+      'mecanismos',
+      'conceito_relacionado',
+      'RF-125, D-135: nenhum playbook tem ao mesmo tempo o conceito retorno_projetado e o ' +
+        'modelo fcff_normalizado. O item vale onde os dois existem juntos, e isso não acontece ' +
+        'em lugar nenhum',
+    ],
+    [
+      'conceito-sem-playbook.yaml',
+      'heuristicas',
+      'conceito_relacionado',
+      'RF-106, RF-107, D-135: conceito_relacionado aponta para conceito_que_nao_existe, que ' +
+        'nenhum playbook declara em premissa. O item de escopo geral aparece onde o conceito ' +
+        'existe, e ele não existe em lugar nenhum',
+    ],
+  ]
+  for (const [arquivo, tipo, campo, esperada] of CASOS) {
+    it(`recusa ${tipo}/${arquivo} na checagem cruzada, uma vez só, e o schema aprova`, () => {
+      const alvo = join(FIXTURES, tipo, arquivo)
+      expect(mensagens(alvo, tipo)).toEqual([])
+      const problemas =
+        tipo === 'mecanismos' ? cruzar(carregar(alvo)) : cruzarHeuristica(carregar(alvo))
+      expect(problemas.map((p) => [p.campo, p.mensagem])).toEqual([[campo, esperada]])
+    })
+  }
+
+  it('o conceito e o modelo existindo juntos em algum playbook passa, como o M-020', () => {
+    const m020 = carregar(join(CONHECIMENTO, 'mecanismos', 'M-020.yaml'))
+    expect(cruzar(m020)).toEqual([])
+    // ddm existe em transmissão também, e lá não há retorno_projetado: "algum", não "todos"
+    expect(
+      cruzar({ ...mecanismoGeral(), conceito_relacionado: 'retorno_projetado', modelo: 'ddm' }),
+    ).toEqual([])
+  })
+
+  it('conceito ou modelo vazio fica para o schema, sem acusar o mesmo defeito duas vezes', () => {
+    expect(cruzar({ ...mecanismoGeral(), conceito_relacionado: '  ' })).toEqual([])
+    expect(cruzar({ ...mecanismoGeral(), modelo: '' })).toEqual([])
+  })
+
+  it('não se cala quando um playbook existe e não tem as listas legíveis', () => {
+    const problemas = validarMecanismosContraPlaybooks(
+      [{ caminho: 'memoria', documento: { ...mecanismoGeral(), conceito_relacionado: 'x' } }],
+      [{ caminho: 'quebrado', documento: { id: 'transmissao-energia-b3' } }],
+    )
+    expect(problemas.map((p) => p.campo)).toEqual(['conceito_relacionado', 'escopo'])
+    expect(problemas[1]?.mensagem).toContain('o playbook transmissao-energia-b3 não tem')
+  })
+
+  it('item geral sem conceito e sem modelo não tem o que conferir', () => {
+    expect(
+      validarMecanismosContraPlaybooks(
+        [{ caminho: 'memoria', documento: mecanismoGeral() }],
+        [],
+      ),
+    ).toEqual([])
+  })
+
+  const CORRECOES: [string, 'mecanismos' | 'heuristicas', Record<string, unknown>][] = [
+    ['conceito-sem-playbook.yaml', 'mecanismos', { conceito_relacionado: 'taxa_de_desconto' }],
+    ['modelo-geral-sem-playbook.yaml', 'mecanismos', { modelo: 'ddm' }],
+    ['conceito-e-modelo-em-playbooks-diferentes.yaml', 'mecanismos', { modelo: 'ddm' }],
+    ['conceito-sem-playbook.yaml', 'heuristicas', { conceito_relacionado: 'taxa_de_desconto' }],
+  ]
+  for (const [arquivo, tipo, correcao] of CORRECOES) {
+    it(`${tipo}/${arquivo} passa, corrigida a única violação (prova B)`, () => {
+      const corrigido = {
+        ...(carregar(join(FIXTURES, tipo, arquivo)) as Record<string, unknown>),
+        ...correcao,
+      }
+      expect(tipo === 'mecanismos' ? cruzar(corrigido) : cruzarHeuristica(corrigido)).toEqual([])
+    })
+  }
+
+  it('a varredura da pasta aplica a checagem ao item geral', () => {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'mecanismos'))
+    mkdirSync(join(raiz, 'heuristicas'))
+    copyFileSync(
+      join(FIXTURES, 'mecanismos', 'conceito-sem-playbook.yaml'),
+      join(raiz, 'mecanismos', 'M-926.yaml'),
+    )
+    copyFileSync(
+      join(FIXTURES, 'heuristicas', 'conceito-sem-playbook.yaml'),
+      join(raiz, 'heuristicas', 'H-925.yaml'),
+    )
+    copyFileSync(join(CONHECIMENTO, 'mecanismos', 'M-003.yaml'), join(raiz, 'mecanismos', 'M-003.yaml'))
+    const { problemas } = validarPasta(raiz)
+    expect(problemas.map((p) => basename(p.arquivo))).toEqual(['H-925.yaml', 'M-926.yaml'])
+  })
+})
+
+/** Lê uma pasta de conhecimento/ inteira, um item por arquivo YAML. */
+function lerPasta(pasta: string): { caminho: string; documento: unknown }[] {
+  return readdirSync(join(CONHECIMENTO, pasta))
+    .filter((n) => n.endsWith('.yaml'))
+    .sort()
+    .map((n) => ({ caminho: join(CONHECIMENTO, pasta, n), documento: carregar(join(CONHECIMENTO, pasta, n)) }))
+}
+
+describe('D-135, itensQueSeAplicam', () => {
+  const playbook = {
+    id: 'setor-a',
+    modelos_habilitados: ['ddm', 'excess_return'],
+    premissas_do_usuario: [
+      { campo: 'taxa_do_setor', conceito: 'taxa_de_desconto' },
+      { campo: 'outra', conceito: undefined },
+    ],
+  }
+  const doc = (documento: unknown) => ({ documento })
+  const pbs = [doc(playbook), doc({ ...playbook, id: 'setor-b', premissas_do_usuario: [] })]
+
+  it('liga item de lista pelo nome, item geral pelo conceito, e geral sem conceito sem campo', () => {
+    const r = itensQueSeAplicam(
+      'setor-a',
+      {},
+      pbs,
+      [
+        doc({ id: 'M-3', escopo: 'geral' }),
+        doc({ id: 'M-2', escopo: 'geral', conceito_relacionado: 'taxa_de_desconto' }),
+        doc({ id: 'M-1', playbooks: ['setor-a'], campo_relacionado: 'outra' }),
+        doc({ id: 'M-4', playbooks: ['setor-b'] }),
+        doc({ id: 'M-5', escopo: 'geral', conceito_relacionado: 'conceito_ausente' }),
+      ],
+      [doc({ id: 'H-1', escopo: 'geral', conceito_relacionado: 'taxa_de_desconto' })],
+    )
+    expect(r).toEqual([
+      { tipo: 'heuristica', id: 'H-1', campo: 'taxa_do_setor', via: 'conceito' },
+      { tipo: 'mecanismo', id: 'M-1', campo: 'outra', via: 'lista' },
+      { tipo: 'mecanismo', id: 'M-2', campo: 'taxa_do_setor', via: 'conceito' },
+      { tipo: 'mecanismo', id: 'M-3', campo: null, via: 'geral' },
+    ])
+  })
+
+  it('sem modelo não filtra; com modelo, item de outro modelo sai', () => {
+    const itens = [
+      doc({ id: 'M-1', escopo: 'geral', modelo: 'ddm' }),
+      doc({ id: 'M-2', playbooks: ['setor-a'], modelo: 'excess_return' }),
+      doc({ id: 'M-3', escopo: 'geral', modelo: 'modelo_de_outro_setor' }),
+    ]
+    expect(itensQueSeAplicam('setor-a', {}, pbs, itens, []).map((i) => i.id)).toEqual(['M-1', 'M-2'])
+    expect(itensQueSeAplicam('setor-a', { modelo: 'ddm' }, pbs, itens, []).map((i) => i.id)).toEqual([
+      'M-1',
+    ])
+  })
+
+  it('item com a forma quebrada fica de fora', () => {
+    const itens = [
+      doc({ id: 'M-1', escopo: 'geral', playbooks: ['setor-a'] }),
+      doc({ id: 'M-2' }),
+      doc('lixo'),
+    ]
+    expect(itensQueSeAplicam('setor-a', {}, pbs, itens, [])).toEqual([])
+  })
+
+  it('playbook ou modelo inexistente é erro de quem chama, e não lista vazia', () => {
+    expect(() => itensQueSeAplicam('setor-x', {}, pbs, [], [])).toThrow('setor-x não existe')
+    expect(() => itensQueSeAplicam('setor-a', { modelo: 'fcff_normalizado' }, pbs, [], [])).toThrow(
+      'fcff_normalizado não está em modelos_habilitados',
+    )
+  })
+
+  it('não altera o que recebe (RP-008)', () => {
+    const itens = [doc({ id: 'M-1', escopo: 'geral', conceito_relacionado: 'taxa_de_desconto' })]
+    const antes = JSON.stringify([pbs, itens])
+    itensQueSeAplicam('setor-a', {}, pbs, itens, [])
+    expect(JSON.stringify([pbs, itens])).toBe(antes)
+  })
+})
+
+describe('D-138, o que cada playbook do repositório recebe', () => {
+  type Linha = [string, string | null, 'lista' | 'conceito' | 'geral']
+  const GERAIS_SEM_CONCEITO: Linha[] = [
+    ['M-001', null, 'geral'],
+    ['M-002', null, 'geral'],
+    ['M-004', null, 'geral'],
+    ['M-011', null, 'geral'],
+  ]
+  const taxa = (campo: string): Linha[] =>
+    ['M-003', 'M-013', 'M-014', 'M-018'].map((id) => [id, campo, 'conceito'])
+  const ordenar = (linhas: Linha[]) => [...linhas].sort((a, b) => a[0].localeCompare(b[0]))
+
+  const BANCOS: Linha[] = ordenar([
+    ...GERAIS_SEM_CONCEITO,
+    ...taxa('custo_capital_proprio_ke'),
+    ['M-005', null, 'lista'],
+    ['M-006', 'horizonte_anos', 'conceito'],
+    ['M-007', 'horizonte_anos', 'conceito'],
+    ['M-008', 'crescimento_perpetuidade', 'conceito'],
+    ['M-009', 'crescimento_perpetuidade', 'conceito'],
+    ['M-010', 'crescimento_perpetuidade', 'lista'],
+    ['M-012', 'horizonte_anos', 'conceito'],
+    ['M-015', 'crescimento_rwa', 'lista'],
+    ['M-016', 'basileia_alvo', 'lista'],
+    ['M-017', 'custo_capital_proprio_ke', 'lista'],
+    ['M-019', 'crescimento_rwa', 'lista'],
+    ['M-020', 'roe_projetado_por_ano', 'conceito'],
+  ])
+  const HEURISTICAS_BANCOS: Linha[] = [
+    ['H-001', 'roe_projetado_por_ano', 'lista'],
+    ['H-002', 'crescimento_rwa', 'lista'],
+    ['H-003', 'roe_projetado_por_ano', 'lista'],
+  ]
+  // A tabela esperada, um playbook por chave. Playbook novo em conhecimento/playbooks/
+  // sem linha aqui reprova, para ninguém deixar de declarar o que ele recebe: é a
+  // proteção contra erro de digitação em conceito, já que o vocabulário é livre
+  const ESPERADO: Record<string, { modelo?: string; mecanismos: Linha[]; heuristicas: Linha[] }[]> = {
+    'bancos-b3': [
+      { mecanismos: BANCOS, heuristicas: HEURISTICAS_BANCOS },
+      {
+        modelo: 'excess_return',
+        mecanismos: BANCOS.filter(([id]) => !['M-015', 'M-016', 'M-020'].includes(id)),
+        heuristicas: HEURISTICAS_BANCOS,
+      },
+    ],
+    'commodities-b3': [
+      {
+        mecanismos: ordenar([
+          ...GERAIS_SEM_CONCEITO,
+          ...taxa('taxa_desconto'),
+          ['M-008', 'crescimento_perpetuidade', 'conceito'],
+          ['M-009', 'crescimento_perpetuidade', 'conceito'],
+        ]),
+        heuristicas: [],
+      },
+    ],
+    'transmissao-energia-b3': [
+      { mecanismos: ordenar([...GERAIS_SEM_CONCEITO, ...taxa('taxa_desconto')]), heuristicas: [] },
+      // transmissão habilita a ddm, e o M-020 continua fora: lá não há retorno_projetado
+      {
+        modelo: 'ddm',
+        mecanismos: ordenar([...GERAIS_SEM_CONCEITO, ...taxa('taxa_desconto')]),
+        heuristicas: [],
+      },
+    ],
+  }
+
+  const playbooks = lerPasta('playbooks')
+  const mecanismos = lerPasta('mecanismos')
+  const heuristicas = lerPasta('heuristicas')
+
+  it('todo playbook do repositório tem linha na tabela esperada, e nenhuma linha sobra', () => {
+    const ids = playbooks.map(({ documento }) => (documento as { id: string }).id).sort()
+    expect(ids).toEqual(Object.keys(ESPERADO).sort())
+  })
+
+  for (const [id, casos] of Object.entries(ESPERADO)) {
+    for (const caso of casos) {
+      it(`${id}${caso.modelo ? ` com ${caso.modelo}` : ''}: ${caso.mecanismos.length} mecanismos e ${caso.heuristicas.length} heurísticas, cada um no seu campo`, () => {
+        const r = itensQueSeAplicam(
+          id,
+          caso.modelo === undefined ? {} : { modelo: caso.modelo },
+          playbooks,
+          mecanismos,
+          heuristicas,
+        )
+        const linhas = (tipo: string) =>
+          r.filter((i) => i.tipo === tipo).map((i): Linha => [i.id, i.campo, i.via])
+        expect(linhas('mecanismo')).toEqual(caso.mecanismos)
+        expect(linhas('heuristica')).toEqual(caso.heuristicas)
+      })
+    }
+  }
+
+  it('os números da D-138: 20, 10 e 8 mecanismos; 17 em bancos com excess_return', () => {
+    const conta = (id: string, modelo?: string) =>
+      itensQueSeAplicam(id, modelo ? { modelo } : {}, playbooks, mecanismos, heuristicas).filter(
+        (i) => i.tipo === 'mecanismo',
+      ).length
+    expect([
+      conta('bancos-b3'),
+      conta('commodities-b3'),
+      conta('transmissao-energia-b3'),
+      conta('bancos-b3', 'excess_return'),
+    ]).toEqual([20, 10, 8, 17])
   })
 })

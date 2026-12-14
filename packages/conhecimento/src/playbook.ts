@@ -119,6 +119,12 @@ export const PremissaDoUsuario = z.strictObject(
     subcampos: z.array(textoSemValorDePremissa('subcampos', 'RF-112')).optional(),
     // exibida ao lado do campo: não carrega valor nem qualifica desfecho (D-125)
     ajuda: textoSemValorNemProbabilidade('ajuda', 'RF-112').optional(),
+    // D-135, D-138: o conceito que a premissa representa, para o item de escopo
+    // geral achar o campo sem depender do nome. É nome, nunca valor. Tem os três
+    // filtros, e não só o de `subcampos`, porque o nome pode ir para a tela junto
+    // do campo: com o filtro do vizinho, "cenario mais provavel" passava (inspeção da
+    // PR 2a). Filtro a mais, e não exceção a filtro (D-062)
+    conceito: textoSemValorNemProbabilidade('conceito', 'RF-102, RF-112').optional(),
   },
   {
     error:
@@ -217,6 +223,40 @@ export const Deteccao = z.strictObject({
     .optional(),
 })
 
+/**
+ * D-135, D-138: dentro de um playbook, um conceito aparece em no máximo uma
+ * premissa. O item de escopo geral se liga ao campo pelo conceito, e com dois
+ * campos para o mesmo conceito ele não teria um campo só onde aparecer.
+ *
+ * Mora no schema, e não na checagem da pasta, porque é regra de um arquivo só:
+ * assim vale também no modo arquivo do CLI. A leitura é defensiva, porque roda
+ * mesmo quando outro campo do playbook está quebrado.
+ */
+function checarConceitoUnico(playbook: { premissas_do_usuario?: unknown }, ctx: z.RefinementCtx): void {
+  const premissas = playbook.premissas_do_usuario
+  if (!Array.isArray(premissas)) return
+  const camposPorConceito = new Map<string, string[]>()
+  for (const premissa of premissas) {
+    if (typeof premissa !== 'object' || premissa === null) continue
+    const { campo, conceito } = premissa as { campo?: unknown; conceito?: unknown }
+    if (typeof conceito !== 'string' || conceito.trim() === '') continue
+    const chave = conceito.trim()
+    const nome = typeof campo === 'string' ? campo.trim() : '?'
+    camposPorConceito.set(chave, [...(camposPorConceito.get(chave) ?? []), nome])
+  }
+  for (const [conceito, campos] of camposPorConceito) {
+    if (campos.length < 2) continue
+    ctx.addIssue({
+      code: 'custom',
+      path: ['premissas_do_usuario'],
+      message:
+        `RF-102, D-135: o conceito ${conceito} aparece em mais de uma premissa do playbook ` +
+        `(${campos.join(', ')}). Um conceito aparece em no máximo uma premissa, senão o item ` +
+        'de escopo geral que aponta o conceito não tem um campo só onde aparecer',
+    })
+  }
+}
+
 /** RF-102: os campos que um playbook setorial precisa declarar. */
 export const Playbook = z.strictObject({
   id: texto('id', 'RF-102'),
@@ -258,6 +298,10 @@ export const Playbook = z.strictObject({
     .nullish(),
   fonte: texto('fonte', 'RF-102'),
   confianca: Confianca.optional(),
+}).superRefine(checarConceitoUnico, {
+  // roda mesmo com outro campo quebrado, porque lê só os pares campo e conceito
+  // e não depende do resto do playbook (o limite da D-073 não vale aqui)
+  when: (payload) => typeof payload.value === 'object' && payload.value !== null,
 }).superRefine((playbook, ctx) => {
   // D-116: lista por ano tem o tamanho do horizonte, e o horizonte é premissa do
   // playbook. Sem ela, a lista não tem tamanho definido

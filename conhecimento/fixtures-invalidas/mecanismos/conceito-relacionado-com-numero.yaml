@@ -1,0 +1,9 @@
+# Quebra RF-112 e RP-006 no RF-125: conceito_relacionado com percentual. O campo novo
+# passa pelo mesmo filtro dos vizinhos (D-062). Valida em todo o resto. Texto sintético.
+# No schema dá uma mensagem só. Na pasta, a checagem cruzada acusa também que o conceito
+# não existe em playbook nenhum, o que é consequência e não segunda regra: o mesmo filtro
+# barra esse texto no conceito da premissa, então ele não pode existir em playbook algum.
+id: M-925
+escopo: geral
+conceito_relacionado: "taxa de 12%"
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

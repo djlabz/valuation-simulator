@@ -1,0 +1,6 @@
+# Quebra RF-125 pela D-135: declara playbooks e escopo, e o item declara um dos dois.
+# Valida em todo o resto. Texto sintético.
+id: M-920
+playbooks: [transmissao-energia-b3]
+escopo: geral
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

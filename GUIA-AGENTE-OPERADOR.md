@@ -43,8 +43,11 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    mostrado ao usuário como fato, nunca como escolha sua.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
    peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook e explicar o mecanismo de
-   cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). Não
-   pode propor valor.
+   cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). O item
+   se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
+   `conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com
+   `escopo: geral` e sem conceito vale para todo playbook. As notas do ativo calculado, quando
+   houver, estão em `conhecimento/notas/`, pelo campo `ativo`. Não pode propor valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4.
 9. **Rode o comando:**
 
@@ -170,6 +173,7 @@ E mais:
 | Playbooks | `conhecimento/playbooks/` |
 | Mecanismos de cálculo | `conhecimento/mecanismos/` |
 | Heurísticas de leitura | `conhecimento/heuristicas/` |
+| Notas de ativo | `conhecimento/notas/` |
 | Premissas de interpretação da engine | `docs/premissas-de-interpretacao-<engine>.md` |
 | Restrições permanentes | seção 2 do `CLAUDE.md` (RP-001 a RP-008) |
 | Comando | `tools/calcular/` |

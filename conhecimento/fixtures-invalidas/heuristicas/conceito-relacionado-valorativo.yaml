@@ -1,0 +1,16 @@
+# Quebra RP-004 no RF-107: conceito_relacionado com vocabulário valorativo. O campo
+# novo passa pelos três filtros de texto (D-062, D-125). Valida em todo o resto.
+# No schema dá uma mensagem só. Na pasta, a checagem cruzada acusa também que o conceito
+# não existe em playbook nenhum, o que é consequência e não segunda regra: o mesmo filtro
+# barra esse texto no conceito da premissa, então ele não pode existir em playbook algum.
+id: H-924
+escopo: geral
+conceito_relacionado: "papel barato"
+aplica_em: [release_resultados]
+onde_olhar: "Secao qualquer do release"
+o_que_verificar: "Item qualquer"
+por_que_importa: "Altera o fluxo projetado"
+acao_do_agente: sinalizar_ao_usuario
+severidade: informativo
+confianca: alta
+fonte: "Fixture de teste"

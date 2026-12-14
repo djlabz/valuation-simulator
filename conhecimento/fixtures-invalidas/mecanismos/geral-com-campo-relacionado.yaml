@@ -1,0 +1,7 @@
+# Quebra RF-125 pela D-135: item de escopo geral apontando campo pelo nome. O campo
+# existe em dois playbooks, e o defeito é só a forma. Valida em todo o resto.
+# Texto sintético.
+id: M-923
+escopo: geral
+campo_relacionado: taxa_desconto
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

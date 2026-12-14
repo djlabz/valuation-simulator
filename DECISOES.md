@@ -3972,3 +3972,34 @@ ativo na PR de implementação da D-135.
 
 **Descartado.** Nota escrita direto da fala, sem documento: a fonte que sustenta nota de ativo é o
 documento da companhia sobre ela mesma (D-096), e fala de terceiro sobre a empresa não é isso.
+
+### D-138. Quatro conceitos de premissa e a reclassificação dos mecanismos para a camada geral (aplica a D-135)
+
+**Decisão.**
+
+1. Os playbooks declaram quatro conceitos, cada um em uma premissa:
+
+| Conceito | `bancos-b3` | `commodities-b3` | `transmissao-energia-b3` |
+|---|---|---|---|
+| `taxa_de_desconto` | `custo_capital_proprio_ke` | `taxa_desconto` | `taxa_desconto` |
+| `crescimento_na_perpetuidade` | `crescimento_perpetuidade` | `crescimento_perpetuidade` | não tem |
+| `horizonte_de_projecao` | `horizonte_anos` | não tem | não tem |
+| `retorno_projetado` | `roe_projetado_por_ano` | não tem | não tem |
+
+2. Passam a escopo geral, sem mudança de texto:
+   - sem conceito: M-001, M-002, M-004 e M-011;
+   - com o conceito `taxa_de_desconto`: M-003, M-013, M-014 e M-018;
+   - com o conceito `crescimento_na_perpetuidade`: M-008 e M-009;
+   - com o conceito `horizonte_de_projecao`: M-006, M-007 e M-012;
+   - com o conceito `retorno_projetado` e o modelo `ddm`: M-020.
+3. Continuam com lista de playbooks, só `bancos-b3`: M-005, M-010, M-015, M-016, M-017, M-019, H-001, H-002 e H-003. M-005, M-010 e M-017 entram na lista de `seguradoras-b3` quando esse playbook existir.
+4. Fica registrado um limite da D-135: item que depende de dois conceitos ao mesmo tempo não cabe no escopo geral. Hoje é um caso, o M-017, e a D-135 não muda por ele.
+5. Se a implementação precisar trocar o nome de um conceito, a PR diz qual e por quê, e o curador aprova antes do merge.
+
+**Motivo.** O curador aprovou a tabela em 13/12/2026, item por item, como manda a D-135. A base é a leitura do estudo `docs/pesquisa/estudo-camadas-geral-grupo-ativo-2026-12.md` e a varredura dos dez inventários feita no mesmo dia, cujo relatório está fora do git, em `ingest/runs/_estudo-camada-geral-2026-12-13/relatorio-parte2.md`. Nela o mesmo autor volta à taxa de desconto em quatro runs, à perpetuidade em cinco, ao horizonte em três e à premissa como escolha de quem calcula em três, inclusive em vídeos de seguradora e num vídeo geral. Pela D-129 é uma fonte só. O M-020 só aparece em vídeo de banco, e entra como geral porque o texto dele não fala de banco.
+
+**Por que três itens de conceito geral ficam com lista.** O M-005 diz que a empresa não tem prazo para acabar, o que é falso em transmissão, onde o fluxo termina no vencimento da concessão (R-002), e esbarra na reserva finita em commodities (R-204). O M-010 fala de dividendo e de patrimônio, que a `fcff_normalizado` não projeta, e pelo conceito de perpetuidade apareceria em commodities. O M-017 depende da taxa e da perpetuidade ao mesmo tempo: pelo conceito da taxa apareceria em transmissão, que não tem perpetuidade (R-001).
+
+**Efeito.** `commodities-b3` passa de zero para dez mecanismos e `transmissao-energia-b3` de zero para oito. `bancos-b3` continua com os vinte.
+
+**Descartado.** Apontar o M-017 para o conceito de crescimento na perpetuidade: tiraria o item do campo da taxa, onde o curador o pôs. Lista de exceção por item: já descartada na D-135.

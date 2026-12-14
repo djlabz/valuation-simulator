@@ -1,4 +1,4 @@
 id: M-012
-playbooks: [bancos-b3]
-campo_relacionado: horizonte_anos
+escopo: geral
+conceito_relacionado: horizonte_de_projecao
 texto: "Um horizonte de projeção maior deixa mais anos de crescimento projetado antes de o cálculo passar para a perpetuidade."

@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.7.2
-**Data:** 6 de dezembro de 2026
+**Versão:** 2.8.0
+**Data:** 13 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.7.2:** o conhecimento ganha a camada geral acima do playbook (D-135). Mecanismo de cálculo e heurística em arquivo próprio declaram `playbooks` ou `escopo: geral`, um dos dois; item de escopo geral aponta premissa por `conceito_relacionado`, e não pelo nome do campo, e a premissa do playbook pode declarar o `conceito` que representa, em no máximo uma premissa por playbook. Os três playbooks declaram os conceitos da D-138: `bancos-b3` vai para 0.8.0, `commodities-b3` para 0.5.0 e `transmissao-energia-b3` para 0.10.0, e 14 mecanismos passam a escopo geral, sem mudança de texto. Muda a seção 1.4, a 2.1, o RF-102, o RF-106, o RF-107 e o RF-125. Minor pelo critério da D-078: muda a estrutura de premissa e de item de conhecimento. O RF-203 e o aviso do que cada camada trouxe ficam para a etapa seguinte.
 
 **Alterações desde 2.7.1:** o validador da pasta `conhecimento/` passa a exigir, em mecanismo e em heurística de arquivo próprio, nome de arquivo igual ao `id` e `id` sem repetição na pasta (D-132). Patch pelo critério da D-078: regra de validação, sem campo novo.
 
@@ -105,12 +107,13 @@ A distinção operante não é entre exibir ou não exibir número. É entre **d
 Do geral ao específico, com precedência crescente:
 
 ```
-Playbook setorial     ->  metodologia do setor         (transmissao-energia-b3)
-  └─ Nota de ativo    ->  característica estrutural     (companhia verticalizada)
-       └─ Evento      ->  circunstância temporária      (passivo em discussão)
+Geral                   ->  vale em todo setor            (valor presente de fluxo futuro)
+  └─ Playbook setorial  ->  metodologia do setor          (transmissao-energia-b3)
+       └─ Nota de ativo ->  característica estrutural     (companhia verticalizada)
+            └─ Evento   ->  circunstância temporária      (passivo em discussão)
 ```
 
-Camada mais específica restringe a mais geral. Nenhuma contraria regras duras.
+As camadas somam: num cálculo valem os itens gerais, os do playbook do setor e as notas e eventos vigentes do ativo. Camada mais específica restringe a mais geral. Nenhuma contraria regras duras. A camada geral não tem arquivo próprio: é o mecanismo de cálculo ou a heurística em arquivo próprio que declara `escopo: geral` no lugar da lista de playbooks, e se liga à premissa pelo conceito que cada playbook declara (RF-125, D-135).
 
 ### 1.5. Modelo de distribuição
 
@@ -122,7 +125,7 @@ Três modos de uso, com o mesmo core e as mesmas restrições (D-118). Modo repo
 
 ### 2.1. Dentro do escopo da v1
 
-Mercado B3, moeda BRL, setores de Transmissão, Bancos e Commodities. Busca automática com fallback manual guiado. Cotação viva durante o pregão, com variação do dia e DY. Servidor MCP. Base de conhecimento em quatro níveis (playbook, heurística, nota de ativo, evento), mais mecanismos de cálculo (RF-125, D-120), com pipeline de ingestão e área de anexo. Composição de premissas por CAPM e tabela de sensibilidade. Até cinco cenários nomeados, com ponderação opcional. Alertas de preço configuráveis. Snapshot de auditoria imutável. Persistência em SQLite.
+Mercado B3, moeda BRL, setores de Transmissão, Bancos e Commodities. Busca automática com fallback manual guiado. Cotação viva durante o pregão, com variação do dia e DY. Servidor MCP. Base de conhecimento em quatro camadas, do geral ao específico (geral, playbook, nota de ativo, evento, seção 1.4), com heurística de leitura e mecanismo de cálculo de escopo geral ou ligados a playbooks (RF-106, RF-125, D-120, D-135), com pipeline de ingestão e área de anexo. Composição de premissas por CAPM e tabela de sensibilidade. Até cinco cenários nomeados, com ponderação opcional. Alertas de preço configuráveis. Snapshot de auditoria imutável. Persistência em SQLite.
 
 ### 2.2. Fora do escopo da v1
 
@@ -205,12 +208,12 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 | ID | Requisito |
 |---|---|
 | RF-101 | Todo conhecimento é carregado e validado no boot. Arquivo malformado impede a inicialização com erro explícito |
-| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Horizonte de projeção é declarado quando o setor o deriva de fato. Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
+| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Horizonte de projeção é declarado quando o setor o deriva de fato. Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
 | RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia. Pode declarar `ajuda`, que diz o que o campo é, com as restrições da `ajuda` de premissa (RF-112, D-131) |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
-| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125). Heurística em arquivo próprio declara `playbooks`, lista com pelo menos um id de playbook existente, e `campo_relacionado`, quando declarado, tem que ser premissa do usuário em todos os playbooks da lista (D-131). O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta (D-132) |
-| RF-107 | Heurística pode vincular-se a uma premissa por `campo_relacionado`, e então o alerta aparece junto ao campo no momento do preenchimento |
+| RF-106 | Heurística de leitura declara onde olhar, o que verificar, por que importa, severidade (`informativo` ou `bloqueia_ate_ciente`) e confiança (`alta`, `media`, `baixa`). `fonte` é opcional e é preenchida quando a heurística se apoia em documento da companhia ou em norma (D-108). Percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` só são aceitos quando a heurística tem `fonte`; em `onde_olhar`, percentual e valor em reais não são aceitos, e número decimal é (D-111). `o_que_verificar` e `por_que_importa` não qualificam probabilidade de desfecho (RP-007, D-125). Heurística em arquivo próprio declara `playbooks`, lista com pelo menos um id de playbook existente, ou `escopo: geral`, um dos dois (D-131, D-135). Com `playbooks`, `campo_relacionado`, quando declarado, tem que ser premissa do usuário em todos os playbooks da lista. Com `escopo: geral`, `campo_relacionado` não é aceito, e `conceito_relacionado`, quando declarado, tem que ser o `conceito` de premissa de pelo menos um playbook. O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta (D-132) |
+| RF-107 | Heurística pode vincular-se a uma premissa por `campo_relacionado`, e então o alerta aparece junto ao campo no momento do preenchimento. Heurística de escopo geral se vincula por `conceito_relacionado`, e o alerta aparece junto à premissa que declara esse conceito em cada playbook (D-135) |
 | RF-108 | Heurísticas com `divergencia: true` apresentam as visões conflitantes lado a lado, sem que o sistema escolha uma |
 | RF-109 | Nota de ativo registra característica estrutural de uma empresa. Pode restringir modelos habilitados e adicionar heurísticas. Não pode ampliar a lista de modelos, alterar regras duras ou múltiplos bloqueados |
 | RF-110 | Evento registra circunstância temporária e exige `validade_ate` e `revisar_em`. Evento sem prazo é rejeitado na ingestão. Evento vencido é ocultado automaticamente |
@@ -263,7 +266,7 @@ Todo alerta gerado por heurística, nota ou evento segue quatro blocos. A estrut
 
 | ID | Requisito |
 |---|---|
-| RF-125 | Mecanismo de cálculo explica o efeito de uma premissa ou de uma parte do modelo no resultado, do que uma premissa é composta, ou o que usar uma premissa supõe. Os mecanismos se leem em conjunto, e cada um não precisa dizer, sozinho, o efeito no resultado (D-127). Declara `id`, `playbooks` e `texto`. `playbooks` é lista com pelo menos um id, e cada um tem que existir. Pode declarar `modelo`, que precisa estar entre os modelos habilitados de todos os playbooks da lista, e `campo_relacionado`, que precisa ser premissa do usuário em todos eles. Vários mecanismos podem apontar o mesmo campo, e um mecanismo pode não apontar campo nenhum. Não aponta documento, não tem severidade e não gera alerta (RF-106, RF-116). Nenhum campo de texto contém percentual, número decimal ou valor em reais (RF-112) nem vocabulário valorativo (RP-004), nem qualificação de probabilidade de desfecho (RP-007, D-125). Não liga característica de empresa a ponta de faixa de referência nem marca ponto dentro dela (D-120). O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta (D-132) |
+| RF-125 | Mecanismo de cálculo explica o efeito de uma premissa ou de uma parte do modelo no resultado, do que uma premissa é composta, ou o que usar uma premissa supõe. Os mecanismos se leem em conjunto, e cada um não precisa dizer, sozinho, o efeito no resultado (D-127). Declara `id`, `texto` e `playbooks` ou `escopo: geral`, um dos dois (D-135). Com `playbooks`, lista com pelo menos um id, cada um tem que existir; pode declarar `modelo`, que precisa estar entre os modelos habilitados de todos os playbooks da lista, e `campo_relacionado`, que precisa ser premissa do usuário em todos eles. Com `escopo: geral`, `campo_relacionado` não é aceito; pode declarar `conceito_relacionado` e `modelo`, e se aplica a todo playbook que tem premissa com aquele `conceito` e habilita aquele modelo, e a todo playbook quando não declara nenhum dos dois. Item de escopo geral tem que valer em pelo menos um playbook: algum playbook tem premissa com o conceito, algum habilita o modelo, e, declarados os dois, o mesmo playbook tem os dois (D-135, D-138). Item que depende de dois conceitos ao mesmo tempo não cabe no escopo geral e continua com lista (D-138). Vários mecanismos podem apontar o mesmo campo, e um mecanismo pode não apontar campo nenhum. Não aponta documento, não tem severidade e não gera alerta (RF-106, RF-116). Nenhum campo de texto contém percentual, número decimal ou valor em reais (RF-112) nem vocabulário valorativo (RP-004), nem qualificação de probabilidade de desfecho (RP-007, D-125). Não liga característica de empresa a ponta de faixa de referência nem marca ponto dentro dela (D-120). O nome do arquivo em pasta própria é o `id`, e o `id` não se repete na pasta (D-132) |
 
 > **Por que mecanismo não é heurística.** A heurística diz onde ler no documento e do que desconfiar, e por isso aponta documento e gera alerta. O mecanismo diz o que o valor faz na conta, e não depende de documento nenhum. Forçar um no formato do outro obrigaria a preencher campo com conteúdo que ninguém pediu (RNF-013).
 
@@ -555,7 +558,7 @@ Conteúdo integral. Ao migrar para repositório, cada bloco torna-se um arquivo 
 
 ```yaml
 id: transmissao-energia-b3
-versao: 0.9.0
+versao: 0.10.0
 mercado: B3
 nome_exibicao: "Transmissão de Energia Elétrica"
 
@@ -649,6 +652,7 @@ inputs_obrigatorios:
 
 premissas_do_usuario:
   - campo: taxa_desconto
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
     composicao_disponivel: capm
@@ -687,7 +691,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.7.0
+versao: 0.8.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -810,6 +814,7 @@ premissas_do_usuario:
     subcampos: [nominal, real]
     default: null
   - campo: roe_projetado_por_ano
+    conceito: retorno_projetado
     obrigatorio: true
     tipo: lista_por_ano
     default: null
@@ -817,6 +822,7 @@ premissas_do_usuario:
     obrigatorio: true
     default: null
   - campo: custo_capital_proprio_ke
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
     composicao_disponivel: capm
@@ -831,9 +837,11 @@ premissas_do_usuario:
     tipo: lista_por_ano
     default: null
   - campo: horizonte_anos
+    conceito: horizonte_de_projecao
     obrigatorio: true
     default: null
   - campo: crescimento_perpetuidade
+    conceito: crescimento_na_perpetuidade
     obrigatorio: true
     default: null
     ajuda: "Quanto a empresa cresce na perpetuidade: uma taxa de crescimento aplicada todo ano, para sempre."
@@ -848,7 +856,7 @@ fonte: "Guia de Valuation Setorial, seção 1"
 
 ```yaml
 id: commodities-b3
-versao: 0.4.0
+versao: 0.5.0
 mercado: B3
 nome_exibicao: "Produtoras de Commodities (price takers)"
 
@@ -930,10 +938,12 @@ premissas_do_usuario:
     obrigatorio: true
     default: null
   - campo: taxa_desconto
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
     composicao_disponivel: capm
   - campo: crescimento_perpetuidade
+    conceito: crescimento_na_perpetuidade
     obrigatorio: true
     default: null
     ajuda: "Reserva finita pode justificar g igual ou abaixo de zero"
