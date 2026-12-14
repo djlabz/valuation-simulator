@@ -1,5 +1,13 @@
 import { z, type RefinementCtx } from 'zod'
-import { Confianca, primeiroValor, texto, textoSemProbabilidade } from './comum'
+import {
+  Confianca,
+  escopoGeral,
+  primeiroValor,
+  refinarEscopo,
+  texto,
+  textoSemProbabilidade,
+  textoSemValorNemProbabilidade,
+} from './comum'
 
 /** Severidade de heurística (RF-106). Não confundir com a de múltiplo bloqueado. */
 export const SeveridadeHeuristica = z.enum(['informativo', 'bloqueia_ate_ciente'], {
@@ -117,13 +125,24 @@ export type Heuristica = z.infer<typeof Heuristica>
 /**
  * Heurística em arquivo próprio, em `conhecimento/heuristicas/<id>.yaml` (D-131).
  *
- * Declara a lista de playbooks a que se aplica, como o mecanismo (D-120). Sem a
- * lista, o `campo_relacionado` só podia ser conferido contra a união das premissas
- * de todos os playbooks, e um campo que existe em bancos passava numa heurística
- * escrita para transmissão. O que o schema não faz sozinho, porque exige ler os
- * playbooks, mora em `validarHeuristicasContraPlaybooks`: cada playbook da lista
- * existe, e `campo_relacionado`, quando declarado, é premissa do usuário em todos.
+ * Declara a lista de playbooks a que se aplica, como o mecanismo (D-120), ou o
+ * escopo geral (D-135), um dos dois. Sem a lista, o `campo_relacionado` só podia
+ * ser conferido contra a união das premissas de todos os playbooks, e um campo
+ * que existe em bancos passava numa heurística escrita para transmissão. Com o
+ * escopo geral, a heurística aponta a premissa pelo conceito, em
+ * `conceito_relacionado`, e não pelo nome. A forma mora em `refinarEscopo`.
+ *
+ * `conceito_relacionado` tem os três filtros de texto, valorativo, valor de premissa
+ * e probabilidade (D-062, D-125). Heurística não tem `modelo`, e o escopo geral não
+ * lhe dá um.
+ *
+ * O que o schema não faz sozinho, porque exige ler os playbooks, mora em
+ * `validarHeuristicasContraPlaybooks`: com a lista, cada playbook existe, e
+ * `campo_relacionado`, quando declarado, é premissa do usuário em todos; com o
+ * escopo geral, o conceito existe em pelo menos um playbook.
  */
+const [refinamentoDeEscopo, opcoesDeEscopo] = refinarEscopo('RF-106, RF-107')
+
 export const HeuristicaEmArquivo = z
   .strictObject({
     ...camposDeHeuristica,
@@ -135,8 +154,18 @@ export const HeuristicaEmArquivo = z
       .min(1, {
         error:
           'RF-106, D-131: playbooks da heurística em arquivo próprio precisa de pelo menos um id',
-      }),
+      })
+      .optional(),
+    escopo: escopoGeral('RF-106, RF-107').optional(),
+    // os três filtros, e não só o do vizinho campo_relacionado: com o filtro do
+    // vizinho, "taxa de 12%" passava no schema e só a checagem da pasta barrava
+    // (inspeção da PR 2a). Filtro a mais, e não exceção a filtro (D-062)
+    conceito_relacionado: textoSemValorNemProbabilidade(
+      'conceito_relacionado',
+      'RF-107, D-135',
+    ).optional(),
   })
   .superRefine(refinarHeuristica)
+  .superRefine(refinamentoDeEscopo, opcoesDeEscopo)
 
 export type HeuristicaEmArquivo = z.infer<typeof HeuristicaEmArquivo>

@@ -1,0 +1,8 @@
+# Quebra RF-125 pela D-135: o conceito existe só em bancos-b3 e o modelo só em
+# commodities-b3, e nenhum playbook tem os dois juntos. Cada um sozinho existe, então
+# a fixture exercita só o "mesmo playbook". Valida no schema. Texto sintético.
+id: M-928
+escopo: geral
+conceito_relacionado: retorno_projetado
+modelo: fcff_normalizado
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

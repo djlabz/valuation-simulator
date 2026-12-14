@@ -1,0 +1,7 @@
+# Quebra RF-125 pela D-135: item com lista de playbooks apontando conceito, que é de
+# item de escopo geral. O conceito existe no playbook da lista, e o defeito é só a
+# forma. Valida em todo o resto. Texto sintético.
+id: M-924
+playbooks: [transmissao-energia-b3]
+conceito_relacionado: taxa_de_desconto
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

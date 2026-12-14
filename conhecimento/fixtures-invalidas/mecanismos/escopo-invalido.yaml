@@ -1,0 +1,5 @@
+# Quebra RF-125 pela D-135: escopo com valor que não é geral. Valida em todo o resto.
+# Texto sintético.
+id: M-922
+escopo: setor
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

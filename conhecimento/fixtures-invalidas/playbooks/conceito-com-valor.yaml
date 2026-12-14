@@ -1,0 +1,36 @@
+# Quebra RF-112 e RP-006: conceito de premissa com percentual. O conceito é nome e tem
+# os três filtros de texto (D-062, D-125). Valida em todo o resto. Texto sintético.
+id: fixture-setor
+versao: 0.1.0
+mercado: B3
+nome_exibicao: "Setor de fixture"
+deteccao:
+  sinais_fortes:
+    - regulador: FIXTURE
+multiplos_bloqueados:
+  - metrica: "P/L"
+    severidade: alerta
+    motivo: "motivo exibivel qualquer"
+modelos_habilitados: [ddm]
+horizonte_projecao:
+  tipo: convencao_setorial
+  anos: 10
+  ajustavel_pelo_usuario: true
+regras_duras:
+  - id: R-900
+    validador: validarQualquerCoisa
+    mensagem: "mensagem da regra dura"
+modos:
+  - id: unico
+    label: "Modo unico"
+    precisao: alta
+    inputs: [entrada]
+inputs_obrigatorios:
+  - campo: entrada
+    onde_encontrar: "Release de resultados, secao qualquer"
+premissas_do_usuario:
+  - campo: premissa_a
+    conceito: "taxa de 12%"
+    obrigatorio: true
+    default: null
+fonte: "Fixture de teste"

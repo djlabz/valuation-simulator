@@ -1,5 +1,5 @@
 id: bancos-b3
-versao: 0.7.0
+versao: 0.8.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -122,6 +122,7 @@ premissas_do_usuario:
     subcampos: [nominal, real]
     default: null
   - campo: roe_projetado_por_ano
+    conceito: retorno_projetado
     obrigatorio: true
     tipo: lista_por_ano
     default: null
@@ -129,6 +130,7 @@ premissas_do_usuario:
     obrigatorio: true
     default: null
   - campo: custo_capital_proprio_ke
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
     composicao_disponivel: capm
@@ -143,9 +145,11 @@ premissas_do_usuario:
     tipo: lista_por_ano
     default: null
   - campo: horizonte_anos
+    conceito: horizonte_de_projecao
     obrigatorio: true
     default: null
   - campo: crescimento_perpetuidade
+    conceito: crescimento_na_perpetuidade
     obrigatorio: true
     default: null
     ajuda: "Quanto a empresa cresce na perpetuidade: uma taxa de crescimento aplicada todo ano, para sempre."

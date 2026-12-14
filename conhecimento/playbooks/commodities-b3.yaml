@@ -1,5 +1,5 @@
 id: commodities-b3
-versao: 0.4.0
+versao: 0.5.0
 mercado: B3
 nome_exibicao: "Produtoras de Commodities (price takers)"
 
@@ -81,10 +81,12 @@ premissas_do_usuario:
     obrigatorio: true
     default: null
   - campo: taxa_desconto
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
     composicao_disponivel: capm
   - campo: crescimento_perpetuidade
+    conceito: crescimento_na_perpetuidade
     obrigatorio: true
     default: null
     ajuda: "Reserva finita pode justificar g igual ou abaixo de zero"

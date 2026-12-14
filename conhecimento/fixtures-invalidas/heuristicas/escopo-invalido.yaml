@@ -1,0 +1,12 @@
+# Quebra RF-106 pela D-135: escopo com valor que não é geral. Valida em todo o resto.
+# Texto sintético.
+id: H-921
+escopo: setor
+aplica_em: [release_resultados]
+onde_olhar: "Secao qualquer do release"
+o_que_verificar: "Item qualquer"
+por_que_importa: "Altera o fluxo projetado"
+acao_do_agente: sinalizar_ao_usuario
+severidade: informativo
+confianca: alta
+fonte: "Fixture de teste"

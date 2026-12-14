@@ -1,5 +1,5 @@
 id: transmissao-energia-b3
-versao: 0.9.0
+versao: 0.10.0
 mercado: B3
 nome_exibicao: "Transmissão de Energia Elétrica"
 
@@ -93,6 +93,7 @@ inputs_obrigatorios:
 
 premissas_do_usuario:
   - campo: taxa_desconto
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
     composicao_disponivel: capm

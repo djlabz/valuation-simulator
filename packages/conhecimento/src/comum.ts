@@ -307,6 +307,85 @@ export const textoSemValorNemProbabilidade = (campo: string, requisito: string) 
   })
 
 /**
+ * `escopo` de mecanismo e de heurística em arquivo próprio (D-135, D-138). O único
+ * valor é `geral`: o item vale em todo playbook, ou em todo playbook que tem a
+ * premissa com o conceito que ele aponta. Item de grupo não declara `escopo`, e
+ * sim a lista de playbooks.
+ */
+export const escopoGeral = (requisito: string) =>
+  z.literal('geral', {
+    error:
+      `${requisito}, D-135: escopo só aceita geral. Item que vale para playbooks ` +
+      'nomeados declara a lista em playbooks, e não escopo',
+  })
+
+/**
+ * As regras de forma do escopo (D-135, D-138), comuns ao mecanismo e à heurística
+ * em arquivo próprio:
+ *
+ * - declara `playbooks` ou `escopo: geral`, um dos dois, nunca os dois, nunca
+ *   nenhum;
+ * - com `escopo: geral`, aponta premissa por `conceito_relacionado`, e não por
+ *   `campo_relacionado`, porque o nome do campo muda de playbook para playbook;
+ * - com `playbooks`, aponta pelo nome, e `conceito_relacionado` não é aceito.
+ *
+ * Por que refine com `when` e não união de dois objetos estritos. A união recusava
+ * a forma, mas, quando as duas formas falham, o zod devolve uma mensagem só, da
+ * união, e engole os erros de campo de dentro: um mecanismo com as duas chaves e
+ * texto valorativo saía sem a mensagem de RP-004. O refine comum tem o problema
+ * oposto, o da D-073: não roda quando outro campo está quebrado. Com `when`, ele
+ * roda sempre que o valor é objeto, então a regra de forma e os erros de campo
+ * aparecem juntos. Ele lê só a presença das chaves, e não depende de o resto estar
+ * válido.
+ */
+export function refinarEscopo(requisito: string) {
+  const refinamento = (item: Record<string, unknown>, ctx: RefinementCtx): void => {
+    const temPlaybooks = item['playbooks'] !== undefined
+    const temEscopo = item['escopo'] !== undefined
+    const forma =
+      'Declara um dos dois: playbooks, quando vale para os playbooks da lista, ou ' +
+      'escopo: geral, quando vale para todo playbook que tem o conceito que aponta'
+    if (temPlaybooks && temEscopo) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${requisito}, D-135: o item declara playbooks e escopo. ${forma}`,
+      })
+      return
+    }
+    if (!temPlaybooks && !temEscopo) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${requisito}, D-135: o item não declara playbooks nem escopo. ${forma}`,
+      })
+      return
+    }
+    if (temEscopo && item['campo_relacionado'] !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['campo_relacionado'],
+        message:
+          `${requisito}, D-135: item de escopo geral não aponta campo pelo nome, porque o ` +
+          'nome muda de playbook para playbook. Aponta o conceito, em conceito_relacionado',
+      })
+    }
+    if (temPlaybooks && item['conceito_relacionado'] !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['conceito_relacionado'],
+        message:
+          `${requisito}, D-135: item com lista de playbooks aponta o campo pelo nome, em ` +
+          'campo_relacionado. conceito_relacionado é de item de escopo geral',
+      })
+    }
+  }
+  const opcoes = {
+    when: (payload: { value: unknown }) =>
+      typeof payload.value === 'object' && payload.value !== null && !Array.isArray(payload.value),
+  }
+  return [refinamento, opcoes] as const
+}
+
+/**
  * Faixa de referência (RF-113).
  *
  * strictObject de propósito: chave desconhecida é recusada, e é isso que barra

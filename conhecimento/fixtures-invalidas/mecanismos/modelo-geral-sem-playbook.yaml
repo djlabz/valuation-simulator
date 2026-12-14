@@ -1,0 +1,6 @@
+# Quebra RF-125 pela D-135: item de escopo geral com modelo que nenhum playbook
+# habilita, e por isso não aparece em lugar nenhum. Valida no schema. Texto sintético.
+id: M-927
+escopo: geral
+modelo: modelo_que_nao_existe
+texto: "Texto sintetico de fixture, sem afirmacao sobre setor ou empresa"

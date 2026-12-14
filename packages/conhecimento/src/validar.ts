@@ -56,26 +56,38 @@ const IdentidadeDeVinculo = z.object({
  */
 const IdDePlaybook = z.object({ id: identificador() })
 
+/** Premissa lida pelas checagens: o nome do campo e o conceito, quando há (D-135). */
+const PremissaLida = z.object({ campo: identificador(), conceito: identificador().optional() })
+
 const AlvosDeMecanismo = z.object({
   modelos_habilitados: z.array(identificador()),
-  premissas_do_usuario: z.array(z.object({ campo: identificador() })),
+  premissas_do_usuario: z.array(PremissaLida),
 })
 
+/**
+ * Leitura mínima de mecanismo. Lista e escopo são os dois opcionais aqui porque a
+ * forma, um dos dois, é do schema (D-135); a checagem cruzada só olha o item que
+ * tem exatamente um.
+ */
 const IdentidadeDeMecanismo = z.object({
-  playbooks: z.array(identificador()),
+  playbooks: z.array(identificador()).optional(),
+  escopo: z.literal('geral').optional(),
   modelo: identificador().optional(),
   campo_relacionado: identificador().optional(),
+  conceito_relacionado: identificador().optional(),
 })
 
 /** O que a heurística em arquivo próprio confere no playbook: só as premissas (D-131). */
 const AlvosDeHeuristica = z.object({
-  premissas_do_usuario: z.array(z.object({ campo: identificador() })),
+  premissas_do_usuario: z.array(PremissaLida),
 })
 
-/** Leitura mínima da heurística em arquivo próprio, para a checagem da D-131. */
+/** Leitura mínima da heurística em arquivo próprio, para a checagem da D-131 e da D-135. */
 const IdentidadeDeHeuristicaEmArquivo = z.object({
-  playbooks: z.array(identificador()),
+  playbooks: z.array(identificador()).optional(),
+  escopo: z.literal('geral').optional(),
   campo_relacionado: identificador().optional(),
+  conceito_relacionado: identificador().optional(),
 })
 
 const IdentidadeDeNota = z.object({
@@ -388,7 +400,18 @@ export function validarMecanismosContraPlaybooks(
   for (const { caminho, documento } of mecanismos) {
     const analisado = IdentidadeDeMecanismo.safeParse(documento)
     if (!analisado.success) continue
-    const { playbooks: ids, modelo, campo_relacionado: campo } = analisado.data
+    const { playbooks: ids, escopo, modelo, campo_relacionado: campo } = analisado.data
+    if (escopo === 'geral' && ids === undefined) {
+      problemas.push(
+        ...conferirItemGeral(caminho, 'RF-125', alvosPorPlaybook, {
+          conceito: analisado.data.conceito_relacionado,
+          modelo,
+        }),
+      )
+      continue
+    }
+    // os dois ou nenhum: a forma já foi recusada pelo schema (D-135)
+    if (ids === undefined || escopo !== undefined) continue
 
     for (const id of ids) {
       if (!alvosPorPlaybook.has(id)) {
@@ -460,6 +483,90 @@ function lerAlvosPorPlaybook<T extends ZodType>(
 }
 
 /**
+ * D-135, D-138: item de escopo geral tem que valer em pelo menos um playbook.
+ *
+ * - com `conceito_relacionado`, algum playbook tem premissa com esse conceito;
+ * - com `modelo`, algum playbook habilita o modelo;
+ * - com os dois, o mesmo playbook tem os dois.
+ *
+ * "Algum" e não "todos", ao contrário da lista de playbooks: o item geral aparece
+ * só onde o conceito e o modelo existem, e é por isso que ele não precisa de lista.
+ * O que se protege é o item que não aparece em lugar nenhum, que é texto aprovado
+ * que ninguém vê, e quase sempre erro de digitação no conceito.
+ *
+ * Item geral sem conceito e sem modelo vale em todo playbook e não tem o que
+ * conferir. Playbook que existe e não tem as listas legíveis é relatado quando o
+ * item não achou onde valer, para a checagem não se calar no playbook com defeito,
+ * que é o pior momento (mesma disciplina da checagem de RF-109).
+ */
+/** O que o item geral confere em cada playbook; heurística não lê modelos. */
+interface AlvosDeItemGeral {
+  modelos_habilitados?: string[] | undefined
+  premissas_do_usuario: { campo: string; conceito?: string | undefined }[]
+}
+
+function conferirItemGeral(
+  caminho: string,
+  requisito: string,
+  alvosPorPlaybook: Map<string, AlvosDeItemGeral | null>,
+  { conceito, modelo }: { conceito: string | undefined; modelo: string | undefined },
+): Problema[] {
+  // vazio já é recusado pelo schema, e reportar aqui contaria o defeito duas vezes
+  const c = conceito === undefined || conceito === '' ? undefined : conceito
+  const m = modelo === undefined || modelo === '' ? undefined : modelo
+  if (c === undefined && m === undefined) return []
+
+  const legiveis = [...alvosPorPlaybook.values()].filter((a) => a !== null)
+  const ilegiveis = [...alvosPorPlaybook.entries()].filter(([, a]) => a === null).map(([id]) => id)
+  const temConceito = (a: (typeof legiveis)[number]) =>
+    c === undefined || a.premissas_do_usuario.some((p) => p.conceito === c)
+  const temModelo = (a: (typeof legiveis)[number]) =>
+    m === undefined || (a.modelos_habilitados ?? []).includes(m)
+  if (legiveis.some((a) => temConceito(a) && temModelo(a))) return []
+
+  const problemas: Problema[] = []
+  if (c !== undefined && !legiveis.some(temConceito)) {
+    problemas.push({
+      arquivo: caminho,
+      campo: 'conceito_relacionado',
+      mensagem:
+        `${requisito}, D-135: conceito_relacionado aponta para ${c}, que nenhum playbook ` +
+        'declara em premissa. O item de escopo geral aparece onde o conceito existe, e ele ' +
+        'não existe em lugar nenhum',
+    })
+  } else if (m !== undefined && !legiveis.some(temModelo)) {
+    problemas.push({
+      arquivo: caminho,
+      campo: 'modelo',
+      mensagem:
+        `${requisito}, D-135: modelo ${m} não está em modelos_habilitados de nenhum ` +
+        'playbook. O item de escopo geral vale onde o modelo roda, e ele não roda em lugar ' +
+        'nenhum',
+    })
+  } else {
+    problemas.push({
+      arquivo: caminho,
+      campo: 'conceito_relacionado',
+      mensagem:
+        `${requisito}, D-135: nenhum playbook tem ao mesmo tempo o conceito ${c} e o ` +
+        `modelo ${m}. O item vale onde os dois existem juntos, e isso não acontece em ` +
+        'lugar nenhum',
+    })
+  }
+  for (const id of ilegiveis) {
+    problemas.push({
+      arquivo: caminho,
+      campo: 'escopo',
+      mensagem:
+        `${requisito}, D-135: o playbook ${id} não tem modelos_habilitados ou ` +
+        'premissas_do_usuario legíveis. Sem essas listas não há como saber se o item de ' +
+        'escopo geral vale nele',
+    })
+  }
+  return problemas
+}
+
+/**
  * RF-106, RF-107 e D-131, a metade que o schema não faz sozinho.
  *
  * A heurística em arquivo próprio declara a lista de playbooks a que se aplica.
@@ -482,7 +589,18 @@ export function validarHeuristicasContraPlaybooks(
   for (const { caminho, documento } of heuristicas) {
     const analisada = IdentidadeDeHeuristicaEmArquivo.safeParse(documento)
     if (!analisada.success) continue
-    const { playbooks: ids, campo_relacionado: campo } = analisada.data
+    const { playbooks: ids, escopo, campo_relacionado: campo } = analisada.data
+    if (escopo === 'geral' && ids === undefined) {
+      problemas.push(
+        ...conferirItemGeral(caminho, 'RF-106, RF-107', alvosPorPlaybook, {
+          conceito: analisada.data.conceito_relacionado,
+          modelo: undefined,
+        }),
+      )
+      continue
+    }
+    // os dois ou nenhum: a forma já foi recusada pelo schema (D-135)
+    if (ids === undefined || escopo !== undefined) continue
 
     for (const id of ids) {
       if (!alvosPorPlaybook.has(id)) {
@@ -672,4 +790,109 @@ export function validarPasta(raiz: string): Resultado {
 export function tipoPeloCaminho(caminho: string): TipoItem | undefined {
   const pasta = basename(caminho.slice(0, caminho.lastIndexOf('/')))
   return ehTipoConhecido(pasta) ? pasta : undefined
+}
+
+/** Um mecanismo ou heurística que se aplica a um playbook, e o campo a que se liga. */
+export interface ItemAplicavel {
+  tipo: 'mecanismo' | 'heuristica'
+  id: string
+  /** Premissa do playbook a que o item se liga, ou null quando não se liga a campo. */
+  campo: string | null
+  /**
+   * Como o item chegou ao playbook: pela lista de playbooks, pelo conceito de
+   * escopo geral, ou por ser geral sem conceito, que vale em todo playbook.
+   */
+  via: 'lista' | 'conceito' | 'geral'
+}
+
+const PlaybookParaAplicar = z.object({
+  id: identificador(),
+  modelos_habilitados: z.array(identificador()),
+  premissas_do_usuario: z.array(PremissaLida),
+})
+
+const ItemParaAplicar = z.object({
+  id: identificador(),
+  playbooks: z.array(identificador()).optional(),
+  escopo: z.literal('geral').optional(),
+  modelo: identificador().optional(),
+  campo_relacionado: identificador().optional(),
+  conceito_relacionado: identificador().optional(),
+})
+
+/**
+ * D-135, D-138: os mecanismos e as heurísticas em arquivo próprio que se aplicam a
+ * um playbook, e a qual campo cada um se liga.
+ *
+ * - item com lista de playbooks: entra se o playbook está na lista, e se liga ao
+ *   `campo_relacionado`, pelo nome;
+ * - item de escopo geral com conceito: entra se o playbook tem premissa com o
+ *   conceito, e se liga a essa premissa;
+ * - item de escopo geral sem conceito: entra em todo playbook, sem campo.
+ *
+ * Item com `modelo` entra só se o playbook habilita o modelo. Com `modelo` nas
+ * opções, o item de outro modelo sai; sem ele, o filtro por modelo não se aplica,
+ * e o resultado é tudo o que o playbook recebe em algum modelo. A heurística
+ * embutida no playbook não passa por aqui, porque já pertence a ele.
+ *
+ * Função pura e sem efeito sobre o que recebe (RP-008). Espera conhecimento já
+ * validado: item que não tem a forma mínima fica de fora, e playbook ou modelo que
+ * não existe é erro de quem chama, e por isso lança, em vez de devolver lista vazia
+ * que pareceria playbook sem conhecimento. A ordem é a de tipo e id, alfabética.
+ */
+export function itensQueSeAplicam(
+  playbookId: string,
+  opcoes: { modelo?: string },
+  playbooks: { documento: unknown }[],
+  mecanismos: { documento: unknown }[],
+  heuristicas: { documento: unknown }[],
+): ItemAplicavel[] {
+  const playbook = playbooks
+    .map(({ documento }) => PlaybookParaAplicar.safeParse(documento))
+    .find((lido) => lido.success && lido.data.id === playbookId.trim())?.data
+  if (playbook === undefined) {
+    throw new Error(`RF-125, D-135: o playbook ${playbookId} não existe ou não é legível`)
+  }
+  const modeloPedido = opcoes.modelo?.trim()
+  if (modeloPedido !== undefined && !playbook.modelos_habilitados.includes(modeloPedido)) {
+    throw new Error(
+      `RF-125, D-135: o modelo ${modeloPedido} não está em modelos_habilitados do playbook ` +
+        playbook.id,
+    )
+  }
+
+  const aplicaveis: ItemAplicavel[] = []
+  const grupos: [ItemAplicavel['tipo'], { documento: unknown }[]][] = [
+    ['heuristica', heuristicas],
+    ['mecanismo', mecanismos],
+  ]
+  for (const [tipo, itens] of grupos) {
+    for (const { documento } of itens) {
+      const lido = ItemParaAplicar.safeParse(documento)
+      if (!lido.success) continue
+      const item = lido.data
+      if (item.modelo !== undefined) {
+        if (!playbook.modelos_habilitados.includes(item.modelo)) continue
+        if (modeloPedido !== undefined && item.modelo !== modeloPedido) continue
+      }
+      if (item.playbooks !== undefined && item.escopo === undefined) {
+        if (!item.playbooks.includes(playbook.id)) continue
+        aplicaveis.push({ tipo, id: item.id, campo: item.campo_relacionado ?? null, via: 'lista' })
+        continue
+      }
+      if (item.escopo !== 'geral' || item.playbooks !== undefined) continue
+      if (item.conceito_relacionado === undefined) {
+        aplicaveis.push({ tipo, id: item.id, campo: null, via: 'geral' })
+        continue
+      }
+      const premissa = playbook.premissas_do_usuario.find(
+        (p) => p.conceito === item.conceito_relacionado,
+      )
+      if (premissa === undefined) continue
+      aplicaveis.push({ tipo, id: item.id, campo: premissa.campo, via: 'conceito' })
+    }
+  }
+  return aplicaveis.sort((a, b) =>
+    a.tipo === b.tipo ? a.id.localeCompare(b.id) : a.tipo.localeCompare(b.tipo),
+  )
 }

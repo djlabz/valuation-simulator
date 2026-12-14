@@ -22,6 +22,7 @@ export {
   SeveridadeMultiplo,
 } from './playbook'
 export {
+  itensQueSeAplicam,
   PASTAS_VALIDAS,
   tipoPeloCaminho,
   validarArquivo,
@@ -31,4 +32,4 @@ export {
   validarNotasContraPlaybooks,
   validarPasta,
 } from './validar'
-export type { Problema, Resultado, TipoItem } from './validar'
+export type { ItemAplicavel, Problema, Resultado, TipoItem } from './validar'

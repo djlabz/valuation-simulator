@@ -1,0 +1,40 @@
+# Quebra RF-102 pela D-135: o mesmo conceito em duas premissas do playbook. Valida em
+# todo o resto. Prova B: com conceitos diferentes, passa. Texto sintético.
+id: fixture-setor
+versao: 0.1.0
+mercado: B3
+nome_exibicao: "Setor de fixture"
+deteccao:
+  sinais_fortes:
+    - regulador: FIXTURE
+multiplos_bloqueados:
+  - metrica: "P/L"
+    severidade: alerta
+    motivo: "motivo exibivel qualquer"
+modelos_habilitados: [ddm]
+horizonte_projecao:
+  tipo: convencao_setorial
+  anos: 10
+  ajustavel_pelo_usuario: true
+regras_duras:
+  - id: R-900
+    validador: validarQualquerCoisa
+    mensagem: "mensagem da regra dura"
+modos:
+  - id: unico
+    label: "Modo unico"
+    precisao: alta
+    inputs: [entrada]
+inputs_obrigatorios:
+  - campo: entrada
+    onde_encontrar: "Release de resultados, secao qualquer"
+premissas_do_usuario:
+  - campo: premissa_a
+    conceito: conceito_de_fixture
+    obrigatorio: true
+    default: null
+  - campo: premissa_b
+    conceito: conceito_de_fixture
+    obrigatorio: true
+    default: null
+fonte: "Fixture de teste"

@@ -1,0 +1,13 @@
+# Quebra RF-107 pela D-135: heurística com lista de playbooks apontando conceito. O
+# conceito existe no playbook da lista, e o defeito é só a forma. Valida em todo o resto.
+id: H-923
+playbooks: [transmissao-energia-b3]
+conceito_relacionado: taxa_de_desconto
+aplica_em: [release_resultados]
+onde_olhar: "Secao qualquer do release"
+o_que_verificar: "Item qualquer"
+por_que_importa: "Altera o fluxo projetado"
+acao_do_agente: sinalizar_ao_usuario
+severidade: informativo
+confianca: alta
+fonte: "Fixture de teste"
