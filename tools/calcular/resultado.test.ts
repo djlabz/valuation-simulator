@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const falhaNaEscrita = vi.hoisted(() => ({ ligada: false }))
 const falhaNoFechamento = vi.hoisted(() => ({ ligada: false }))
 const falhaAoApagar = vi.hoisted(() => ({ ligada: false }))
+// escrita curta: o writeSync grava no máximo estes bytes por chamada e devolve a contagem,
+// sem lançar, como faz com disco cheio ou limite de tamanho. null desliga, zero não avança
+const escritaCurta = vi.hoisted(() => ({ bytes: null as number | null }))
 vi.mock('node:fs', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs')>()
   return {
@@ -16,6 +19,12 @@ vi.mock('node:fs', async (importOriginal) => {
     writeSync: (...args: Parameters<typeof original.writeSync>) => {
       if (falhaNaEscrita.ligada) {
         throw Object.assign(new Error('disco cheio'), { code: 'ENOSPC' })
+      }
+      if (escritaCurta.bytes !== null) {
+        const [fd, dados, inicio] = args as unknown as [number, Uint8Array, number | undefined]
+        const de = inicio ?? 0
+        const quantos = Math.min(escritaCurta.bytes, dados.length - de)
+        return quantos === 0 ? 0 : original.writeSync(fd, dados, de, quantos)
       }
       return original.writeSync(...args)
     },
@@ -188,6 +197,37 @@ describe('RF-804, o nome do arquivo e a gravação', () => {
     expect(gravarResultado(raiz, 'novo.resultado.json', { marca: 'novo' } as never)).toBe(
       join('analises', 'novo.resultado.json'),
     )
+  })
+
+  it('escrita que o sistema corta em pedaços grava o arquivo inteiro (revisão da PR #35)', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'resultado-'))
+    pastas.push(raiz)
+    // texto com acento: o corte cai no meio de caractere de mais de um byte
+    const conteudo = { marca: 'gravação inteira', itens: ['ação', 'opção', 'não'] }
+    escritaCurta.bytes = 7
+    let caminho: string
+    try {
+      caminho = gravarResultado(raiz, 'curta.resultado.json', conteudo as never)
+    } finally {
+      escritaCurta.bytes = null
+    }
+    const gravado = readFileSync(join(raiz, caminho), 'utf8')
+    expect(gravado).toBe(`${JSON.stringify(conteudo, null, 2)}\n`)
+    expect(JSON.parse(gravado)).toEqual(conteudo)
+  })
+
+  it('escrita que não avança vira ErroDeGravacao e apaga o arquivo, em vez de dizer que gravou (revisão da PR #35)', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'resultado-'))
+    pastas.push(raiz)
+    escritaCurta.bytes = 0
+    try {
+      expect(() => gravarResultado(raiz, 'parada.resultado.json', { marca: 'parada' } as never)).toThrow(
+        /a escrita de analises\/parada.resultado.json falhou, e o arquivo foi apagado \(ESCRITA_INCOMPLETA\)/,
+      )
+    } finally {
+      escritaCurta.bytes = null
+    }
+    expect(readdirSync(join(raiz, 'analises'))).toEqual([])
   })
 
   it('escrita que falha e limpeza que também falha ainda é ErroDeGravacao, e diz que o arquivo ficou (revisão da PR #20)', () => {

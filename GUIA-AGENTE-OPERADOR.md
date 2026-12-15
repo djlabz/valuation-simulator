@@ -63,8 +63,11 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 Se o comando recusar a entrada, mostre ao usuário o erro como saiu (id da regra, mensagem e
 motivo, ou o caminho e a mensagem de cada problema). Não ajuste premissa por conta própria para o
 erro sumir: quem muda premissa é o usuário. Erro `conhecimento` quer dizer que a base não passou
-na validação, ou que passou e tem nota ou evento com o ticker pedido escrito de outro jeito:
-mostre o erro e pare, sem editar a base.
+na validação, ou que passou e o comando parou ao ler um item dela. O segundo caso tem duas causas:
+nota ou evento com o ticker pedido escrito de outro jeito, ou `id` ou nome de campo que os filtros
+de texto recusam, como um `id` com número decimal. A `mensagem` diz qual dos dois casos é, e cada
+problema aponta o item: não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem
+editar a base.
 
 ### Ativo sem playbook
 
@@ -202,8 +205,9 @@ aquele cálculo, na ordem geral, playbook, nota de ativo e evento. Mostre as qua
 - Cada item tem `tipo`, `id` e `campo`. O texto do item não vem no resultado: abra o arquivo, pelo
   tipo e pelo `id`, nas pastas da seção 6, e mostre o que ele diz, citando o `id`. Item de tipo
   `heuristica_do_playbook` está dentro do próprio playbook, em `heuristicas_de_leitura`.
-- `campo` é a premissa ou o input a que o item se liga. `null` quer dizer que ele vale para o
-  cálculo inteiro.
+- `campo` é a premissa ou o input a que o item se liga. `null` quer dizer que o item não está
+  ligado a um campo, e não que vale para o cálculo inteiro: o alcance é o que o texto do item diz.
+  Toda nota de ativo sai com `null`.
 - Camada que **veio vazia** foi consultada e a base não tem item para ela. Isso descreve a base, e
   não a empresa: não diga que o ativo não tem nada de particular.
 - Camada **não consultada** é outra coisa: o arquivo de entrada não informou o `ativo`. Diga isso

@@ -1,7 +1,37 @@
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+// readFileSync que conta as leituras de cada caminho e, armado para um arquivo,
+// devolve outro texto da segunda leitura em diante: é o arquivo editado entre a
+// validação e o uso (revisão da PR #35). Desarmado, só conta e chama o original
+const leitura = vi.hoisted(() => ({
+  contagem: new Map<string, number>(),
+  trocado: null as { arquivo: string; texto: string } | null,
+}))
+vi.mock('node:fs', async (importOriginal) => {
+  const original = await importOriginal<typeof import('node:fs')>()
+  const readFileSync = (...args: Parameters<typeof original.readFileSync>) => {
+    const caminho = String(args[0])
+    const vez = (leitura.contagem.get(caminho) ?? 0) + 1
+    leitura.contagem.set(caminho, vez)
+    if (leitura.trocado !== null && leitura.trocado.arquivo === caminho && vez > 1) return leitura.trocado.texto
+    return original.readFileSync(...args)
+  }
+  return { ...original, readFileSync }
+})
 import {
   CAMADAS,
   CoberturaPorCamada,
@@ -381,6 +411,90 @@ describe('RF-110, evento vigente na data do cálculo', () => {
   })
 })
 
+describe('RF-101, D-139, o que o comando usa é o que a validação leu (revisão da PR #35)', () => {
+  function yamlDaBase(raiz: string): string[] {
+    const base = join(raiz, 'conhecimento')
+    return ['playbooks', 'mecanismos', 'heuristicas', 'notas', 'eventos'].flatMap((tipo) => {
+      let nomes: string[]
+      try {
+        nomes = readdirSync(join(base, tipo))
+      } catch {
+        return []
+      }
+      return nomes.filter((n) => n.endsWith('.yaml')).map((n) => join(base, tipo, n))
+    })
+  }
+
+  it('cada arquivo de conhecimento é lido uma vez só, o playbook do cálculo inclusive', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entrada(raiz, 'BBAS3')
+    leitura.contagem.clear()
+    expect(calcular(raiz, arquivo).ok).toBe(true)
+    const arquivos = yamlDaBase(raiz)
+    // se o mock não alcançasse o pacote de conhecimento, a contagem viria vazia e o teste cairia aqui
+    expect(arquivos.length).toBeGreaterThan(20)
+    expect(arquivos.map((a) => [a, leitura.contagem.get(a)])).toEqual(arquivos.map((a) => [a, 1]))
+  })
+
+  it('nota restritiva trocada depois da primeira leitura não some do cálculo', () => {
+    const raiz = raizTemporaria()
+    escreverNota(raiz, 'NA-950', 'XXXX3', 'sobreescreve:\n  modelos_habilitados: [excess_return]\n')
+    const nota = join(raiz, 'conhecimento', 'notas', 'NA-950.yaml')
+    const arquivo = entrada(raiz, 'XXXX3')
+    // da segunda leitura em diante a nota viria sem o ativo: YAML que se lê, e que a
+    // leitura por ticker pularia, levando junto a restrição de modelo
+    leitura.trocado = { arquivo: nota, texto: readFileSync(nota, 'utf8').replace(/^ativo: .*\n/m, '') }
+    leitura.contagem.clear()
+    try {
+      const saida = calcular(raiz, arquivo)
+      if (saida.ok || saida.erro.erro !== 'entrada') throw new Error(JSON.stringify(saida).slice(0, 400))
+      expect(saida.erro.problemas.map((p) => p.mensagem.slice(0, 54))).toEqual([
+        'RF-109, RF-206: o registro NA-950 da base restringe os',
+      ])
+      expect(leitura.contagem.get(nota)).toBe(1)
+    } finally {
+      leitura.trocado = null
+    }
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+})
+
+describe('RF-101, D-139, pasta de tipo que não pode ser lida não é pasta vazia (revisão da PR #35)', () => {
+  // como root o chmod não tira a leitura, e o teste não exercitaria nada
+  it.skipIf(process.getuid?.() === 0)('pasta de notas sem permissão de leitura faz o comando parar', () => {
+    const raiz = raizTemporaria()
+    escreverNota(raiz, 'NA-950', 'XXXX3', 'sobreescreve:\n  modelos_habilitados: [excess_return]\n')
+    const notas = join(raiz, 'conhecimento', 'notas')
+    const arquivo = entrada(raiz, 'XXXX3')
+    chmodSync(notas, 0o000)
+    try {
+      const saida = calcular(raiz, arquivo)
+      if (saida.ok || saida.erro.erro !== 'conhecimento') throw new Error(JSON.stringify(saida).slice(0, 400))
+      expect(saida.erro.mensagem).toBe(MENSAGENS_DE_CONHECIMENTO.validacao)
+      expect(saida.erro.problemas.map((p) => [p.arquivo, p.campo, p.mensagem.slice(0, 51)])).toEqual([
+        ['conhecimento/notas', '(pasta)', 'RF-101: conhecimento/notas não pôde ser lida: EACCE'],
+      ])
+    } finally {
+      chmodSync(notas, 0o755)
+    }
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('link quebrado no lugar da pasta de notas vira erro de conhecimento, e não exceção crua', () => {
+    const raiz = raizTemporaria()
+    const notas = join(raiz, 'conhecimento', 'notas')
+    rmSync(notas, { recursive: true })
+    symlinkSync(join(raiz, 'nao-existe'), notas)
+    const saida = calcular(raiz, entrada(raiz, 'XXXX3'))
+    if (saida.ok || saida.erro.erro !== 'conhecimento') throw new Error(JSON.stringify(saida).slice(0, 400))
+    expect(saida.erro.mensagem).toBe(MENSAGENS_DE_CONHECIMENTO.validacao)
+    expect(saida.erro.problemas.map((p) => [p.arquivo, p.campo, p.mensagem.slice(0, 51)])).toEqual([
+      ['conhecimento/notas', '(pasta)', 'RF-101: conhecimento/notas não pôde ser lida: ENOEN'],
+    ])
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+})
+
 describe('RF-101, D-139, base que reprova não é usada', () => {
   it('um item inválido em qualquer pasta faz o comando não calcular', () => {
     const raiz = raizTemporaria()
@@ -545,8 +659,8 @@ describe('RF-126, o schema da cobertura', () => {
 })
 
 describe('RF-126, montarCobertura fora do conhecimento real', () => {
-  const playbook = carregarPlaybook(RAIZ, 'bancos-b3')
   const base = () => carregarConhecimento(RAIZ)
+  const playbook = carregarPlaybook(base().playbooks, 'bancos-b3')
 
   it('heurística escrita dentro do playbook entra na camada de playbook, com o tipo próprio', () => {
     const comEmbutida = {
@@ -586,7 +700,7 @@ describe('RF-126, montarCobertura fora do conhecimento real', () => {
   it('item de escopo geral com modelo diferente do pedido fica de fora da camada geral', () => {
     const c = base()
     const { cobertura } = montarCobertura({
-      conhecimento: { ...c, mecanismos: [...c.mecanismos, { documento: { id: 'M-950', escopo: 'geral', modelo: 'excess_return' } }] },
+      conhecimento: { ...c, mecanismos: [...c.mecanismos, { caminho: 'M-950.yaml', documento: { id: 'M-950', escopo: 'geral', modelo: 'excess_return' } }] },
       playbook,
       modelo: 'ddm',
       ativo: undefined,

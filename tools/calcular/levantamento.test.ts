@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
+  chmodSync,
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -325,6 +326,27 @@ describe('D-139, o levantamento não é para ativo que a base liga a um playbook
 })
 
 describe('RF-101, D-139, base que reprova não é levantada', () => {
+  // como root o chmod não tira a leitura, e o teste não exercitaria nada
+  it.skipIf(process.getuid?.() === 0)(
+    'pasta de notas sem permissão de leitura faz o levantamento parar, em vez de sair sem as notas (revisão da PR #35)',
+    () => {
+      const raiz = raizTemporaria()
+      // a nota liga o ticker a um playbook: sem ela o levantamento sairia para um ativo que a base cobre
+      escreverNota(raiz, 'NA-950', SEM_PLAYBOOK_NA_BASE, 'bancos-b3')
+      const notas = join(raiz, 'conhecimento', 'notas')
+      chmodSync(notas, 0o000)
+      try {
+        const saida = levantar(raiz, SEM_PLAYBOOK_NA_BASE)
+        if (saida.ok || saida.erro.erro !== 'conhecimento') throw new Error(JSON.stringify(saida).slice(0, 400))
+        expect(saida.erro.mensagem).toBe(MENSAGENS_DE_CONHECIMENTO.validacao)
+        expect(saida.erro.problemas.map((p) => [p.arquivo, p.campo])).toEqual([['conhecimento/notas', '(pasta)']])
+      } finally {
+        chmodSync(notas, 0o755)
+      }
+      expect(gravadosEm(raiz)).toEqual([])
+    },
+  )
+
   it('um item inválido faz o comando parar, sem gravar', () => {
     const raiz = raizTemporaria()
     writeFileSync(join(raiz, 'conhecimento', 'mecanismos', 'M-950.yaml'), 'id: M-950\nescopo: geral\n')

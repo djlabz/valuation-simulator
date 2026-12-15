@@ -239,7 +239,7 @@ bun run calcular analises/<seu-arquivo>.json
 | Exit code | Quer dizer |
 |---|---|
 | 0 | Resultado gravado |
-| 1 | A entrada, a base de conhecimento, uma premissa, uma regra dura, a aritmética, a leitura das premissas de interpretação ou a gravação deu erro. O erro sai no terminal, em JSON, e nada é gravado |
+| 1 | A entrada, a base de conhecimento, uma premissa, uma regra dura, a aritmética, a leitura das premissas de interpretação ou a gravação deu erro. O erro sai no terminal, em JSON. Nada fica gravado, salvo quando a gravação falha no meio e o arquivo não pode ser apagado: aí o erro diz o caminho do arquivo incompleto |
 | 2 | Uso errado, por exemplo sem o arquivo de entrada |
 
 O resultado vai para `analises/<data>-<playbook>-<modelo>-<hash>.resultado.json`. O comando nunca
@@ -251,8 +251,10 @@ BLOQUEANTES em aberto.
 
 Antes de calcular, o comando valida a pasta `conhecimento/` inteira, como faz
 `bun run validar-conhecimento`. Se algo reprova, ele não calcula (D-139). Ele também para quando
-a base passa na validação e uma nota ou um evento traz o ticker pedido escrito de outro jeito,
-com outra caixa ou com separador: nesse caso o erro aponta o item, e o validador não acusa.
+a base passa na validação e a leitura de um item esbarra em um de dois casos: uma nota ou um
+evento traz o ticker pedido escrito de outro jeito, com outra caixa ou com separador, ou um `id`
+ou nome de campo não passa pelos filtros de texto. Nos dois o erro aponta o item, e o validador
+não acusa. O comando usa os arquivos como a validação os leu, sem ler a base de novo.
 
 ### 6.4. A marcação de integridade, em palavras simples
 
@@ -295,7 +297,8 @@ aberto, o próprio resultado avisa que não é confiável (D-105).
 O resultado traz `cobertura_por_camada`: o que cada camada de conhecimento trouxe para aquele
 cálculo, na ordem geral, playbook, nota de ativo e evento (RF-126). Cada item sai com o tipo, o
 `id` e o campo a que se liga. O texto do item fica na base, em `conhecimento/`, no arquivo com
-aquele `id`.
+aquele `id`. A exceção é o tipo `heuristica_do_playbook`, que não tem arquivo próprio: o texto
+está dentro do playbook, em `heuristicas_de_leitura`.
 
 Cada camada diz a própria situação por extenso. Camada que veio vazia foi consultada e a base não
 tem item para ela, o que descreve a base, e não a empresa. Camada não consultada é a de nota de
@@ -319,7 +322,7 @@ quem pede: o comando não classifica ativo, e só recusa o ticker que a base já
 | Exit code | Quer dizer |
 |---|---|
 | 0 | Levantamento gravado |
-| 1 | A base de conhecimento reprovou ou tem item com o ticker escrito de outro jeito, a base liga o ticker a um playbook, ou a gravação deu erro. O erro sai no terminal, em JSON, e nada é gravado |
+| 1 | A base de conhecimento reprovou ou o comando parou ao ler um item dela (seção 6.3), a base liga o ticker a um playbook, ou a gravação deu erro. O erro sai no terminal, em JSON. Nada fica gravado, salvo quando a gravação falha no meio e o arquivo não pode ser apagado: aí o erro diz o caminho do arquivo incompleto |
 | 2 | Uso errado: sem o ticker, ou com o ticker fora da forma |
 
 ---
