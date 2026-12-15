@@ -1,5 +1,8 @@
 # Quebra RF-112 e RP-006: conceito de premissa com percentual. O conceito é nome e tem
 # os três filtros de texto (D-062, D-125). Valida em todo o resto. Texto sintético.
+# No schema dá uma mensagem só. Na pasta e no modo arquivo do CLI, a checagem da D-139
+# acusa também que nenhum item de escopo geral aponta o conceito, o que é consequência
+# e não segunda regra: o mesmo filtro barra esse texto no conceito_relacionado do item.
 id: fixture-setor
 versao: 0.1.0
 mercado: B3

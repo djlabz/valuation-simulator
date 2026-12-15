@@ -4003,3 +4003,69 @@ documento da companhia sobre ela mesma (D-096), e fala de terceiro sobre a empre
 **Efeito.** `commodities-b3` passa de zero para dez mecanismos e `transmissao-energia-b3` de zero para oito. `bancos-b3` continua com os vinte.
 
 **Descartado.** Apontar o M-017 para o conceito de crescimento na perpetuidade: tiraria o item do campo da taxa, onde o curador o pôs. Lista de exceção por item: já descartada na D-135.
+
+## Sessão de 15/12/2026
+
+### D-139. O comando recebe o ativo e diz o que cada camada trouxe, o levantamento geral é comando próprio, e conceito de playbook sem item reprova (aplica a D-135 e a D-136, revisa a D-123)
+
+**Decisão.**
+
+1. O arquivo de entrada ganha `ativo`, opcional, na raiz: o ticker, em maiúsculas e dígitos. Sem
+   ele, as camadas de nota de ativo e de evento saem como não consultadas, o que é diferente de
+   consultadas e vazias.
+2. O resultado ganha `ativo` e `cobertura_por_camada`, com as quatro camadas na ordem da seção 1.4,
+   cada uma com a situação por extenso e os itens, e cada item com tipo, `id` e campo. Geral: itens
+   de escopo geral que se aplicam ao playbook e ao modelo. Playbook: itens com lista e heurísticas
+   embutidas. Nota de ativo: notas do ativo sem `playbook` ou com o playbook do cálculo. Evento:
+   eventos do ativo com `validade_ate` igual ou posterior à data do cálculo. O formato vai para a
+   versão 2.
+3. A data do cálculo é a do horário de Brasília e fica gravada no resultado.
+4. O comando valida `conhecimento/` inteira antes de montar a cobertura, e não calcula se algo
+   reprova (RF-101).
+5. Nota do ativo que restringe os modelos e não inclui o modelo pedido faz o comando recusar o
+   cálculo (RF-109, RF-206).
+6. `id` e nome de campo copiados da base para o resultado passam pelos três filtros de texto. O que
+   não passa aborta.
+7. O levantamento geral é `bun run levantamento <ativo>`. Não recebe playbook nem modelo, não
+   calcula, e grava em `analises/` sem sobrescrever. Traz os itens de escopo geral com conceito e
+   modelo, os playbooks em ordem alfabética, as notas e os eventos vigentes do ativo, e a
+   integridade da D-122. O comando não classifica ativo: a falta de playbook é declarada por quem
+   pede, e o resultado diz isso. Ele recusa ativo citado em `deteccao.exemplos` de playbook ou com
+   nota ligada a playbook.
+8. `conceito` declarado em premissa de playbook tem que ser apontado por pelo menos um item de
+   escopo geral. Vale na validação da pasta e no modo arquivo.
+
+**Motivo.** A D-135 pede a cobertura e a D-136 o levantamento, e nenhuma diz como o comando sabe o
+ativo, o que faz com conhecimento inválido, nem com nota que restringe modelo. Camada vazia por
+defeito de leitura afirmaria o que não se sabe (D-123). A regra do conceito fecha o achado da
+inspeção da PR 2a.
+
+**Limites.** O ticker confere forma, e não verdade. Nota se liga a um ticker, e não à empresa.
+Omitir o `ativo` deixa de consultar as duas camadas, com marcação e sem trava.
+
+**Descartado.** `ativo` obrigatório: não prova nada e poria ticker no exemplo sintético.
+Levantamento como modo do `calcular`: o arquivo de entrada exige playbook e modelo. Vocabulário
+fechado de conceitos no schema: cada conceito novo pediria mudança de código. Data em UTC: esconde o
+evento antes do fim do dia de validade.
+
+**Acrescentado no fechamento, pela inspeção de conformidade.** Quatro pontos que o texto aprovado
+na abertura não trazia, e que a leitura hostil do resultado pediu. Ficam separados para o curador
+ver o que é novo.
+
+1. A forma do ticker é a do código de negociação da B3: quatro letras ou dígitos e um ou dois
+   dígitos no fim. Com a forma solta, uma palavra qualquer em maiúsculas sairia no campo `ativo`
+   do resultado como se fosse ativo. O código do fracionário, com F no fim, não passa.
+2. Nota ou evento cujo `ativo` difere do ticker pedido só por caixa ou por separador faz o comando
+   parar, no cálculo e no levantamento. O schema de nota e de evento não confere a forma do
+   `ativo`, e sem isto a camada sairia dizendo que a base não tem nada para o ticker, com a
+   restrição de modelo da nota sem efeito.
+3. O erro de conhecimento diz a origem: base que reprovou na validação, ou base que passa na
+   validação e fez o comando parar ao ler um item. No segundo caso a mensagem não manda rodar o
+   validador, que sairia com zero.
+4. A marcação de modificação do levantamento diz LEVANTADO, e não CALCULADO, porque o arquivo
+   afirma que não houve cálculo.
+
+**Stryker em `tools/calcular/`.** A inclusão de `tools/calcular/` no `mutate` do Stryker, que o
+`AGENTS.md` previa para a próxima etapa que mexesse nessa pasta, foi adiada pela PR 2b por decisão
+do curador em 15/12/2026, e o gatilho novo é uma PR própria logo depois da 2b e antes do código da
+sonda de seguradoras, porque a 2b aumenta a lógica de proteção dessa pasta.

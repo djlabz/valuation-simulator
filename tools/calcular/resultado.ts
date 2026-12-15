@@ -2,7 +2,9 @@ import { closeSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
 import { EntradaDdm, ResultadoDdm } from '@valuation/dominio'
 import { z } from 'zod'
-import { Procedencia } from './entrada'
+import { CoberturaPorCamada, DataDoCalculo } from './cobertura'
+import { Ativo, Procedencia } from './entrada'
+import type { LevantamentoGeral } from './levantamento'
 
 /**
  * O arquivo de resultado do comando de cálculo (D-123).
@@ -26,7 +28,11 @@ export const NATUREZA =
 export const AVISO_BLOQUEANTES =
   'O resultado não é confiável enquanto houver premissa BLOQUEANTE aberta (D-105).'
 
-export const FORMATO = 'resultado-modo-repositorio/1'
+/**
+ * Versão 2 desde a D-139: o resultado ganhou `ativo`, `data_do_calculo` e
+ * `cobertura_por_camada`. Arquivo da versão 1 não passa por este schema.
+ */
+export const FORMATO = 'resultado-modo-repositorio/2'
 
 /**
  * Os fatos da ddm, pela divisão do bancos-b3 entre inputs obrigatórios e premissas
@@ -39,7 +45,7 @@ const fato = <T extends z.ZodType>(valor: T) => z.strictObject({ valor, proceden
 
 const Bloqueante = z.strictObject({ id: z.string(), titulo: z.string(), estado: z.string() })
 
-const Integridade = z.strictObject({
+export const Integridade = z.strictObject({
   repositorio_git: z.boolean(),
   commit: z.string().nullable(),
   commit_em_branch_remota: z.boolean().nullable(),
@@ -59,10 +65,16 @@ export const ResultadoDoComando = z.strictObject({
   formato: z.literal(FORMATO),
   natureza: z.literal(NATUREZA),
   calculado_em: z.string(),
+  // D-139: a data contra a qual a validade do evento foi comparada (RF-110)
+  data_do_calculo: DataDoCalculo,
   entrada: z.strictObject({ arquivo: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
   integridade: Integridade,
+  // D-139: o ticker como o arquivo de entrada informou, ou null quando não informou
+  ativo: Ativo.nullable(),
   playbook: z.strictObject({ id: z.string(), versao: z.string() }),
   modelo: z.literal('ddm'),
+  // RF-126: o que cada camada de conhecimento trouxe para este cálculo
+  cobertura_por_camada: CoberturaPorCamada,
   engine: z.strictObject({ nome: z.literal('ddm'), versao: z.string() }),
   regras_duras_executadas: z.array(z.string()).min(1),
   premissas_de_interpretacao: z.strictObject({
@@ -115,9 +127,15 @@ export class ErroDeGravacao extends Error {
 
 /**
  * Grava em analises/, em modo exclusivo: se o arquivo já existe, falha em vez de
- * sobrescrever (RF-804). Devolve o caminho relativo à raiz.
+ * sobrescrever (RF-804). Devolve o caminho relativo à raiz. Serve ao resultado do
+ * cálculo e ao levantamento geral (D-139), e quem chama já passou o objeto pelo
+ * schema dele.
  */
-export function gravarResultado(raiz: string, nome: string, resultado: ResultadoDoComando): string {
+export function gravarResultado(
+  raiz: string,
+  nome: string,
+  resultado: ResultadoDoComando | LevantamentoGeral,
+): string {
   const pasta = join(raiz, 'analises')
   const codigo = (erro: unknown) => (erro as NodeJS.ErrnoException).code ?? 'erro de disco'
   try {

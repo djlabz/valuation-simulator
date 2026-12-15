@@ -5,7 +5,14 @@
  * loader que lê a pasta no boot e monta o conhecimento em memória é do Passo 4 e
  * ainda não existe.
  */
-export { Confianca, FaixaReferencia } from './comum'
+export {
+  ativosQuaseIguais,
+  eventosVigentesDoAtivo,
+  itensDeEscopoGeral,
+  notasDoAtivo,
+} from './cobertura'
+export type { AtivoQuaseIgual, EventoVigente, ItemDeEscopoGeral, NotaDoAtivo } from './cobertura'
+export { Confianca, FaixaReferencia, textoSemValorNemProbabilidade } from './comum'
 export { Evento } from './evento'
 export { Heuristica, HeuristicaEmArquivo, SeveridadeHeuristica } from './heuristica'
 export { Mecanismo } from './mecanismo'
@@ -27,6 +34,7 @@ export {
   tipoPeloCaminho,
   validarArquivo,
   validarCamposRelacionados,
+  validarConceitosDePlaybooks,
   validarHeuristicasContraPlaybooks,
   validarMecanismosContraPlaybooks,
   validarNotasContraPlaybooks,

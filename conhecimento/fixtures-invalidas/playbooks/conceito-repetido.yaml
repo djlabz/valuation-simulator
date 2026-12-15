@@ -1,5 +1,7 @@
 # Quebra RF-102 pela D-135: o mesmo conceito em duas premissas do playbook. Valida em
 # todo o resto. Prova B: com conceitos diferentes, passa. Texto sintético.
+# O conceito é um que item de escopo geral aponta, para a fixture não quebrar também a
+# regra da D-139, de conceito que nenhum item aponta.
 id: fixture-setor
 versao: 0.1.0
 mercado: B3
@@ -30,11 +32,11 @@ inputs_obrigatorios:
     onde_encontrar: "Release de resultados, secao qualquer"
 premissas_do_usuario:
   - campo: premissa_a
-    conceito: conceito_de_fixture
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
   - campo: premissa_b
-    conceito: conceito_de_fixture
+    conceito: taxa_de_desconto
     obrigatorio: true
     default: null
 fonte: "Fixture de teste"

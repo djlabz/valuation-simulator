@@ -104,6 +104,15 @@ describe('D-122, cada caminho do conjunto vigiado marca', () => {
     })
   }
 
+  it('o levantamento geral marca com o verbo dele, e o cálculo continua com o seu (D-139)', () => {
+    const raiz = repositorio()
+    escrever(raiz, 'conhecimento/playbooks/p.yaml', 'id: outro\n')
+    expect(verificarIntegridade(raiz, 'LEVANTADO').marcacoes[0]).toMatch(
+      /^LEVANTADO COM CÓDIGO OU CONHECIMENTO MODIFICADO em relação ao commit [0-9a-f]{40}/,
+    )
+    expect(verificarIntegridade(raiz).marcacoes[0]).toMatch(/^CALCULADO COM CÓDIGO OU CONHECIMENTO MODIFICADO/)
+  })
+
   it('lista o caminho do arquivo alterado', () => {
     const raiz = repositorio()
     escrever(raiz, 'packages/dominio/src/engine.ts', 'export const x = 2\n')

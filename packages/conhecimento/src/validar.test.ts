@@ -23,6 +23,7 @@ import {
   tipoPeloCaminho,
   validarArquivo,
   validarCamposRelacionados,
+  validarConceitosDePlaybooks,
   validarHeuristicasContraPlaybooks,
   validarMecanismosContraPlaybooks,
   validarNotasContraPlaybooks,
@@ -69,8 +70,16 @@ describe('a varredura normal não enxerga a pasta de fixtures inválidas', () =>
 })
 
 /**
- * Monta uma conhecimento/ descartável com um playbook real dentro, para a
- * checagem cruzada ter substrato e o único problema possível ser o do caso.
+ * Um mecanismo real de escopo geral para cada conceito que os playbooks declaram
+ * (D-138). Desde a D-139, conceito de playbook que nenhum item aponta reprova, e a
+ * pasta descartável precisa deles para o playbook real passar sozinho.
+ */
+const MECANISMOS_DOS_CONCEITOS = ['M-003', 'M-006', 'M-008', 'M-020'] as const
+
+/**
+ * Monta uma conhecimento/ descartável com um playbook real dentro e os mecanismos
+ * que apontam os conceitos dele, para a checagem cruzada ter substrato e o único
+ * problema possível ser o do caso.
  */
 function conhecimentoDescartavel(): string {
   const raiz = join(mkdtempSync(join(tmpdir(), 'conhecimento-d102-')), 'conhecimento')
@@ -79,6 +88,10 @@ function conhecimentoDescartavel(): string {
     join(CONHECIMENTO, 'playbooks', 'bancos-b3.yaml'),
     join(raiz, 'playbooks', 'bancos-b3.yaml'),
   )
+  mkdirSync(join(raiz, 'mecanismos'))
+  for (const id of MECANISMOS_DOS_CONCEITOS) {
+    copyFileSync(join(CONHECIMENTO, 'mecanismos', `${id}.yaml`), join(raiz, 'mecanismos', `${id}.yaml`))
+  }
   return raiz
 }
 
@@ -1659,7 +1672,7 @@ describe('RF-125 e D-120, mecanismo de cálculo', () => {
 
   it('a varredura da pasta lê conhecimento/mecanismos e aplica a checagem cruzada', () => {
     const raiz = conhecimentoDescartavel()
-    mkdirSync(join(raiz, 'mecanismos'))
+    mkdirSync(join(raiz, 'mecanismos'), { recursive: true })
     copyFileSync(
       join(FIXTURES, 'mecanismos', 'campo-relacionado-inexistente.yaml'),
       join(raiz, 'mecanismos', 'M-903.yaml'),
@@ -1674,7 +1687,7 @@ describe('RF-125 e D-120, mecanismo de cálculo', () => {
 
   it('a varredura da pasta aplica o schema ao mecanismo', () => {
     const raiz = conhecimentoDescartavel()
-    mkdirSync(join(raiz, 'mecanismos'))
+    mkdirSync(join(raiz, 'mecanismos'), { recursive: true })
     copyFileSync(
       join(FIXTURES, 'mecanismos', 'texto-valorativo.yaml'),
       join(raiz, 'mecanismos', 'M-902.yaml'),
@@ -1716,7 +1729,7 @@ describe('D-132, nome de arquivo igual ao id e id sem repetição na pasta', () 
   /** Pasta descartável com bancos-b3 e as pastas de mecanismo e de heurística. */
   function pastaComItens(): string {
     const raiz = conhecimentoDescartavel()
-    mkdirSync(join(raiz, 'mecanismos'))
+    mkdirSync(join(raiz, 'mecanismos'), { recursive: true })
     mkdirSync(join(raiz, 'heuristicas'))
     return raiz
   }
@@ -2061,7 +2074,7 @@ describe('D-062 e D-135, os campos novos passam pelos filtros dos vizinhos', () 
 
 describe('D-135, dentro de um playbook um conceito aparece em no máximo uma premissa', () => {
   const MENSAGEM =
-    'RF-102, D-135: o conceito conceito_de_fixture aparece em mais de uma premissa do ' +
+    'RF-102, D-135: o conceito taxa_de_desconto aparece em mais de uma premissa do ' +
     'playbook (premissa_a, premissa_b). Um conceito aparece em no máximo uma premissa, senão o ' +
     'item de escopo geral que aponta o conceito não tem um campo só onde aparecer'
   const fixture = () =>
@@ -2077,7 +2090,7 @@ describe('D-135, dentro de um playbook um conceito aparece em no máximo uma pre
 
   it('compara o conceito sem os espaços das pontas, como o schema o aceita', () => {
     const pb = fixture()
-    pb.premissas_do_usuario[1]!['conceito'] = ' conceito_de_fixture '
+    pb.premissas_do_usuario[1]!['conceito'] = ' taxa_de_desconto '
     expect(mensagensDe(Playbook.safeParse(pb))).toEqual([MENSAGEM])
   })
 
@@ -2192,7 +2205,7 @@ describe('D-135, item de escopo geral vale em pelo menos um playbook', () => {
 
   it('a varredura da pasta aplica a checagem ao item geral', () => {
     const raiz = conhecimentoDescartavel()
-    mkdirSync(join(raiz, 'mecanismos'))
+    mkdirSync(join(raiz, 'mecanismos'), { recursive: true })
     mkdirSync(join(raiz, 'heuristicas'))
     copyFileSync(
       join(FIXTURES, 'mecanismos', 'conceito-sem-playbook.yaml'),
@@ -2205,6 +2218,116 @@ describe('D-135, item de escopo geral vale em pelo menos um playbook', () => {
     copyFileSync(join(CONHECIMENTO, 'mecanismos', 'M-003.yaml'), join(raiz, 'mecanismos', 'M-003.yaml'))
     const { problemas } = validarPasta(raiz)
     expect(problemas.map((p) => basename(p.arquivo))).toEqual(['H-925.yaml', 'M-926.yaml'])
+  })
+})
+
+describe('RF-102 e D-139, conceito de playbook é apontado por algum item de escopo geral', () => {
+  const FIXTURE = join(FIXTURES, 'playbooks', 'conceito-sem-item.yaml')
+  const MENSAGEM =
+    'RF-102, D-139: a premissa premissa_a do playbook fixture-setor declara o conceito ' +
+    'conceito_que_nenhum_item_aponta, que nenhum item de escopo geral aponta em ' +
+    'conceito_relacionado. O conceito liga a premissa aos itens de escopo geral, e este ' +
+    'não liga a nenhum'
+  const doc = (documento: unknown) => ({ caminho: 'x.yaml', documento })
+  const playbookCom = (conceito: unknown) =>
+    doc({ id: 'setor-a', premissas_do_usuario: [{ campo: 'taxa_do_setor', conceito }] })
+  const geral = (conceito: string) => doc({ id: 'M-1', escopo: 'geral', conceito_relacionado: conceito })
+
+  it('a fixture passa no schema, e a regra é só da checagem cruzada', () => {
+    expect(mensagens(FIXTURE, 'playbooks')).toEqual([])
+  })
+
+  it('recusa pela fixture contra os itens reais, com uma mensagem só', () => {
+    const problemas = validarConceitosDePlaybooks(
+      [{ caminho: FIXTURE, documento: carregar(FIXTURE) }],
+      lerPasta('mecanismos'),
+      lerPasta('heuristicas'),
+    )
+    expect(problemas).toEqual([
+      { arquivo: FIXTURE, campo: 'premissas_do_usuario.premissa_a.conceito', mensagem: MENSAGEM },
+    ])
+  })
+
+  it('prova B: com um conceito que item de escopo geral aponta, a fixture passa', () => {
+    const pb = carregar(FIXTURE) as { premissas_do_usuario: { conceito: string }[] }
+    pb.premissas_do_usuario[0]!.conceito = 'taxa_de_desconto'
+    expect(mensagensDe(Playbook.safeParse(pb))).toEqual([])
+    expect(
+      validarConceitosDePlaybooks([doc(pb)], lerPasta('mecanismos'), lerPasta('heuristicas')),
+    ).toEqual([])
+  })
+
+  it('a varredura da pasta aplica a regra, e é o erro de digitação que ela pega', () => {
+    const raiz = conhecimentoDescartavel()
+    const caminho = join(raiz, 'playbooks', 'bancos-b3.yaml')
+    writeFileSync(
+      caminho,
+      readFileSync(caminho, 'utf8').replace('conceito: taxa_de_desconto', 'conceito: taxa_de_descontto'),
+    )
+    // as duas pontas fecham: o conceito errado não acha item, e o item que apontava
+    // o conceito certo, o M-003, fica sem playbook nenhum nesta pasta de um playbook só
+    expect(validarPasta(raiz).problemas).toEqual([
+      {
+        arquivo: join(raiz, 'mecanismos', 'M-003.yaml'),
+        campo: 'conceito_relacionado',
+        mensagem: expect.stringContaining('RF-125, D-135: conceito_relacionado aponta para taxa_de_desconto'),
+      },
+      {
+        arquivo: caminho,
+        campo: 'premissas_do_usuario.custo_capital_proprio_ke.conceito',
+        mensagem:
+          'RF-102, D-139: a premissa custo_capital_proprio_ke do playbook bancos-b3 declara o ' +
+          'conceito taxa_de_descontto, que nenhum item de escopo geral aponta em ' +
+          'conceito_relacionado. O conceito liga a premissa aos itens de escopo geral, e este ' +
+          'não liga a nenhum',
+      },
+    ])
+  })
+
+  it('os três playbooks do repositório só declaram conceito que algum item aponta', () => {
+    expect(
+      validarConceitosDePlaybooks(lerPasta('playbooks'), lerPasta('mecanismos'), lerPasta('heuristicas')),
+    ).toEqual([])
+  })
+
+  it('heurística de escopo geral também conta como item que aponta', () => {
+    expect(validarConceitosDePlaybooks([playbookCom('taxa_de_desconto')], [], [])).toHaveLength(1)
+    expect(
+      validarConceitosDePlaybooks([playbookCom('taxa_de_desconto')], [], [geral('taxa_de_desconto')]),
+    ).toEqual([])
+  })
+
+  it('item com lista de playbooks, ou com lista e escopo juntos, não conta como geral', () => {
+    const comLista = doc({ id: 'M-1', playbooks: ['setor-a'], conceito_relacionado: 'taxa_de_desconto' })
+    const comOsDois = doc({
+      id: 'M-2',
+      playbooks: ['setor-a'],
+      escopo: 'geral',
+      conceito_relacionado: 'taxa_de_desconto',
+    })
+    expect(
+      validarConceitosDePlaybooks([playbookCom('taxa_de_desconto')], [comLista, comOsDois], []),
+    ).toHaveLength(1)
+  })
+
+  it('compara sem os espaços das pontas, dos dois lados', () => {
+    expect(
+      validarConceitosDePlaybooks([playbookCom(' taxa_de_desconto ')], [geral(' taxa_de_desconto ')], []),
+    ).toEqual([])
+  })
+
+  it('conceito ausente ou vazio fica para o schema, e premissa quebrada não derruba a leitura', () => {
+    const pb = doc({
+      id: 'setor-a',
+      premissas_do_usuario: [{ campo: 'a' }, { campo: 'b', conceito: '  ' }, 'lixo', null, { campo: 'c', conceito: 7 }],
+    })
+    expect(validarConceitosDePlaybooks([pb, doc('lixo'), doc({ id: 'x' })], [], [])).toEqual([])
+  })
+
+  it('roda mesmo com outro campo do playbook quebrado', () => {
+    const pb = { ...(carregar(FIXTURE) as object), versao: 7 }
+    expect(mensagensDe(Playbook.safeParse(pb)).length).toBeGreaterThan(0)
+    expect(validarConceitosDePlaybooks([doc(pb)], lerPasta('mecanismos'), [])).toHaveLength(1)
   })
 })
 

@@ -95,6 +95,7 @@ opções, porque elas mudam a cada versão da ferramenta (D-110).
 | Atalho | O que faz | Argumento | Grava |
 |---|---|---|---|
 | `bun run calcular` | Roda o cálculo a partir de um arquivo de entrada. Hoje calcula só o playbook `bancos-b3` com o modelo `ddm` | sim: exatamente um arquivo de entrada | `analises/<data>-<playbook>-<modelo>-<hash>.resultado.json`, sem sobrescrever resultado anterior |
+| `bun run levantamento` | Para ativo sem playbook: levanta o que a base tem de escopo geral, sem calcular e sem número (D-136, D-139) | sim: exatamente um ticker, na forma da B3, como `BBAS3` | `analises/<data>-levantamento-geral-<ticker>.levantamento.json`, sem sobrescrever |
 
 O fluxo completo está na seção 6.
 
@@ -223,6 +224,10 @@ O arquivo `tools/calcular/exemplo-ddm-sintetico.json` mostra o formato preenchid
 são sintéticos, servem só para ver a forma, e não são premissa de ninguém: não copie os números
 dele para a sua entrada.
 
+O campo `ativo`, na raiz do arquivo, é o ticker, na forma da B3, como `BBAS3` ou `TAEE11` (D-139). É
+opcional e não entra na conta: serve para o comando procurar as notas de ativo e os eventos
+ligados àquele ticker. Sem ele, o resultado diz que essas duas camadas não foram consultadas.
+
 Guarde o arquivo de entrada em `analises/`, que fica fora do git.
 
 ### 6.3. Rodar
@@ -234,14 +239,20 @@ bun run calcular analises/<seu-arquivo>.json
 | Exit code | Quer dizer |
 |---|---|
 | 0 | Resultado gravado |
-| 1 | A entrada, uma premissa, uma regra dura, a aritmética, a leitura das premissas de interpretação ou a gravação deu erro. O erro sai no terminal, em JSON, e nada é gravado |
+| 1 | A entrada, a base de conhecimento, uma premissa, uma regra dura, a aritmética, a leitura das premissas de interpretação ou a gravação deu erro. O erro sai no terminal, em JSON, e nada é gravado |
 | 2 | Uso errado, por exemplo sem o arquivo de entrada |
 
 O resultado vai para `analises/<data>-<playbook>-<modelo>-<hash>.resultado.json`. O comando nunca
 sobrescreve um resultado anterior.
 
-No terminal, o comando mostra onde gravou, o commit, as marcações, se houver, o arquivo de
-premissas de interpretação e a lista de premissas BLOQUEANTES em aberto.
+No terminal, o comando mostra onde gravou, o commit, as marcações, se houver, o ativo, a situação
+de cada camada de conhecimento, o arquivo de premissas de interpretação e a lista de premissas
+BLOQUEANTES em aberto.
+
+Antes de calcular, o comando valida a pasta `conhecimento/` inteira, como faz
+`bun run validar-conhecimento`. Se algo reprova, ele não calcula (D-139). Ele também para quando
+a base passa na validação e uma nota ou um evento traz o ticker pedido escrito de outro jeito,
+com outra caixa ou com separador: nesse caso o erro aponta o item, e o validador não acusa.
 
 ### 6.4. A marcação de integridade, em palavras simples
 
@@ -256,7 +267,7 @@ diz uma coisa:
 
 | Começo da linha | Quer dizer |
 |---|---|
-| `CALCULADO COM CÓDIGO OU CONHECIMENTO MODIFICADO` | Algum arquivo do conjunto está diferente do commit: editado, novo ou apagado |
+| `CALCULADO COM CÓDIGO OU CONHECIMENTO MODIFICADO`, ou `LEVANTADO`, no levantamento da seção 6.7 | Algum arquivo do conjunto está diferente do commit: editado, novo ou apagado |
 | `arquivo do conjunto vigiado marcado com assume-unchanged ou skip-worktree` | Algum arquivo foi escondido do `git status` sem a alteração ter sido desfeita |
 | `arquivo do conjunto vigiado com conteúdo diferente do commit` | O conteúdo no disco difere do commit sem aparecer no `git status` |
 | `o commit ... não está em nenhuma branch remota conhecida` | O commit pode conter alteração local que nunca foi enviada ao repositório remoto |
@@ -278,6 +289,38 @@ aconteceu.
 O resultado traz o arquivo de premissas de interpretação da engine e a lista das premissas
 BLOQUEANTES em aberto, cada uma com o estado copiado do arquivo. Enquanto houver BLOQUEANTE em
 aberto, o próprio resultado avisa que não é confiável (D-105).
+
+### 6.6. A cobertura por camada
+
+O resultado traz `cobertura_por_camada`: o que cada camada de conhecimento trouxe para aquele
+cálculo, na ordem geral, playbook, nota de ativo e evento (RF-126). Cada item sai com o tipo, o
+`id` e o campo a que se liga. O texto do item fica na base, em `conhecimento/`, no arquivo com
+aquele `id`.
+
+Cada camada diz a própria situação por extenso. Camada que veio vazia foi consultada e a base não
+tem item para ela, o que descreve a base, e não a empresa. Camada não consultada é a de nota de
+ativo ou a de evento quando o arquivo de entrada não informou o `ativo`. Evento vencido não
+aparece, e a data usada é a `data_do_calculo`, no horário de Brasília.
+
+### 6.7. Ativo sem playbook
+
+Ativo que nenhum playbook cobre não tem cálculo (RF-203, D-136). O que existe é o levantamento
+geral:
+
+```bash
+bun run levantamento <ticker>
+```
+
+Ele grava em `analises/` os mecanismos de cálculo e as heurísticas de escopo geral da base, os
+playbooks que existem e as notas de ativo e os eventos vigentes daquele ticker, com a mesma
+marcação de integridade da seção 6.4. Não sai número. Quem diz que o ativo não tem playbook é
+quem pede: o comando não classifica ativo, e só recusa o ticker que a base já liga a um playbook.
+
+| Exit code | Quer dizer |
+|---|---|
+| 0 | Levantamento gravado |
+| 1 | A base de conhecimento reprovou ou tem item com o ticker escrito de outro jeito, a base liga o ticker a um playbook, ou a gravação deu erro. O erro sai no terminal, em JSON, e nada é gravado |
+| 2 | Uso errado: sem o ticker, ou com o ticker fora da forma |
 
 ---
 

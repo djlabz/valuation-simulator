@@ -68,6 +68,19 @@ describe('o CLI sai com exit code, que é o contrato da etapa', () => {
     expect(deOutro.saida).toContain('basileia_alvo')
   })
 
+  it('checa o conceito do playbook contra os itens de escopo geral no modo arquivo, sem falso verde', () => {
+    const pasta = join('conhecimento', 'fixtures-invalidas', 'playbooks')
+    const semItem = rodar([join(pasta, 'conceito-sem-item.yaml')])
+    expect(semItem.codigo).toBe(1)
+    expect(semItem.saida).toContain('RF-102, D-139')
+    expect(semItem.saida).toContain('conceito_que_nenhum_item_aponta')
+    expect(semItem.saida).toContain('problemas encontrados: 1')
+    // o playbook real declara só conceito que item de escopo geral aponta
+    const real = rodar([join('conhecimento', 'playbooks', 'bancos-b3.yaml')])
+    expect(real.codigo).toBe(0)
+    expect(real.saida).toContain('nenhum problema encontrado')
+  })
+
   it('recusa arquivo cuja pasta não diz o tipo do item', () => {
     const { saida, codigo } = rodar([join('package.json')])
     expect(codigo).toBe(1)

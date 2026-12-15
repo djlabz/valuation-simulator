@@ -16,6 +16,7 @@ import {
   tipoPeloCaminho,
   validarArquivo,
   validarCamposRelacionados,
+  validarConceitosDePlaybooks,
   validarHeuristicasContraPlaybooks,
   validarMecanismosContraPlaybooks,
   validarNotasContraPlaybooks,
@@ -24,14 +25,24 @@ import {
 
 /**
  * Carrega os playbooks do repositório para as checagens cruzadas de RF-109,
- * RF-107, RF-125 e D-131.
+ * RF-107, RF-125 e D-131. A do `conceito` de playbook (RF-102, D-139) carrega os
+ * mecanismos e as heurísticas, pelo mesmo motivo.
  *
  * No modo arquivo, sem isto, uma nota que amplia a lista de modelos passaria com
  * "nenhum problema encontrado", porque a comparação precisa da lista do playbook.
  * Verde sem substrato é o que a D-052 manda não aceitar.
  */
 function carregarPlaybooks(): { caminho: string; documento: unknown }[] {
-  const pasta = resolve('conhecimento', 'playbooks')
+  return carregarPastaDeTipo('playbooks')
+}
+
+/**
+ * Carrega uma pasta de tipo do repositório. Serve aos playbooks, e desde a D-139
+ * também aos mecanismos e às heurísticas, que são o outro lado da checagem do
+ * `conceito` de um playbook validado no modo arquivo.
+ */
+function carregarPastaDeTipo(tipo: string): { caminho: string; documento: unknown }[] {
+  const pasta = resolve('conhecimento', tipo)
   let nomes: string[]
   try {
     nomes = readdirSync(pasta)
@@ -75,7 +86,23 @@ function main(argumentos: string[]): number {
         continue
       }
       problemas.push(...validarArquivo(caminho, tipo))
-      if (tipo !== 'playbooks') {
+      if (tipo === 'playbooks') {
+        // D-139: o conceito do playbook é conferido contra os itens de escopo geral
+        // do repositório. Sem isto, playbook com conceito que nenhum item aponta
+        // sairia com "nenhum problema encontrado" no modo arquivo (D-052)
+        try {
+          const playbook = [{ caminho, documento: parseYaml(readFileSync(caminho, 'utf8')) }]
+          problemas.push(
+            ...validarConceitosDePlaybooks(
+              playbook,
+              carregarPastaDeTipo('mecanismos'),
+              carregarPastaDeTipo('heuristicas'),
+            ),
+          )
+        } catch {
+          // leitura ou parse já reportados por validarArquivo
+        }
+      } else {
         try {
           const item = [{ caminho, documento: parseYaml(readFileSync(caminho, 'utf8')) }]
           const playbooks = carregarPlaybooks()
