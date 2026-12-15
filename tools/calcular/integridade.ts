@@ -228,7 +228,15 @@ function lstatSyncSeguro(caminho: string): boolean {
   }
 }
 
-export function verificarIntegridade(raiz: string): Integridade {
+/**
+ * `oQueFoiFeito` é o verbo da marcação de modificação: o comando de cálculo calcula, e o
+ * levantamento geral levanta (D-139). Um levantamento carimbado como calculado diria que
+ * houve cálculo no arquivo que afirma não ser cálculo.
+ */
+export function verificarIntegridade(
+  raiz: string,
+  oQueFoiFeito: 'CALCULADO' | 'LEVANTADO' = 'CALCULADO',
+): Integridade {
   const dentro = git(raiz, ['rev-parse', '--is-inside-work-tree'])
   if (!dentro.ok || dentro.saida.trim() !== 'true') {
     return naoVerificavel('o comando não está rodando dentro de um repositório git, ou o git não está instalado')
@@ -282,7 +290,7 @@ export function verificarIntegridade(raiz: string): Integridade {
   const marcacoes: string[] = []
   if (modificado) {
     marcacoes.push(
-      `CALCULADO COM CÓDIGO OU CONHECIMENTO MODIFICADO em relação ao commit ${commit} (D-118, D-122)`,
+      `${oQueFoiFeito} COM CÓDIGO OU CONHECIMENTO MODIFICADO em relação ao commit ${commit} (D-118, D-122)`,
     )
   }
   if (escondidos.length > 0) {

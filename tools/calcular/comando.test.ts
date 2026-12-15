@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -18,20 +18,17 @@ afterEach(() => {
 })
 
 /**
- * Raiz temporária com o que o comando lê do repositório: os playbooks e os dois
- * arquivos de premissas. Fora de git, então a integridade sai não verificável.
+ * Raiz temporária com o que o comando lê do repositório: a base de conhecimento
+ * inteira, que ele valida antes de calcular (D-139), e o arquivo de premissas. Fora
+ * de git, então a integridade sai não verificável.
  */
 function raizTemporaria(): string {
   const raiz = mkdtempSync(join(tmpdir(), 'comando-'))
   pastas.push(raiz)
-  for (const arquivo of [
-    'conhecimento/playbooks/bancos-b3.yaml',
-    'conhecimento/playbooks/transmissao-energia-b3.yaml',
-    'docs/premissas-de-interpretacao-ddm.md',
-  ]) {
-    mkdirSync(dirname(join(raiz, arquivo)), { recursive: true })
-    copyFileSync(join(RAIZ, arquivo), join(raiz, arquivo))
-  }
+  cpSync(join(RAIZ, 'conhecimento'), join(raiz, 'conhecimento'), { recursive: true })
+  const premissas = 'docs/premissas-de-interpretacao-ddm.md'
+  mkdirSync(dirname(join(raiz, premissas)), { recursive: true })
+  copyFileSync(join(RAIZ, premissas), join(raiz, premissas))
   return raiz
 }
 
@@ -151,15 +148,29 @@ describe('RF-507, erro sai estruturado e nada é gravado', () => {
 })
 
 describe('revisão da PR #19, erro de disco e de YAML sai estruturado', () => {
-  it('playbook com YAML quebrado vira erro de entrada com a orientação do validador', () => {
+  it('playbook com YAML quebrado vira erro de conhecimento com a orientação do validador', () => {
+    // desde a D-139 a base inteira é validada antes, e o YAML quebrado para ali; o
+    // ramo de carregarPlaybook para o mesmo defeito tem teste direto em entrada.test.ts
     const raiz = raizTemporaria()
     writeFileSync(join(raiz, 'conhecimento/playbooks/bancos-b3.yaml'), 'modelos_habilitados: [\n')
     const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    if (saida.ok || saida.erro.erro !== 'conhecimento') throw new Error(JSON.stringify(saida))
+    expect(saida.erro.mensagem).toMatch(/Rode bun run validar-conhecimento$/)
+    expect(saida.erro.problemas.map((p) => p.arquivo)).toContain('conhecimento/playbooks/bancos-b3.yaml')
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('playbook que não existe na base vira erro de entrada', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      e.playbook = 'seguradoras-b3'
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
     expect(saida).toEqual({
       ok: false,
       erro: {
         erro: 'entrada',
-        problemas: [{ caminho: 'playbook', mensagem: expect.stringMatching(/não é YAML válido; rode bun run validar-conhecimento/) }],
+        problemas: [{ caminho: 'playbook', mensagem: 'playbook "seguradoras-b3" não existe em conhecimento/playbooks/' }],
       },
     })
     expect(resultadosEm(raiz)).toEqual([])

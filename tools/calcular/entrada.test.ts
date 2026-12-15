@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { EntradaDdm } from '@valuation/dominio'
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
-import { ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
+import { Ativo, Cabecalho, ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
 import { FATOS_DA_DDM } from './resultado'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
@@ -141,6 +142,82 @@ describe('D-084, D-123, campo que a engine não consome, ou no grupo errado, é 
     const e = exemplo()
     e.ticker = 'XXXX3'
     expect(problemasDe(e)[0]?.caminho).toBe('(arquivo)')
+  })
+})
+
+describe('D-139, o ativo é opcional, e confere forma', () => {
+  it('com o ticker na raiz, a entrada monta igual, e o ativo não entra no cálculo', () => {
+    const e = exemplo()
+    e.ativo = 'BBAS3'
+    const montada = montarEntrada(e, playbook, ESQUEMA)
+    expect(montada.entrada).toEqual(BANCO_TRES_ANOS)
+    expect(JSON.stringify(montada)).not.toContain('BBAS3')
+    expect(Cabecalho.parse(e).ativo).toBe('BBAS3')
+  })
+
+  it('sem o ativo, o cabeçalho passa e o campo fica ausente', () => {
+    expect(Cabecalho.parse(exemplo()).ativo).toBeUndefined()
+  })
+
+  it('aceita letras maiúsculas e dígitos', () => {
+    for (const ticker of ['BBAS3', 'TAEE11', 'B3SA3', 'AAPL34']) expect(Ativo.safeParse(ticker).success).toBe(true)
+  })
+
+  for (const [caso, valor] of [
+    ['minúsculas', 'bbas3'],
+    ['espaço', 'BBAS3 '],
+    ['ponto', 'BBAS3.SA'],
+    ['palavra solta em maiúsculas', 'COMPRAR'],
+    ['código sem o dígito do fim', 'BBAS'],
+    ['código do fracionário', 'PETR4F'],
+    ['três dígitos no fim', 'BBAS123'],
+    ['texto vazio', ''],
+    ['null', null],
+    ['número', 3],
+  ] as const) {
+    it(`recusa ${caso}, citando a D-139, no cabeçalho e na montagem`, () => {
+      const lido = Cabecalho.safeParse({ ...exemplo(), ativo: valor })
+      expect(lido.success).toBe(false)
+      expect(lido.error?.issues.map((i) => i.message).join('\n')).toMatch(/^D-139: ativo é o ticker/)
+      const problemas = problemasDe({ ...exemplo(), ativo: valor })
+      expect(problemas).toEqual([{ caminho: 'ativo', mensagem: expect.stringMatching(/^D-139/) }])
+    })
+  }
+})
+
+describe('carregarPlaybook, direto, porque o comando valida a base antes e não chega mais aqui (D-139)', () => {
+  function raizCom(conteudo: string | null): string {
+    const raiz = mkdtempSync(join(tmpdir(), 'entrada-'))
+    mkdirSync(join(raiz, 'conhecimento', 'playbooks'), { recursive: true })
+    if (conteudo !== null) writeFileSync(join(raiz, 'conhecimento', 'playbooks', 'setor.yaml'), conteudo)
+    return raiz
+  }
+  function mensagemDe(raiz: string): string {
+    try {
+      carregarPlaybook(raiz, 'setor')
+    } catch (erro) {
+      if (erro instanceof ErroDeEntrada) return erro.problemas.map((p) => `${p.caminho}: ${p.mensagem}`).join('\n')
+      throw erro
+    } finally {
+      rmSync(raiz, { recursive: true, force: true })
+    }
+    throw new Error('esperava ErroDeEntrada')
+  }
+
+  it('playbook ausente', () => {
+    expect(mensagemDe(raizCom(null))).toBe('playbook: playbook "setor" não existe em conhecimento/playbooks/')
+  })
+
+  it('YAML quebrado (revisão da PR #19)', () => {
+    expect(mensagemDe(raizCom('modelos_habilitados: [\n'))).toBe(
+      'playbook: playbook "setor" não é YAML válido; rode bun run validar-conhecimento',
+    )
+  })
+
+  it('YAML que não passa no schema', () => {
+    expect(mensagemDe(raizCom('id: setor\n'))).toBe(
+      'playbook: playbook "setor" não passa na validação; rode bun run validar-conhecimento',
+    )
   })
 })
 

@@ -7,9 +7,13 @@ import { z } from 'zod'
 /**
  * Arquivo de entrada do comando de cálculo (D-123).
  *
- *   { playbook, modelo,
+ *   { playbook, modelo, ativo,
  *     fatos: { campo: { valor, procedencia: { documento, pagina, trecho_original } } },
  *     premissas_do_usuario: { campo: valor } }
+ *
+ * `ativo` é opcional (D-139): o ticker, para o comando procurar as notas de ativo
+ * e os eventos ligados a ele. Não entra no cálculo. Sem ele, as duas camadas saem
+ * como não consultadas.
  *
  * Cada campo de `fatos` é input obrigatório do playbook, com procedência (RF-304).
  * Cada campo de `premissas_do_usuario` é premissa do usuário no playbook. O valor
@@ -54,8 +58,30 @@ export const Procedencia = z.strictObject(
 
 export type Procedencia = z.infer<typeof Procedencia>
 
+/**
+ * O ticker do ativo (D-139). Confere forma, e não verdade: letras maiúsculas e
+ * dígitos, comparados com exatidão ao `ativo` da nota e do evento. A forma em
+ * minúsculas é recusada, em vez de convertida, porque converter em silêncio
+ * esconderia de quem lê que a comparação é exata.
+ *
+ * A forma é a do código de negociação da B3, quatro letras ou dígitos e um ou dois
+ * dígitos no fim. O valor é copiado para o arquivo de resultado, e com a forma
+ * solta uma palavra qualquer em maiúsculas sairia ali como se fosse ativo (RP-001).
+ * O código do mercado fracionário, com F no fim, é outro código e não passa: a nota
+ * e o evento se ligam ao código do lote padrão.
+ */
+export const Ativo = z
+  .string({ error: 'D-139: ativo é o ticker, em texto. Sem ticker, deixe o campo fora do arquivo' })
+  .regex(/^[A-Z0-9]{4}[0-9]{1,2}$/, {
+    error:
+      'D-139: ativo é o ticker em letras maiúsculas e dígitos, sem espaço nem ponto, na forma da ' +
+      'B3: quatro letras ou dígitos e um ou dois dígitos no fim, como BBAS3 ou TAEE11. A ' +
+      'comparação com a base é exata',
+  })
+
 /** Só o cabeçalho, para saber qual playbook e qual modelo ler. O resto é validado depois. */
 export const Cabecalho = z.object({
+  ativo: Ativo.optional(),
   playbook: z
     .string({ error: 'playbook: esperava o id do playbook, em texto' })
     .regex(/^[a-z0-9-]+$/, { error: 'playbook: id com letras minúsculas, dígitos e hífen' }),
@@ -200,6 +226,8 @@ export function montarEntrada(
   const Arquivo = z.strictObject({
     playbook: z.string(),
     modelo: z.string(),
+    // conferido no cabeçalho; aqui só deixa de ser chave a mais (D-139)
+    ativo: Ativo.optional(),
     fatos: z.strictObject(fatosShape),
     premissas_do_usuario: z.strictObject(premissasShape),
   })

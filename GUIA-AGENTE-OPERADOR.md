@@ -50,7 +50,8 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    de playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo
    calculado, quando houver, estão em `conhecimento/notas/`, pelo campo `ativo`. Não pode propor
    valor.
-8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4.
+8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4, com o `ativo`, que é o
+   ticker. Sem ele o comando não consulta as notas nem os eventos do ativo.
 9. **Rode o comando:**
 
    ```bash
@@ -61,7 +62,25 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 
 Se o comando recusar a entrada, mostre ao usuário o erro como saiu (id da regra, mensagem e
 motivo, ou o caminho e a mensagem de cada problema). Não ajuste premissa por conta própria para o
-erro sumir: quem muda premissa é o usuário.
+erro sumir: quem muda premissa é o usuário. Erro `conhecimento` quer dizer que a base não passou
+na validação, ou que passou e tem nota ou evento com o ticker pedido escrito de outro jeito:
+mostre o erro e pare, sem editar a base.
+
+### Ativo sem playbook
+
+Se nenhum playbook se aplica ao ativo e o usuário confirma isso, não há cálculo (RF-203, D-136).
+O que existe é o levantamento geral:
+
+```bash
+bun run levantamento <ticker>
+```
+
+Ele grava em `analises/` os itens de escopo geral da base, os playbooks que existem e as notas e
+os eventos vigentes do ticker, sem número nenhum. O `modelo` que um item declara diz em qual
+modelo aquele item vale, e não é modelo para este ativo. Quem diz que o ativo não tem playbook é você,
+com a confirmação do usuário: o comando não classifica ativo, e só recusa o ticker que a base já
+liga a um playbook. Mostre o levantamento com o campo `natureza` e a `integridade`, como na
+seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter um número.
 
 ---
 
@@ -71,7 +90,8 @@ erro sumir: quem muda premissa é o usuário.
 
 - Ler qualquer arquivo do repositório.
 - Escrever **só** em `analises/`, que fica fora do versionamento.
-- Rodar `bun install --frozen-lockfile`, `bun run calcular` e `bun run validar-conhecimento`. O
+- Rodar `bun install --frozen-lockfile`, `bun run calcular`, `bun run levantamento` e
+  `bun run validar-conhecimento`. O
   `--frozen-lockfile` impede o `bun.lock` de ser reescrito, o que marcaria o resultado.
 - Explicar o que o playbook, a base e o arquivo de premissas dizem, citando de onde tirou.
 - Mostrar faixa de referência setorial **quando** o playbook trouxer uma, com tudo o que ela
@@ -112,6 +132,7 @@ erro sumir: quem muda premissa é o usuário.
 {
   "playbook": "<id do playbook>",
   "modelo": "<id do modelo>",
+  "ativo": "<ticker>",
   "fatos": {
     "<campo de inputs_obrigatorios>": {
       "valor": "<valor como a engine pede>",
@@ -133,7 +154,13 @@ erro sumir: quem muda premissa é o usuário.
 - Percentual vai como fração decimal, o percentual dividido por cem, e o comando não converte.
 - Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos.
 - O comando recusa campo que a engine não consome, campo no grupo errado e campo a mais na raiz.
-  Ticker ou nome da empresa não entram no arquivo; se o usuário quiser, use no nome do arquivo.
+- `ativo` é o ticker, na forma da B3, em letras maiúsculas e dígitos, como `BBAS3` ou `TAEE11`
+  (D-139). O código do fracionário, com F no fim, não passa: use o do lote padrão. A comparação com a
+  base é exata, e o comando confere a forma, e não se o ticker é o da empresa dos documentos:
+  isso é com você e com o usuário. Nota de ativo se liga a um ticker, e outra classe de ação da
+  mesma empresa é outro ticker. O campo é opcional, mas sem ele as camadas de nota de ativo e de
+  evento saem como não consultadas, e a restrição de modelo de uma nota não é conferida. Nome da
+  empresa não entra no arquivo.
 - Para ver o formato preenchido, abra o exemplo citado acima, mas **não copie os números dele**.
 
 ---
@@ -166,6 +193,24 @@ E mais:
 - Se o usuário rodar mais de um conjunto de premissas, mostre os resultados lado a lado como
   conjuntos de premissas dele, sem destacar nenhum e sem dizer qual é o mais provável.
 
+### A cobertura por camada
+
+O resultado traz `cobertura_por_camada` (RF-126): o que cada camada de conhecimento trouxe para
+aquele cálculo, na ordem geral, playbook, nota de ativo e evento. Mostre as quatro, com a
+`situacao` de cada uma como está escrita.
+
+- Cada item tem `tipo`, `id` e `campo`. O texto do item não vem no resultado: abra o arquivo, pelo
+  tipo e pelo `id`, nas pastas da seção 6, e mostre o que ele diz, citando o `id`. Item de tipo
+  `heuristica_do_playbook` está dentro do próprio playbook, em `heuristicas_de_leitura`.
+- `campo` é a premissa ou o input a que o item se liga. `null` quer dizer que ele vale para o
+  cálculo inteiro.
+- Camada que **veio vazia** foi consultada e a base não tem item para ela. Isso descreve a base, e
+  não a empresa: não diga que o ativo não tem nada de particular.
+- Camada **não consultada** é outra coisa: o arquivo de entrada não informou o `ativo`. Diga isso
+  ao usuário e, se ele quiser, rode de novo com o ticker.
+- Evento vencido não aparece. A data usada é a `data_do_calculo`, no horário de Brasília.
+- Item de conhecimento orienta a leitura. Nenhum deles escolhe premissa, e você também não.
+
 ---
 
 ## 6. Onde está cada coisa
@@ -176,6 +221,7 @@ E mais:
 | Mecanismos de cálculo | `conhecimento/mecanismos/` |
 | Heurísticas de leitura | `conhecimento/heuristicas/` |
 | Notas de ativo | `conhecimento/notas/` |
+| Eventos | `conhecimento/eventos/`, quando houver |
 | Premissas de interpretação da engine | `docs/premissas-de-interpretacao-<engine>.md` |
 | Restrições permanentes | seção 2 do `CLAUDE.md` (RP-001 a RP-008) |
 | Comando | `tools/calcular/` |

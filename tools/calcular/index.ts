@@ -4,13 +4,14 @@
  *
  *   bun run calcular <arquivo de entrada>
  *
- * Lê o arquivo de entrada, confere playbook e modelo, monta a entrada da engine,
+ * Lê o arquivo de entrada, valida conhecimento/ inteira, confere playbook e
+ * modelo, monta a cobertura por camada (RF-126, D-139), monta a entrada da engine,
  * roda o ponto único validado, lê as premissas BLOQUEANTES em aberto, confere a
  * integridade do repositório e grava o resultado em analises/, sem sobrescrever.
  *
- * Exit 0: resultado gravado. Exit 1: erro de entrada, de premissa, de regra dura,
- * de leitura das premissas de interpretação ou de gravação, com JSON no stderr e
- * nada gravado. Exit 2: uso errado.
+ * Exit 0: resultado gravado. Exit 1: erro de entrada, de conhecimento, de premissa,
+ * de regra dura, de leitura das premissas de interpretação ou de gravação, com JSON
+ * no stderr e nada gravado. Exit 2: uso errado.
  *
  * Este arquivo e os módulos ao lado fazem I/O e leem o relógio de propósito: a
  * pureza é da engine (RF-501), e o comando é quem fala com o disco e com o git.
@@ -30,6 +31,16 @@ import {
 } from '@valuation/dominio'
 import { z } from 'zod'
 import { ErroDeLeituraDePremissas, bloqueantesAbertas } from './bloqueantes'
+import {
+  ErroDeConhecimento,
+  FUSO_DO_CALCULO,
+  MENSAGENS_DE_CONHECIMENTO,
+  type ProblemaDeConhecimento,
+  carregarConhecimento,
+  conferirRestricaoDeModelo,
+  dataDoCalculo,
+  montarCobertura,
+} from './cobertura'
 import { Cabecalho, ErroDeEntrada, type Problema, carregarPlaybook, montarEntrada } from './entrada'
 import { verificarIntegridade } from './integridade'
 import {
@@ -65,6 +76,7 @@ const IMPLEMENTACOES = {
 export type ErroDoComando =
   | { erro: 'uso'; mensagem: string }
   | { erro: 'entrada'; problemas: Problema[] }
+  | { erro: 'conhecimento'; mensagem: string; problemas: ProblemaDeConhecimento[] }
   | { erro: 'premissa'; campo: string; mensagem: string }
   | { erro: 'regra_dura'; regra: string; mensagem: string; motivo: string }
   | { erro: 'calculo'; mensagem: string }
@@ -120,9 +132,13 @@ export function executarComando(parametros: {
       })),
     })
   }
-  const { playbook: idPlaybook, modelo } = cabecalho.data
+  const { playbook: idPlaybook, modelo, ativo } = cabecalho.data
 
   try {
+    // RF-101, D-139: a base inteira é validada antes de qualquer leitura dela. Se
+    // algo reprova, nada é calculado: item malformado sumiria da cobertura em
+    // silêncio, e a camada sairia menor do que a base diz
+    const conhecimento = carregarConhecimento(raiz)
     const playbook = carregarPlaybook(raiz, idPlaybook)
     if (!playbook.modelos_habilitados.includes(modelo)) {
       return falha({
@@ -137,6 +153,13 @@ export function executarComando(parametros: {
         ],
       })
     }
+    // RF-126: a cobertura sai antes do cálculo. Identificador da base que os
+    // filtros recusam aborta aqui, sem número calculado (D-139)
+    const data = dataDoCalculo(agora)
+    const { cobertura, notas } = montarCobertura({ conhecimento, playbook, modelo, ativo, data })
+    // RF-109, RF-206: nota do ativo que restringe os modelos vale no cálculo
+    if (ativo !== undefined) conferirRestricaoDeModelo(notas, modelo, ativo)
+
     const doPlaybook = (IMPLEMENTACOES as Record<string, Record<string, (typeof IMPLEMENTACOES)['bancos-b3']['ddm']>>)[
       idPlaybook
     ]
@@ -177,10 +200,13 @@ export function executarComando(parametros: {
       formato: FORMATO,
       natureza: NATUREZA,
       calculado_em: agora.toISOString(),
+      data_do_calculo: { data, fuso: FUSO_DO_CALCULO },
       entrada: { arquivo: caminhoParaExibir(raiz, arquivo), sha256 },
       integridade,
+      ativo: ativo ?? null,
       playbook: { id: playbook.id, versao: playbook.versao },
       modelo,
+      cobertura_por_camada: cobertura,
       engine: { nome: implementacao.engine, versao: implementacao.versao_engine },
       regras_duras_executadas: [...implementacao.regras_duras_executadas],
       premissas_de_interpretacao: {
@@ -196,6 +222,13 @@ export function executarComando(parametros: {
     return { ok: true, arquivo: caminho, resultado }
   } catch (erro) {
     if (erro instanceof ErroDeEntrada) return falha({ erro: 'entrada', problemas: erro.problemas })
+    if (erro instanceof ErroDeConhecimento) {
+      return falha({
+        erro: 'conhecimento',
+        mensagem: MENSAGENS_DE_CONHECIMENTO[erro.origem],
+        problemas: erro.problemas,
+      })
+    }
     if (erro instanceof z.ZodError) {
       return falha({
         erro: 'entrada',
@@ -223,6 +256,23 @@ export function executarComando(parametros: {
   }
 }
 
+/** As linhas do resumo no terminal sobre o ativo e as camadas. Só formata o que está no resultado. */
+export function linhasDaCobertura(
+  ativo: string | null,
+  data: string,
+  camadas: readonly { camada: string; consultada: boolean; situacao: string; itens: readonly unknown[] }[],
+): string[] {
+  return [
+    `ativo: ${ativo ?? 'não informado'}`,
+    `cobertura por camada, na data ${data} do horário de Brasília:`,
+    ...camadas.map((c) =>
+      c.consultada
+        ? `  ${c.camada}, itens: ${c.itens.length}. ${c.situacao}`
+        : `  ${c.camada}. ${c.situacao}`,
+    ),
+  ]
+}
+
 function main(argumentos: string[]): number {
   if (argumentos.length !== 1) {
     console.error(JSON.stringify({ erro: 'uso', mensagem: 'uso: bun run calcular <arquivo de entrada>' }))
@@ -238,6 +288,9 @@ function main(argumentos: string[]): number {
   console.log(`resultado gravado em ${saida.arquivo}`)
   console.log(`commit: ${r.integridade.commit ?? 'não verificável'}`)
   for (const marcacao of r.integridade.marcacoes) console.log(`marcação: ${marcacao}`)
+  for (const linha of linhasDaCobertura(r.ativo, r.data_do_calculo.data, r.cobertura_por_camada)) {
+    console.log(linha)
+  }
   console.log(`premissas de interpretação: ${r.premissas_de_interpretacao.arquivo}`)
   console.log(r.premissas_de_interpretacao.aviso)
   for (const p of r.premissas_de_interpretacao.bloqueantes_abertas) {

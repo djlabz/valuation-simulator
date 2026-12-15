@@ -35,7 +35,15 @@ vi.mock('node:fs', async (importOriginal) => {
     },
   }
 })
-import { textoSemValorDePremissa } from '../../packages/conhecimento/src/comum'
+import { textoSemValorDePremissa, textoSemValorNemProbabilidade } from '../../packages/conhecimento/src/comum'
+import { BASE_E_NAO_EMPRESA, MENSAGENS_DE_CONHECIMENTO, SITUACOES } from './cobertura'
+import {
+  MENSAGEM_DE_ATIVO_COM_PLAYBOOK,
+  NATUREZA_DO_LEVANTAMENTO,
+  SEM_PLAYBOOK,
+  SITUACOES_DOS_ITENS_GERAIS,
+  SITUACOES_DO_LEVANTAMENTO,
+} from './levantamento'
 import { AVISO_BLOQUEANTES, ErroDeGravacao, NATUREZA, carimbo, gravarResultado, nomeDoArquivo } from './resultado'
 
 const pastas: string[] = []
@@ -74,6 +82,71 @@ describe('RP-001, RP-004, os textos fixos do resultado', () => {
       for (const gatilho of GATILHOS_RP_001) expect(texto, String(gatilho)).not.toMatch(gatilho)
     })
   }
+})
+
+describe('RP-001, RP-004, RP-006, RP-007, os textos fixos da cobertura e do levantamento (RF-126, RF-203)', () => {
+  const grupo = (prefixo: string, textos: Record<string, string>) =>
+    Object.entries(textos).map(([nome, texto]) => [`${prefixo}, ${nome}`, texto] as const)
+  const TEXTOS = [
+    ...grupo('camada geral', SITUACOES.geral),
+    ...grupo('camada de playbook', SITUACOES.playbook),
+    ...grupo('camada de ativo', SITUACOES.nota_de_ativo),
+    ...grupo('camada de evento', SITUACOES.evento),
+    ...grupo('levantamento, camada de ativo', SITUACOES_DO_LEVANTAMENTO.nota_de_ativo),
+    ...grupo('levantamento, camada de evento', SITUACOES_DO_LEVANTAMENTO.evento),
+    ...grupo('levantamento, itens gerais', SITUACOES_DOS_ITENS_GERAIS),
+    ['levantamento, natureza', NATUREZA_DO_LEVANTAMENTO],
+    ['levantamento, sem playbook', SEM_PLAYBOOK],
+    ['base e não empresa', BASE_E_NAO_EMPRESA],
+    ['erro de conhecimento, validação', MENSAGENS_DE_CONHECIMENTO.validacao],
+    ['erro de conhecimento, leitura', MENSAGENS_DE_CONHECIMENTO.leitura],
+    ['erro de ativo com playbook', MENSAGEM_DE_ATIVO_COM_PLAYBOOK],
+  ] as const
+
+  it('a lista cobre todas as frases: dez do cálculo e as do levantamento', () => {
+    expect(TEXTOS).toHaveLength(22)
+    expect(new Set(TEXTOS.map(([, t]) => t)).size).toBe(21) // a de ativo não informado é uma só, nas duas camadas
+  })
+
+  for (const [nome, texto] of TEXTOS) {
+    it(`${nome}: passa pelos três filtros de texto`, () => {
+      expect(textoSemValorNemProbabilidade(nome, 'RP-004').safeParse(texto).error?.issues ?? []).toEqual([])
+    })
+
+    it(`${nome}: não carrega gatilho de RP-001, nem em negação`, () => {
+      for (const gatilho of GATILHOS_RP_001) expect(texto, String(gatilho)).not.toMatch(gatilho)
+    })
+  }
+
+  it('toda frase de camada vazia diz que descreve a base, e não a empresa', () => {
+    const vazias = [
+      SITUACOES.geral.vazia,
+      SITUACOES.playbook.vazia,
+      SITUACOES.nota_de_ativo.vazia,
+      SITUACOES.evento.vazia,
+      SITUACOES_DO_LEVANTAMENTO.nota_de_ativo.vazia,
+      SITUACOES_DO_LEVANTAMENTO.evento.vazia,
+    ]
+    for (const frase of vazias) expect(frase.endsWith(BASE_E_NAO_EMPRESA)).toBe(true)
+    expect(SITUACOES_DOS_ITENS_GERAIS.vazia).toContain('descreve a base de conhecimento, e não a empresa')
+  })
+
+  it('a frase dos itens gerais diz que o modelo de um item não é modelo para o ativo (RF-205)', () => {
+    // o levantamento lista item com modelo: ddm ao lado de um ticker sem playbook. Sem a
+    // frase, o arquivo se lê como o sistema apontando modelo para o ativo, fora da lista
+    // habilitada de qualquer playbook
+    expect(SITUACOES_DOS_ITENS_GERAIS.com_itens).toContain(
+      'O modelo que um item declara diz em qual modelo aquele item vale, e não aponta modelo para este ativo.',
+    )
+  })
+
+  it('camada não consultada não usa a palavra vazia, e a consultada vazia não se confunde com ela', () => {
+    for (const nome of ['nota_de_ativo', 'evento'] as const) {
+      expect(SITUACOES[nome].nao_consultada).toMatch(/^Não consultada: /)
+      expect(SITUACOES[nome].nao_consultada).not.toMatch(/vazia/)
+      expect(SITUACOES[nome].vazia).toMatch(/^Consultada pelo ticker informado, e veio vazia: /)
+    }
+  })
 })
 
 describe('RF-804, o nome do arquivo e a gravação', () => {

@@ -1,0 +1,38 @@
+# Quebra RF-102 pela D-139: a premissa declara um conceito que nenhum item de escopo
+# geral aponta em conceito_relacionado. Valida no schema, e por isso só reprova na
+# checagem da pasta e no modo arquivo do CLI. Prova B: com um conceito que item geral
+# aponta, passa. Texto sintético.
+id: fixture-setor
+versao: 0.1.0
+mercado: B3
+nome_exibicao: "Setor de fixture"
+deteccao:
+  sinais_fortes:
+    - regulador: FIXTURE
+multiplos_bloqueados:
+  - metrica: "P/L"
+    severidade: alerta
+    motivo: "motivo exibivel qualquer"
+modelos_habilitados: [ddm]
+horizonte_projecao:
+  tipo: convencao_setorial
+  anos: 10
+  ajustavel_pelo_usuario: true
+regras_duras:
+  - id: R-900
+    validador: validarQualquerCoisa
+    mensagem: "mensagem da regra dura"
+modos:
+  - id: unico
+    label: "Modo unico"
+    precisao: alta
+    inputs: [entrada]
+inputs_obrigatorios:
+  - campo: entrada
+    onde_encontrar: "Release de resultados, secao qualquer"
+premissas_do_usuario:
+  - campo: premissa_a
+    conceito: conceito_que_nenhum_item_aponta
+    obrigatorio: true
+    default: null
+fonte: "Fixture de teste"

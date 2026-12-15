@@ -644,6 +644,65 @@ export function validarHeuristicasContraPlaybooks(
   return problemas
 }
 
+/**
+ * RF-102 e D-139: `conceito` declarado em premissa de playbook tem que ser apontado
+ * por pelo menos um item de escopo geral, mecanismo ou heurística em arquivo
+ * próprio, em `conceito_relacionado`.
+ *
+ * É a volta da checagem de `conferirItemGeral`, que exige do item que o conceito
+ * exista em algum playbook. Com as duas, o vocabulário de conceitos continua
+ * livre e fecha nas duas pontas: um erro de digitação no `conceito` de um playbook
+ * não acha item que o aponte, e reprova. Antes só o teste da tabela da D-138 pegava
+ * esse erro, e o CLI saía com zero (achado da inspeção da PR 2a).
+ *
+ * A leitura é defensiva, premissa a premissa, como a de `checarConceitoUnico`:
+ * roda mesmo com outro campo do playbook quebrado. `conceito` ausente ou vazio fica
+ * para o schema, para o mesmo defeito não ser contado duas vezes. Item com
+ * `playbooks` e `escopo` juntos não conta como geral, porque a forma já foi
+ * recusada pelo schema (D-135).
+ */
+export function validarConceitosDePlaybooks(
+  playbooks: { caminho: string; documento: unknown }[],
+  mecanismos: { documento: unknown }[],
+  heuristicas: { documento: unknown }[],
+): Problema[] {
+  const apontados = new Set<string>()
+  for (const { documento } of [...mecanismos, ...heuristicas]) {
+    const lido = IdentidadeDeMecanismo.safeParse(documento)
+    if (!lido.success) continue
+    const { playbooks: ids, escopo, conceito_relacionado: conceito } = lido.data
+    if (escopo !== 'geral' || ids !== undefined) continue
+    if (conceito !== undefined && conceito !== '') apontados.add(conceito)
+  }
+
+  const problemas: Problema[] = []
+  for (const { caminho, documento } of playbooks) {
+    if (typeof documento !== 'object' || documento === null) continue
+    const { id, premissas_do_usuario: premissas } = documento as {
+      id?: unknown
+      premissas_do_usuario?: unknown
+    }
+    if (!Array.isArray(premissas)) continue
+    const idDoPlaybook = typeof id === 'string' ? id.trim() : '?'
+    for (const premissa of premissas) {
+      if (typeof premissa !== 'object' || premissa === null) continue
+      const { campo, conceito } = premissa as { campo?: unknown; conceito?: unknown }
+      if (typeof conceito !== 'string' || conceito.trim() === '') continue
+      if (apontados.has(conceito.trim())) continue
+      const nome = typeof campo === 'string' ? campo.trim() : '?'
+      problemas.push({
+        arquivo: caminho,
+        campo: `premissas_do_usuario.${nome}.conceito`,
+        mensagem:
+          `RF-102, D-139: a premissa ${nome} do playbook ${idDoPlaybook} declara o conceito ` +
+          `${conceito.trim()}, que nenhum item de escopo geral aponta em conceito_relacionado. ` +
+          'O conceito liga a premissa aos itens de escopo geral, e este não liga a nenhum',
+      })
+    }
+  }
+  return problemas
+}
+
 /** Leitura mínima do `id` de mecanismo e de heurística em arquivo próprio (D-132). */
 const IdDeItem = z.object({ id: identificador() })
 
@@ -782,6 +841,14 @@ export function validarPasta(raiz: string): Resultado {
     ...validarHeuristicasContraPlaybooks(porTipo.get('heuristicas') ?? [], playbooks),
   )
   problemas.push(...validarMecanismosContraPlaybooks(porTipo.get('mecanismos') ?? [], playbooks))
+  // a volta da checagem do item geral: conceito de playbook que nenhum item aponta (D-139)
+  problemas.push(
+    ...validarConceitosDePlaybooks(
+      playbooks,
+      porTipo.get('mecanismos') ?? [],
+      porTipo.get('heuristicas') ?? [],
+    ),
+  )
 
   return { arquivosLidos, problemas }
 }

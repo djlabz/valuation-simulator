@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.8.0
-**Data:** 13 de dezembro de 2026
+**Versão:** 2.9.0
+**Data:** 15 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.8.0:** o resultado do cálculo passa a dizer o que cada camada de conhecimento trouxe, pelo RF-126, novo, e o arquivo de entrada do comando pode informar o `ativo` (D-139). O RF-203 ganha o texto da D-136: ativo sem playbook continua sem cálculo e recebe o levantamento geral, que tem comando próprio. O RF-102 passa a exigir que o `conceito` declarado em premissa de playbook seja apontado por pelo menos um item de escopo geral. Minor pelo critério da D-078: requisito novo e mudança na estrutura da entrada e do resultado do comando. Os playbooks e os demais itens de conhecimento não mudam de conteúdo.
 
 **Alterações desde 2.7.2:** o conhecimento ganha a camada geral acima do playbook (D-135). Mecanismo de cálculo e heurística em arquivo próprio declaram `playbooks` ou `escopo: geral`, um dos dois; item de escopo geral aponta premissa por `conceito_relacionado`, e não pelo nome do campo, e a premissa do playbook pode declarar o `conceito` que representa, em no máximo uma premissa por playbook. Os três playbooks declaram os conceitos da D-138: `bancos-b3` vai para 0.8.0, `commodities-b3` para 0.5.0 e `transmissao-energia-b3` para 0.10.0, e 14 mecanismos passam a escopo geral, sem mudança de texto. Muda a seção 1.4, a 2.1, o RF-102, o RF-106, o RF-107 e o RF-125. Minor pelo critério da D-078: muda a estrutura de premissa e de item de conhecimento. O RF-203 e o aviso do que cada camada trouxe ficam para a etapa seguinte.
 
@@ -113,7 +115,7 @@ Geral                   ->  vale em todo setor            (valor presente de flu
             └─ Evento   ->  circunstância temporária      (passivo em discussão)
 ```
 
-As camadas somam: num cálculo valem os itens gerais, os do playbook do setor e as notas e eventos vigentes do ativo. Camada mais específica restringe a mais geral. Nenhuma contraria regras duras. A camada geral não tem arquivo próprio: é o mecanismo de cálculo ou a heurística em arquivo próprio que declara `escopo: geral` no lugar da lista de playbooks, e se liga à premissa pelo conceito que cada playbook declara (RF-125, D-135).
+As camadas somam: num cálculo valem os itens gerais, os do playbook do setor e as notas e eventos vigentes do ativo, e o resultado diz o que cada uma trouxe (RF-126). Camada mais específica restringe a mais geral. Nenhuma contraria regras duras. A camada geral não tem arquivo próprio: é o mecanismo de cálculo ou a heurística em arquivo próprio que declara `escopo: geral` no lugar da lista de playbooks, e se liga à premissa pelo conceito que cada playbook declara (RF-125, D-135).
 
 ### 1.5. Modelo de distribuição
 
@@ -208,7 +210,7 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 | ID | Requisito |
 |---|---|
 | RF-101 | Todo conhecimento é carregado e validado no boot. Arquivo malformado impede a inicialização com erro explícito |
-| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Horizonte de projeção é declarado quando o setor o deriva de fato. Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
+| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Conceito declarado tem que ser apontado por pelo menos um mecanismo de cálculo ou heurística de escopo geral, em `conceito_relacionado` (D-139). Horizonte de projeção é declarado quando o setor o deriva de fato. Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
 | RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia. Pode declarar `ajuda`, que diz o que o campo é, com as restrições da `ajuda` de premissa (RF-112, D-131) |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
@@ -270,13 +272,19 @@ Todo alerta gerado por heurística, nota ou evento segue quatro blocos. A estrut
 
 > **Por que mecanismo não é heurística.** A heurística diz onde ler no documento e do que desconfiar, e por isso aponta documento e gera alerta. O mecanismo diz o que o valor faz na conta, e não depende de documento nenhum. Forçar um no formato do outro obrigaria a preencher campo com conteúdo que ninguém pediu (RNF-013).
 
+#### Cobertura por camada
+
+| ID | Requisito |
+|---|---|
+| RF-126 | O resultado de um cálculo diz o que cada camada de conhecimento trouxe, na ordem da seção 1.4: geral, playbook, nota de ativo e evento. Cada item sai com o tipo, o `id` e o campo a que se liga, sem texto livre da base, e `id` e campo copiados passam pelos filtros de vocabulário valorativo, de valor de premissa e de probabilidade. Camada sem item aparece dizendo, por extenso, que veio vazia, e a frase descreve a base, e não a empresa. As camadas de nota de ativo e de evento são consultadas pelo ativo informado na entrada; sem ele, saem como não consultadas, o que é diferente de vazias. Nota de ativo entra quando não declara `playbook` ou declara o do cálculo, e a que restringe os modelos e não inclui o modelo pedido faz o cálculo ser recusado (RF-109, RF-206). Evento entra quando está vigente na data do cálculo, no horário de Brasília, gravada no resultado (RF-110). A base inteira é validada antes, e nada é calculado se algo reprova. Nota ou evento cujo `ativo` difere do ticker pedido só por caixa ou por separador também faz o cálculo parar, em vez de a camada sair vazia (RF-101, D-135, D-139) |
+
 ### 5.2. Classificação e Seleção de Modelo
 
 | ID | Requisito |
 |---|---|
 | RF-201 | O agente classifica o ativo pelos critérios de detecção dos playbooks e retorna sugestão com justificativa |
 | RF-202 | O usuário confirma ou sobrescreve a classificação antes de qualquer cálculo |
-| RF-203 | Ativo sem playbook correspondente é rejeitado, com indicação dos setores suportados |
+| RF-203 | Ativo sem playbook correspondente não tem cálculo. No lugar de só rejeitar, a ferramenta entrega o levantamento geral: os itens de escopo geral, os playbooks que existem e a informação de que nenhum cobre o ativo, sem número (D-136). No modo repositório o levantamento tem comando próprio, que não classifica o ativo: a falta de playbook é declarada por quem pede, e o comando recusa o ativo que a base liga a um playbook (D-139) |
 | RF-204 | Playbooks declaram `nao_confundir_com`, exibido na confirmação |
 | RF-205 | O agente propõe qual modelo utilizar dentro da lista habilitada, com justificativa escrita, sujeita a confirmação do usuário |
 | RF-206 | O agente não propõe modelo fora da lista habilitada pelo playbook ou restringida por nota de ativo |
