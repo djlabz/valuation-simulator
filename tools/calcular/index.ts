@@ -139,7 +139,7 @@ export function executarComando(parametros: {
     // algo reprova, nada é calculado: item malformado sumiria da cobertura em
     // silêncio, e a camada sairia menor do que a base diz
     const conhecimento = carregarConhecimento(raiz)
-    const playbook = carregarPlaybook(raiz, idPlaybook)
+    const playbook = carregarPlaybook(conhecimento.playbooks, idPlaybook)
     if (!playbook.modelos_habilitados.includes(modelo)) {
       return falha({
         erro: 'entrada',

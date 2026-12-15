@@ -40,4 +40,4 @@ export {
   validarNotasContraPlaybooks,
   validarPasta,
 } from './validar'
-export type { ItemAplicavel, Problema, Resultado, TipoItem } from './validar'
+export type { DocumentoLido, ItemAplicavel, Problema, Resultado, TipoItem } from './validar'

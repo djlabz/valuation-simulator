@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 import {
   ativosQuaseIguais,
@@ -6,11 +5,9 @@ import {
   itensQueSeAplicam,
   notasDoAtivo,
   textoSemValorNemProbabilidade,
-  tipoPeloCaminho,
   validarPasta,
   type NotaDoAtivo,
 } from '@valuation/conhecimento'
-import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 import { ErroDeEntrada, type Playbook } from './entrada'
 
@@ -61,13 +58,19 @@ export const MENSAGENS_DE_CONHECIMENTO = {
     'validador não acusa este caso: a correção é no item apontado em cada problema',
 } as const
 
-/** O que o comando lê de `conhecimento/`, um documento por arquivo, por tipo. */
+/** Um arquivo de `conhecimento/`, como a validação o leu. */
+export interface DocumentoDaBase {
+  caminho: string
+  documento: unknown
+}
+
+/** O que o comando usa de `conhecimento/`, um documento por arquivo, por tipo. */
 export interface Conhecimento {
-  playbooks: { documento: unknown }[]
-  mecanismos: { documento: unknown }[]
-  heuristicas: { documento: unknown }[]
-  notas: { documento: unknown }[]
-  eventos: { documento: unknown }[]
+  playbooks: DocumentoDaBase[]
+  mecanismos: DocumentoDaBase[]
+  heuristicas: DocumentoDaBase[]
+  notas: DocumentoDaBase[]
+  eventos: DocumentoDaBase[]
 }
 
 function paraExibir(raiz: string, arquivo: string): string {
@@ -82,10 +85,15 @@ function paraExibir(raiz: string, arquivo: string): string {
  * pacote pulam o que não tem a forma mínima, e a camada sairia menor do que a
  * base diz, com aparência de completa.
  *
+ * Os documentos entregues são os que a validação examinou, da mesma leitura. O
+ * comando não relê `conhecimento/` depois de validar, nem para o playbook: com uma
+ * segunda leitura, uma nota editada entre as duas entraria sem ter sido validada, e
+ * a restrição de modelo dela podia sumir do cálculo (revisão da PR #35).
+ *
  * Só lê. Não grava nem altera nada em `conhecimento/` (RP-008).
  */
 export function carregarConhecimento(raiz: string): Conhecimento {
-  const { arquivosLidos, problemas } = validarPasta(join(raiz, 'conhecimento'))
+  const { documentos, problemas } = validarPasta(join(raiz, 'conhecimento'))
   if (problemas.length > 0) {
     throw new ErroDeConhecimento(
       problemas.map((p) => ({ ...p, arquivo: paraExibir(raiz, p.arquivo) })),
@@ -99,24 +107,8 @@ export function carregarConhecimento(raiz: string): Conhecimento {
     notas: [],
     eventos: [],
   }
-  for (const arquivo of arquivosLidos) {
-    const tipo = tipoPeloCaminho(arquivo)
-    if (tipo === undefined) continue
-    try {
-      conhecimento[tipo].push({ documento: parseYaml(readFileSync(arquivo, 'utf8')) })
-    } catch {
-      // o arquivo passou na validação e deixou de ser legível logo depois
-      throw new ErroDeConhecimento(
-        [
-          {
-            arquivo: paraExibir(raiz, arquivo),
-            campo: '(arquivo)',
-            mensagem: 'RF-101: o arquivo passou na validação e não pôde ser lido em seguida',
-          },
-        ],
-        'leitura',
-      )
-    }
+  for (const { tipo, caminho, documento } of documentos) {
+    conhecimento[tipo].push({ caminho, documento })
   }
   return conhecimento
 }

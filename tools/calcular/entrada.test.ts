@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { EntradaDdm } from '@valuation/dominio'
 import { describe, expect, it } from 'vitest'
+import { parse as parseYaml } from 'yaml'
 import type { z } from 'zod'
 import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
 import { Ativo, Cabecalho, ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
@@ -10,7 +10,14 @@ import { FATOS_DA_DDM } from './resultado'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
 const ESQUEMA = EntradaDdm.shape as unknown as Record<string, z.ZodType>
-const playbook = carregarPlaybook(RAIZ, 'bancos-b3')
+/** Os playbooks reais, lidos como a validação da base os entrega: caminho e documento. */
+function playbooksReais(): { caminho: string; documento: unknown }[] {
+  const pasta = join(RAIZ, 'conhecimento', 'playbooks')
+  return readdirSync(pasta)
+    .filter((nome) => nome.endsWith('.yaml'))
+    .map((nome) => ({ caminho: join(pasta, nome), documento: parseYaml(readFileSync(join(pasta, nome), 'utf8')) }))
+}
+const playbook = carregarPlaybook(playbooksReais(), 'bancos-b3')
 
 function exemplo(): Record<string, unknown> {
   return JSON.parse(readFileSync(join(import.meta.dirname, 'exemplo-ddm-sintetico.json'), 'utf8'))
@@ -185,37 +192,35 @@ describe('D-139, o ativo é opcional, e confere forma', () => {
   }
 })
 
-describe('carregarPlaybook, direto, porque o comando valida a base antes e não chega mais aqui (D-139)', () => {
-  function raizCom(conteudo: string | null): string {
-    const raiz = mkdtempSync(join(tmpdir(), 'entrada-'))
-    mkdirSync(join(raiz, 'conhecimento', 'playbooks'), { recursive: true })
-    if (conteudo !== null) writeFileSync(join(raiz, 'conhecimento', 'playbooks', 'setor.yaml'), conteudo)
-    return raiz
-  }
-  function mensagemDe(raiz: string): string {
+describe('carregarPlaybook tira o playbook dos documentos que a validação leu (D-139, revisão da PR #35)', () => {
+  function mensagemDe(playbooks: { caminho: string; documento: unknown }[], id: string): string {
     try {
-      carregarPlaybook(raiz, 'setor')
+      carregarPlaybook(playbooks, id)
     } catch (erro) {
       if (erro instanceof ErroDeEntrada) return erro.problemas.map((p) => `${p.caminho}: ${p.mensagem}`).join('\n')
       throw erro
-    } finally {
-      rmSync(raiz, { recursive: true, force: true })
     }
     throw new Error('esperava ErroDeEntrada')
   }
 
-  it('playbook ausente', () => {
-    expect(mensagemDe(raizCom(null))).toBe('playbook: playbook "setor" não existe em conhecimento/playbooks/')
+  it('acha pelo nome do arquivo, e não pela ordem nem pelo id de dentro', () => {
+    const reais = playbooksReais()
+    expect(reais.length).toBeGreaterThan(1)
+    for (const id of ['bancos-b3', 'commodities-b3', 'transmissao-energia-b3']) {
+      expect(carregarPlaybook(reais, id).id).toBe(id)
+      expect(carregarPlaybook([...reais].reverse(), id).id).toBe(id)
+    }
   })
 
-  it('YAML quebrado (revisão da PR #19)', () => {
-    expect(mensagemDe(raizCom('modelos_habilitados: [\n'))).toBe(
-      'playbook: playbook "setor" não é YAML válido; rode bun run validar-conhecimento',
+  it('playbook ausente', () => {
+    expect(mensagemDe([], 'setor')).toBe('playbook: playbook "setor" não existe em conhecimento/playbooks/')
+    expect(mensagemDe(playbooksReais(), 'bancos')).toBe(
+      'playbook: playbook "bancos" não existe em conhecimento/playbooks/',
     )
   })
 
-  it('YAML que não passa no schema', () => {
-    expect(mensagemDe(raizCom('id: setor\n'))).toBe(
+  it('documento que não passa no schema', () => {
+    expect(mensagemDe([{ caminho: '/base/playbooks/setor.yaml', documento: { id: 'setor' } }], 'setor')).toBe(
       'playbook: playbook "setor" não passa na validação; rode bun run validar-conhecimento',
     )
   })

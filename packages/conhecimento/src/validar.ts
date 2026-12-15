@@ -141,40 +141,41 @@ export interface Problema {
   mensagem: string
 }
 
+/** Um arquivo de conhecimento como a validação o leu: o caminho e o YAML já interpretado. */
+export interface DocumentoLido {
+  tipo: TipoItem
+  caminho: string
+  documento: unknown
+}
+
 export interface Resultado {
   arquivosLidos: string[]
   problemas: Problema[]
+  /**
+   * Os documentos que a validação examinou, um por arquivo cujo YAML pôde ser
+   * interpretado, na ordem de `arquivosLidos`. Quem consome a base depois de
+   * validar usa estes, e não relê o disco: reler abriria uma janela em que o
+   * arquivo usado não é o arquivo validado (revisão da PR #35).
+   */
+  documentos: DocumentoLido[]
 }
 
 function ehTipoConhecido(nome: string): nome is TipoItem {
   return (PASTAS_VALIDAS as readonly string[]).includes(nome)
 }
 
-function listarYaml(pasta: string): string[] {
-  let entradas: string[]
-  try {
-    entradas = readdirSync(pasta)
-  } catch {
-    return []
+/**
+ * O YAML de uma pasta de tipo e o que está nela e não é YAML, arquivo ou subpasta.
+ * Lança quando a pasta não pode ser listada: pasta ilegível não é pasta vazia, e
+ * quem chama registra o problema (revisão da PR #35).
+ */
+function listarPastaDeTipo(pasta: string): { yaml: string[]; naoYaml: string[] } {
+  const entradas = readdirSync(pasta)
+  const caminhos = (nomes: string[]) => nomes.map((nome) => join(pasta, nome)).sort()
+  return {
+    yaml: caminhos(entradas.filter(ehYaml)),
+    naoYaml: caminhos(entradas.filter((nome) => !ehYaml(nome))),
   }
-  return entradas
-    .filter(ehYaml)
-    .map((nome) => join(pasta, nome))
-    .sort()
-}
-
-/** O que está dentro de uma pasta de tipo e não é YAML, arquivo ou subpasta. */
-function listarNaoYaml(pasta: string): string[] {
-  let entradas: string[]
-  try {
-    entradas = readdirSync(pasta)
-  } catch {
-    return []
-  }
-  return entradas
-    .filter((nome) => !ehYaml(nome))
-    .map((nome) => join(pasta, nome))
-    .sort()
 }
 
 /**
@@ -183,41 +184,61 @@ function listarNaoYaml(pasta: string): string[] {
  * conhecimento/fixtures-invalidas/eventos/x.yaml.
  */
 export function validarArquivo(caminho: string, tipo: TipoItem): Problema[] {
+  return examinarArquivo(caminho, tipo).problemas
+}
+
+/**
+ * Lê o arquivo uma vez e devolve os problemas junto com o documento interpretado,
+ * quando o YAML pôde ser lido. A validação da pasta usa este documento nas
+ * checagens cruzadas e o entrega a quem chama, para que o que é validado e o que
+ * é usado venham da mesma leitura (revisão da PR #35).
+ */
+function examinarArquivo(
+  caminho: string,
+  tipo: TipoItem,
+): { problemas: Problema[]; documento?: { valor: unknown } } {
   let bruto: string
   try {
     bruto = readFileSync(caminho, 'utf8')
   } catch (erro) {
-    return [
-      {
-        arquivo: caminho,
-        campo: '(arquivo)',
-        mensagem: `RF-101: arquivo não pôde ser lido: ${(erro as Error).message}`,
-      },
-    ]
+    return {
+      problemas: [
+        {
+          arquivo: caminho,
+          campo: '(arquivo)',
+          mensagem: `RF-101: arquivo não pôde ser lido: ${(erro as Error).message}`,
+        },
+      ],
+    }
   }
 
-  let documento: unknown
+  let valor: unknown
   try {
-    documento = parseYaml(bruto)
+    valor = parseYaml(bruto)
   } catch (erro) {
-    return [
-      {
-        arquivo: caminho,
-        campo: '(yaml)',
-        mensagem: `RF-101: YAML malformado, ${(erro as Error).message}`,
-      },
-    ]
+    return {
+      problemas: [
+        {
+          arquivo: caminho,
+          campo: '(yaml)',
+          mensagem: `RF-101: YAML malformado, ${(erro as Error).message}`,
+        },
+      ],
+    }
   }
 
   const schema = SCHEMA_POR_TIPO[tipo]
-  const resultado = schema.safeParse(documento)
-  if (resultado.success) return []
+  const resultado = schema.safeParse(valor)
+  if (resultado.success) return { problemas: [], documento: { valor } }
 
-  return resultado.error.issues.map((issue) => ({
-    arquivo: caminho,
-    campo: issue.path.length > 0 ? issue.path.join('.') : '(raiz)',
-    mensagem: issue.message,
-  }))
+  return {
+    problemas: resultado.error.issues.map((issue) => ({
+      arquivo: caminho,
+      campo: issue.path.length > 0 ? issue.path.join('.') : '(raiz)',
+      mensagem: issue.message,
+    })),
+    documento: { valor },
+  }
 }
 
 /**
@@ -776,6 +797,7 @@ function validarNomeEIdNaPasta(
 export function validarPasta(raiz: string): Resultado {
   const arquivosLidos: string[] = []
   const problemas: Problema[] = []
+  const documentos: DocumentoLido[] = []
   const porTipo = new Map<TipoItem, { caminho: string; documento: unknown }[]>()
 
   let entradas: string[]
@@ -784,6 +806,7 @@ export function validarPasta(raiz: string): Resultado {
   } catch (erro) {
     return {
       arquivosLidos: [],
+      documentos: [],
       problemas: [
         {
           arquivo: raiz,
@@ -797,7 +820,20 @@ export function validarPasta(raiz: string): Resultado {
   for (const entrada of [...entradas].sort()) {
     const caminhoPasta = join(raiz, entrada)
     if ((EXCECOES_NA_RAIZ as readonly string[]).includes(entrada)) continue
-    if (!ehTipoConhecido(entrada) || !statSync(caminhoPasta).isDirectory()) {
+    // link quebrado ou entrada sem permissão faz o statSync lançar: vira problema da
+    // pasta, e não exceção crua para quem chama (revisão da PR #35)
+    let ehPasta: boolean
+    try {
+      ehPasta = statSync(caminhoPasta).isDirectory()
+    } catch (erro) {
+      problemas.push({
+        arquivo: caminhoPasta,
+        campo: '(pasta)',
+        mensagem: `RF-101: ${basename(raiz)}/${entrada} não pôde ser lida: ${(erro as Error).message}`,
+      })
+      continue
+    }
+    if (!ehTipoConhecido(entrada) || !ehPasta) {
       problemas.push({
         arquivo: caminhoPasta,
         campo: '(pasta)',
@@ -808,7 +844,22 @@ export function validarPasta(raiz: string): Resultado {
       continue
     }
 
-    for (const intruso of listarNaoYaml(caminhoPasta)) {
+    // pasta de tipo que existe e não pode ser listada não é pasta vazia: sem isto a
+    // validação sairia sem problema e a camada daquele tipo sairia vazia sem ter sido
+    // lida (revisão da PR #35)
+    let conteudo: { yaml: string[]; naoYaml: string[] }
+    try {
+      conteudo = listarPastaDeTipo(caminhoPasta)
+    } catch (erro) {
+      problemas.push({
+        arquivo: caminhoPasta,
+        campo: '(pasta)',
+        mensagem: `RF-101: ${basename(raiz)}/${entrada} não pôde ser lida: ${(erro as Error).message}`,
+      })
+      continue
+    }
+
+    for (const intruso of conteudo.naoYaml) {
       problemas.push({
         arquivo: intruso,
         campo: '(arquivo)',
@@ -819,14 +870,15 @@ export function validarPasta(raiz: string): Resultado {
     }
 
     const doTipo: { caminho: string; documento: unknown }[] = []
-    for (const arquivo of listarYaml(caminhoPasta)) {
+    for (const arquivo of conteudo.yaml) {
       arquivosLidos.push(arquivo)
-      problemas.push(...validarArquivo(arquivo, entrada))
-      try {
-        doTipo.push({ caminho: arquivo, documento: parseYaml(readFileSync(arquivo, 'utf8')) })
-      } catch {
-        // problema de leitura ou de parse já foi registrado por validarArquivo
-      }
+      // uma leitura só por arquivo: o documento das checagens cruzadas e o que sai em
+      // `documentos` é o mesmo que passou pelo schema
+      const examinado = examinarArquivo(arquivo, entrada)
+      problemas.push(...examinado.problemas)
+      if (examinado.documento === undefined) continue
+      doTipo.push({ caminho: arquivo, documento: examinado.documento.valor })
+      documentos.push({ tipo: entrada, caminho: arquivo, documento: examinado.documento.valor })
     }
     porTipo.set(entrada, doTipo)
     problemas.push(...validarNomeEIdNaPasta(doTipo, entrada))
@@ -850,7 +902,7 @@ export function validarPasta(raiz: string): Resultado {
     ),
   )
 
-  return { arquivosLidos, problemas }
+  return { arquivosLidos, problemas, documentos }
 }
 
 /** Tipo inferido pelo nome da pasta que contém o arquivo. */

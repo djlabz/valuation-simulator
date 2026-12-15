@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename } from 'node:path'
 import { Playbook as EsquemaDePlaybook } from '@valuation/conhecimento'
-import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 
 /**
@@ -92,30 +90,21 @@ export const Cabecalho = z.object({
 
 export type Playbook = z.infer<typeof EsquemaDePlaybook>
 
-export function carregarPlaybook(raiz: string, id: string): Playbook {
-  const caminho = join(raiz, 'conhecimento', 'playbooks', `${id}.yaml`)
-  let texto: string
-  try {
-    texto = readFileSync(caminho, 'utf8')
-  } catch {
+/**
+ * O playbook pedido, tirado dos documentos que a validação da base já leu, pelo
+ * nome do arquivo. Não lê o disco: o comando valida `conhecimento/` inteira antes
+ * (D-139) e usa a mesma leitura, para o playbook do cálculo ser o playbook que
+ * passou na validação (revisão da PR #35). YAML quebrado não chega aqui, porque
+ * reprova a base antes.
+ */
+export function carregarPlaybook(playbooks: { caminho: string; documento: unknown }[], id: string): Playbook {
+  const achado = playbooks.find((p) => basename(p.caminho) === `${id}.yaml`)
+  if (achado === undefined) {
     throw new ErroDeEntrada([
       { caminho: 'playbook', mensagem: `playbook "${id}" não existe em conhecimento/playbooks/` },
     ])
   }
-  let documento: unknown
-  try {
-    documento = parseYaml(texto)
-  } catch {
-    // YAML que nem chega a ser lido vira o mesmo erro de playbook inválido, e não
-    // exceção crua (revisão da PR #19)
-    throw new ErroDeEntrada([
-      {
-        caminho: 'playbook',
-        mensagem: `playbook "${id}" não é YAML válido; rode bun run validar-conhecimento`,
-      },
-    ])
-  }
-  const lido = EsquemaDePlaybook.safeParse(documento)
+  const lido = EsquemaDePlaybook.safeParse(achado.documento)
   if (!lido.success) {
     throw new ErroDeEntrada([
       {

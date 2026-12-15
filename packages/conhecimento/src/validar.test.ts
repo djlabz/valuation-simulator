@@ -1,10 +1,12 @@
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -94,6 +96,64 @@ function conhecimentoDescartavel(): string {
   }
   return raiz
 }
+
+describe('RF-101, a validação entrega o que leu, e pasta que não se lê reprova (revisão da PR #35)', () => {
+  it('documentos traz um por arquivo lido, com o tipo da pasta e o YAML interpretado', () => {
+    const { arquivosLidos, documentos, problemas } = validarPasta(CONHECIMENTO)
+    expect(problemas).toEqual([])
+    expect(documentos.map((d) => d.caminho)).toEqual(arquivosLidos)
+    for (const d of documentos) {
+      expect(tipoPeloCaminho(d.caminho)).toBe(d.tipo)
+      expect(d.documento).toEqual(parseYaml(readFileSync(d.caminho, 'utf8')))
+    }
+    expect(new Set(documentos.map((d) => d.tipo))).toEqual(
+      new Set(['playbooks', 'mecanismos', 'heuristicas', 'notas']),
+    )
+  })
+
+  it('arquivo de YAML quebrado conta como lido e não entra em documentos', () => {
+    const raiz = conhecimentoDescartavel()
+    writeFileSync(join(raiz, 'mecanismos', 'M-950.yaml'), 'id: [\n')
+    const { arquivosLidos, documentos, problemas } = validarPasta(raiz)
+    expect(arquivosLidos.map((a) => basename(a))).toContain('M-950.yaml')
+    expect(documentos.map((d) => basename(d.caminho))).not.toContain('M-950.yaml')
+    expect(problemas.map((p) => [basename(p.arquivo), p.campo])).toEqual([['M-950.yaml', '(yaml)']])
+  })
+
+  // como root o chmod não tira a leitura, e o teste não exercitaria nada
+  it.skipIf(process.getuid?.() === 0)('pasta de tipo sem permissão de leitura vira problema, e não pasta vazia', () => {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'notas'))
+    writeFileSync(join(raiz, 'notas', 'NA-950.yaml'), 'id: NA-950\n')
+    chmodSync(join(raiz, 'notas'), 0o000)
+    let resultado: ReturnType<typeof validarPasta>
+    try {
+      resultado = validarPasta(raiz)
+    } finally {
+      chmodSync(join(raiz, 'notas'), 0o755)
+    }
+    expect(resultado.problemas.map((p) => [basename(p.arquivo), p.campo, p.mensagem.slice(0, 51)])).toEqual([
+      ['notas', '(pasta)', 'RF-101: conhecimento/notas não pôde ser lida: EACCE'],
+    ])
+    // as outras pastas continuam sendo validadas
+    expect(resultado.arquivosLidos.length).toBeGreaterThan(0)
+  })
+
+  it('pasta de tipo vazia, que se lê, continua sem problema', () => {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'notas'))
+    expect(validarPasta(raiz).problemas).toEqual([])
+  })
+
+  it('link quebrado no lugar de uma pasta de tipo vira problema, e não exceção', () => {
+    const raiz = conhecimentoDescartavel()
+    symlinkSync(join(raiz, 'nao-existe'), join(raiz, 'notas'))
+    const { problemas } = validarPasta(raiz)
+    expect(problemas.map((p) => [basename(p.arquivo), p.campo, p.mensagem.slice(0, 51)])).toEqual([
+      ['notas', '(pasta)', 'RF-101: conhecimento/notas não pôde ser lida: ENOEN'],
+    ])
+  })
+})
 
 describe('D-102, conhecimento/ reprova o que não é item de conhecimento', () => {
   it('aprova a pasta só com tipo conhecido e a exceção declarada, mesmo com lixo dentro dela', () => {

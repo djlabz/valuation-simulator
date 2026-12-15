@@ -179,8 +179,18 @@ export function gravarResultado(
             `(${codigo(erro)}; ao apagar, ${codigo(falhaAoApagar)})`,
     )
   }
+  // writeSync pode gravar menos bytes do que recebeu sem lançar, por disco cheio ou
+  // limite de tamanho, e o arquivo ficaria pela metade com o comando dizendo que
+  // gravou. Escreve até o fim, e escrita que não avança vira falha, com a limpeza
+  // de sempre (revisão da PR #35)
+  const conteudo = Buffer.from(`${JSON.stringify(resultado, null, 2)}\n`, 'utf8')
   try {
-    writeSync(fd, `${JSON.stringify(resultado, null, 2)}\n`)
+    let escritos = 0
+    while (escritos < conteudo.length) {
+      const agora = writeSync(fd, conteudo, escritos)
+      if (agora <= 0) throw Object.assign(new Error('escrita sem avanço'), { code: 'ESCRITA_INCOMPLETA' })
+      escritos += agora
+    }
   } catch (erro) {
     falhar('a escrita', erro)
   }
