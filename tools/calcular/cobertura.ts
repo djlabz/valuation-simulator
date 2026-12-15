@@ -55,7 +55,8 @@ export const MENSAGENS_DE_CONHECIMENTO = {
     'sobre base reprovada. Rode bun run validar-conhecimento',
   leitura:
     'RF-126, D-139: a base passa na validação, e o comando parou ao ler um item dela. O ' +
-    'validador não acusa este caso: a correção é no item apontado em cada problema',
+    'validador não acusa este caso: a correção é na base, e cada problema diz o que o comando ' +
+    'recusou',
 } as const
 
 /** Um arquivo de `conhecimento/`, como a validação o leu. */
@@ -380,6 +381,11 @@ export function conferirTickersDaBase(ativo: string | undefined, conhecimento: C
  * conceito. Playbook: item que declara este playbook na lista, mais a heurística
  * escrita dentro dele. Nota de ativo: nota do ticker, sem `playbook` ou com o deste
  * cálculo. Evento: evento do ticker vigente na data.
+ *
+ * O playbook da cobertura é o do cálculo, o que `carregarPlaybook` escolheu pelo nome
+ * do arquivo. A lista inteira não vai para `itensQueSeAplicam`, que acha o playbook
+ * pelo `id` de dentro: com dois arquivos de mesmo `id`, a cobertura descreveria um e
+ * o cálculo usaria o outro (revisão da PR #35).
  */
 export function montarCobertura(parametros: {
   conhecimento: Conhecimento
@@ -393,7 +399,7 @@ export function montarCobertura(parametros: {
   const aplicaveis = itensQueSeAplicam(
     playbook.id,
     { modelo },
-    conhecimento.playbooks,
+    [{ documento: playbook }],
     conhecimento.mecanismos,
     conhecimento.heuristicas,
   )
