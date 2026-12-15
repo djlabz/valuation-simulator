@@ -46,8 +46,10 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). O item
    se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
    `conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com
-   `escopo: geral` e sem conceito vale para todo playbook. As notas do ativo calculado, quando
-   houver, estão em `conhecimento/notas/`, pelo campo `ativo`. Não pode propor valor.
+   `escopo: geral` e sem conceito vale para todo playbook. Item que declara `modelo`, com lista
+   de playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo
+   calculado, quando houver, estão em `conhecimento/notas/`, pelo campo `ativo`. Não pode propor
+   valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4.
 9. **Rode o comando:**
 
