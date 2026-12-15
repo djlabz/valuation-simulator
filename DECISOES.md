@@ -4050,7 +4050,7 @@ evento antes do fim do dia de validade.
 
 **Acrescentado no fechamento, pela inspeção de conformidade.** Quatro pontos que o texto aprovado
 na abertura não trazia, e que a leitura hostil do resultado pediu. Ficam separados para o curador
-ver o que é novo.
+ver o que é novo. Os quatro pontos foram aprovados pelo curador em 15/12/2026, como estão.
 
 1. A forma do ticker é a do código de negociação da B3: quatro letras ou dígitos e um ou dois
    dígitos no fim. Com a forma solta, uma palavra qualquer em maiúsculas sairia no campo `ativo`
