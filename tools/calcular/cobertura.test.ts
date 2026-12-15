@@ -457,6 +457,33 @@ describe('RF-101, D-139, o que o comando usa é o que a validação leu (revisã
     }
     expect(resultadosEm(raiz)).toEqual([])
   })
+
+  it('com dois playbooks de mesmo id, a cobertura é a do arquivo que o cálculo usou', () => {
+    const limpa = raizTemporaria()
+    const esperada = resultadoDe(limpa, entrada(limpa)).cobertura_por_camada
+    // cópia de bancos-b3 que vem antes na ordem dos arquivos, com o mesmo id de dentro e
+    // sem o conceito da taxa de desconto. A validação aceita: id de playbook não é
+    // conferido contra o nome do arquivo nem contra repetição. O cálculo escolhe
+    // bancos-b3.yaml pelo nome, e a cobertura não pode descrever a cópia, que perderia
+    // os itens gerais ligados por aquele conceito
+    const raiz = raizTemporaria()
+    const original = readFileSync(join(raiz, 'conhecimento', 'playbooks', 'bancos-b3.yaml'), 'utf8')
+    const copia = original.replace(/^ *conceito: taxa_de_desconto\n/m, '')
+    expect(copia).not.toBe(original)
+    writeFileSync(join(raiz, 'conhecimento', 'playbooks', 'aaa.yaml'), copia)
+    const comCopia = resultadoDe(raiz, entrada(raiz)).cobertura_por_camada
+    expect(comCopia).toEqual(esperada)
+    // a cópia tira item da camada geral quando é ela a descrita: sem isto o teste não separaria os dois arquivos
+    rmSync(join(raiz, 'conhecimento', 'playbooks', 'bancos-b3.yaml'))
+    const soACopia = montarCobertura({
+      conhecimento: carregarConhecimento(raiz),
+      playbook: carregarPlaybook(carregarConhecimento(raiz).playbooks, 'aaa'),
+      modelo: 'ddm',
+      ativo: undefined,
+      data: '2026-12-15',
+    }).cobertura
+    expect(soACopia[0].itens.length).toBeLessThan(esperada[0].itens.length)
+  })
 })
 
 describe('RF-101, D-139, pasta de tipo que não pode ser lida não é pasta vazia (revisão da PR #35)', () => {

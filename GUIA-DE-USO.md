@@ -253,8 +253,11 @@ Antes de calcular, o comando valida a pasta `conhecimento/` inteira, como faz
 `bun run validar-conhecimento`. Se algo reprova, ele não calcula (D-139). Ele também para quando
 a base passa na validação e a leitura de um item esbarra em um de dois casos: uma nota ou um
 evento traz o ticker pedido escrito de outro jeito, com outra caixa ou com separador, ou um `id`
-ou nome de campo não passa pelos filtros de texto. Nos dois o erro aponta o item, e o validador
-não acusa. O comando usa os arquivos como a validação os leu, sem ler a base de novo.
+ou nome de campo não passa pelos filtros de texto. O validador não acusa nenhum dos dois. No
+primeiro, o problema diz a pasta e o `id` do item. No segundo, o problema diz só `conhecimento/`, a
+posição dentro do que o comando montou, como `3.itens.0.id`, e o trecho recusado, sem o `id`
+inteiro e sem o arquivo: para achar o item, procure o trecho nos campos `id` e nos nomes de campo
+dos arquivos da base. O comando usa os arquivos como a validação os leu, sem ler a base de novo.
 
 ### 6.4. A marcação de integridade, em palavras simples
 
@@ -296,9 +299,11 @@ aberto, o próprio resultado avisa que não é confiável (D-105).
 
 O resultado traz `cobertura_por_camada`: o que cada camada de conhecimento trouxe para aquele
 cálculo, na ordem geral, playbook, nota de ativo e evento (RF-126). Cada item sai com o tipo, o
-`id` e o campo a que se liga. O texto do item fica na base, em `conhecimento/`, no arquivo com
-aquele `id`. A exceção é o tipo `heuristica_do_playbook`, que não tem arquivo próprio: o texto
-está dentro do playbook, em `heuristicas_de_leitura`.
+`id` e o campo a que se liga. O texto do item fica na base, em `conhecimento/`. Mecanismo e
+heurística ficam no arquivo que leva aquele `id` no nome (D-132). Nota de ativo e evento não têm
+essa regra: o nome do arquivo pode ser outro, e o item se acha pelo campo `id` de dentro, em
+`conhecimento/notas/` ou em `conhecimento/eventos/`. A exceção é o tipo `heuristica_do_playbook`,
+que não tem arquivo próprio: o texto está dentro do playbook, em `heuristicas_de_leitura`.
 
 Cada camada diz a própria situação por extenso. Camada que veio vazia foi consultada e a base não
 tem item para ela, o que descreve a base, e não a empresa. Camada não consultada é a de nota de

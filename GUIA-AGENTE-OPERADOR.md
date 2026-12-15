@@ -63,11 +63,15 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 Se o comando recusar a entrada, mostre ao usuário o erro como saiu (id da regra, mensagem e
 motivo, ou o caminho e a mensagem de cada problema). Não ajuste premissa por conta própria para o
 erro sumir: quem muda premissa é o usuário. Erro `conhecimento` quer dizer que a base não passou
-na validação, ou que passou e o comando parou ao ler um item dela. O segundo caso tem duas causas:
-nota ou evento com o ticker pedido escrito de outro jeito, ou `id` ou nome de campo que os filtros
-de texto recusam, como um `id` com número decimal. A `mensagem` diz qual dos dois casos é, e cada
-problema aponta o item: não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem
-editar a base.
+na validação, ou que passou e o comando parou ao ler um item dela. A `mensagem` do erro diz qual
+desses dois casos é. O segundo caso tem duas causas, e a `mensagem` do erro é a mesma nas duas:
+quem diz a causa é a `mensagem` de cada problema, em `problemas`. Uma causa é nota ou evento com o
+ticker pedido escrito de outro jeito, e aí o problema traz a pasta e o `id` do item. A outra é
+`id` ou nome de campo que os filtros de texto recusam, como um `id` com número decimal, e aí o
+problema traz só `conhecimento/`, a posição dentro do que o comando montou, como `3.itens.0.id`, e
+o trecho recusado, sem o `id` inteiro e sem o arquivo: diga essa limitação ao usuário em vez de
+apontar um item. Não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem editar
+a base.
 
 ### Ativo sem playbook
 
@@ -203,8 +207,10 @@ aquele cálculo, na ordem geral, playbook, nota de ativo e evento. Mostre as qua
 `situacao` de cada uma como está escrita.
 
 - Cada item tem `tipo`, `id` e `campo`. O texto do item não vem no resultado: abra o arquivo, pelo
-  tipo e pelo `id`, nas pastas da seção 6, e mostre o que ele diz, citando o `id`. Item de tipo
-  `heuristica_do_playbook` está dentro do próprio playbook, em `heuristicas_de_leitura`.
+  tipo e pelo `id`, nas pastas da seção 6, e mostre o que ele diz, citando o `id`. Mecanismo e
+  heurística levam o `id` no nome do arquivo. Nota de ativo e evento podem ter outro nome de
+  arquivo, e se acham pelo campo `id` de dentro. Item de tipo `heuristica_do_playbook` está dentro
+  do próprio playbook, em `heuristicas_de_leitura`.
 - `campo` é a premissa ou o input a que o item se liga. `null` quer dizer que o item não está
   ligado a um campo, e não que vale para o cálculo inteiro: o alcance é o que o texto do item diz.
   Toda nota de ativo sai com `null`.
