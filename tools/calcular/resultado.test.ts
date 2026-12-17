@@ -149,6 +149,30 @@ describe('RP-001, RP-004, RP-006, RP-007, os textos fixos da cobertura e do leva
     )
   })
 
+  it('as frases que dizem o que o arquivo é carregam cada uma das suas afirmações (RP-001, RF-203, D-136)', () => {
+    // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): os filtros
+    // aprovavam frase vazia, então qualquer pedaço destas frases podia sumir sem teste
+    // reprovar. São as que todo arquivo gravado carrega para quem o lê sem o agente
+    const afirmacoes: [string, string[]][] = [
+      [NATUREZA, ['a engine calculou a partir dos fatos com procedência', 'não indica ação sobre o ativo']],
+      [
+        NATUREZA_DO_LEVANTAMENTO,
+        ['o que a base de conhecimento tem de escopo geral', 'Não é cálculo', 'não indica ação sobre o ativo'],
+      ],
+      [
+        SEM_PLAYBOOK,
+        [
+          'sem playbook não há cálculo (RF-203)',
+          'declarou que o ativo não tem playbook',
+          'O comando não classifica ativo',
+          'nenhum registro da base o liga a um playbook',
+        ],
+      ],
+      [SITUACOES.nota_de_ativo.nao_consultada, ['isso não diz se a base tem ou não tem registro']],
+    ]
+    for (const [frase, partes] of afirmacoes) for (const parte of partes) expect(frase).toContain(parte)
+  })
+
   it('camada não consultada não usa a palavra vazia, e a consultada vazia não se confunde com ela', () => {
     for (const nome of ['nota_de_ativo', 'evento'] as const) {
       expect(SITUACOES[nome].nao_consultada).toMatch(/^Não consultada: /)
