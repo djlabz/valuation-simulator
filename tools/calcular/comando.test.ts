@@ -128,10 +128,18 @@ describe('RF-507, erro sai estruturado e nada é gravado', () => {
       e.premissas_do_usuario.horizonte_anos = 2
     })
     const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
-    expect(saida.ok).toBe(false)
-    if (!saida.ok && saida.erro.erro === 'entrada') {
-      expect(saida.erro.problemas.map((p) => p.mensagem).join('\n')).toMatch(/D-114, D-116/)
-    }
+    // sem condicional: o erro da superRefine chega como ZodError, e o tipo de erro e o
+    // caminho de cada problema são o que se afirma (classificação do Stryker, D-139)
+    expect(saida).toEqual({
+      ok: false,
+      erro: {
+        erro: 'entrada',
+        problemas: ['roe_projetado_por_ano', 'crescimento_rwa', 'basileia_alvo'].map((caminho) => ({
+          caminho,
+          mensagem: expect.stringMatching(new RegExp(`^D-114, D-116: ${caminho} tem 3 valores e o horizonte tem 2 anos`)),
+        })),
+      },
+    })
     expect(resultadosEm(raiz)).toEqual([])
   })
 
@@ -256,6 +264,51 @@ describe('RF-206, D-123, o par playbook e modelo', () => {
       ok: false,
       erro: { erro: 'entrada', problemas: [{ caminho: 'playbook', mensagem: expect.any(String) }] },
     })
+  })
+})
+
+describe('D-123, o arquivo de entrada antes do cabeçalho', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): nenhum teste
+  // passava arquivo ilegível nem JSON quebrado, e o registro do arquivo de entrada no
+  // resultado não era afirmado
+  it('arquivo que não pode ser lido é erro de uso, com o nome que foi pedido, e nada é gravado', () => {
+    const raiz = raizTemporaria()
+    const saida = executarComando({ raiz, arquivoDeEntrada: join(raiz, 'nao-existe.json'), agora: AGORA })
+    expect(saida).toEqual({ ok: false, erro: { erro: 'uso', mensagem: `não consegui ler ${join(raiz, 'nao-existe.json')}` } })
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('JSON quebrado é erro de entrada no caminho (arquivo)', () => {
+    const raiz = raizTemporaria()
+    writeFileSync(join(raiz, 'entrada.json'), '{"playbook": ')
+    const saida = executarComando({ raiz, arquivoDeEntrada: join(raiz, 'entrada.json'), agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'entrada', problemas: [{ caminho: '(arquivo)', mensagem: expect.stringMatching(/^JSON inválido: /) }] },
+    })
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('JSON que não é objeto é erro de entrada no caminho (arquivo)', () => {
+    const raiz = raizTemporaria()
+    writeFileSync(join(raiz, 'entrada.json'), '[]')
+    const saida = executarComando({ raiz, arquivoDeEntrada: join(raiz, 'entrada.json'), agora: AGORA })
+    expect(saida).toEqual({
+      ok: false,
+      erro: { erro: 'entrada', problemas: [{ caminho: '(arquivo)', mensagem: expect.any(String) }] },
+    })
+  })
+
+  it('o resultado registra o arquivo de entrada relativo à raiz quando ele está dentro dela, e absoluto quando está fora', () => {
+    const raiz = raizTemporaria()
+    const dentro = entradaCom(raiz, () => {})
+    const saidaDentro = executarComando({ raiz, arquivoDeEntrada: dentro, agora: AGORA })
+    if (!saidaDentro.ok) throw new Error(JSON.stringify(saidaDentro.erro))
+    expect(saidaDentro.resultado.entrada.arquivo).toBe('entrada.json')
+
+    const fora = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: new Date('2026-11-28T12:00:01Z') })
+    if (!fora.ok) throw new Error(JSON.stringify(fora.erro))
+    expect(fora.resultado.entrada.arquivo).toBe(EXEMPLO)
   })
 })
 

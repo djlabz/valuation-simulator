@@ -235,3 +235,47 @@ describe('o valor de cada campo passa pelo schema da própria engine', () => {
     ])
   })
 })
+
+describe('D-123, engine e playbook descasados param o comando antes de ler a entrada', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): nenhum teste
+  // exercitava a checagem. Sem ela, campo da engine que o playbook perdeu deixaria de
+  // ser exigido na entrada, e campo nos dois grupos aceitaria fato sem procedência
+  it('campo que a engine consome e o playbook não declara em grupo nenhum', () => {
+    const semHorizonte = structuredClone(playbook)
+    semHorizonte.premissas_do_usuario = semHorizonte.premissas_do_usuario.filter((p) => p.campo !== 'horizonte_anos')
+    expect(() => montarEntrada(exemplo(), semHorizonte, ESQUEMA)).toThrow(
+      'engine e playbook bancos-b3 descasaram: sem grupo [horizonte_anos], nos dois grupos []',
+    )
+  })
+
+  it('campo que o playbook declara como fato e como premissa do usuário', () => {
+    const nosDois = structuredClone(playbook)
+    const premissa = nosDois.premissas_do_usuario[0] as (typeof nosDois.premissas_do_usuario)[number]
+    nosDois.premissas_do_usuario = [...nosDois.premissas_do_usuario, { ...premissa, campo: 'rwa_atual' }]
+    expect(() => montarEntrada(exemplo(), nosDois, ESQUEMA)).toThrow(
+      'engine e playbook bancos-b3 descasaram: sem grupo [], nos dois grupos [rwa_atual]',
+    )
+  })
+})
+
+describe('D-123, fatos e premissas_do_usuario têm que ser objeto com um campo por chave', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): nenhum teste
+  // mandava grupo que não fosse objeto. null chegava ao operador in e virava TypeError,
+  // que o comando reporta como erro de cálculo, e lista passava como objeto vazio
+  for (const [nome, valor] of [
+    ['null', null],
+    ['lista', []],
+    ['texto', 'x'],
+  ] as const) {
+    for (const grupo of ['fatos', 'premissas_do_usuario'] as const) {
+      it(`${grupo} como ${nome} é erro de entrada no caminho do grupo`, () => {
+        const e = exemplo()
+        e[grupo] = valor
+        expect(problemasDe(e)).toContainEqual({
+          caminho: grupo,
+          mensagem: 'esperava um objeto com um campo por chave',
+        })
+      })
+    }
+  }
+})

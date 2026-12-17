@@ -141,3 +141,44 @@ describe('D-123, falha fechada', () => {
     expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/A1 com \*\*Estado:\*\* vazio/)
   })
 })
+
+describe('D-123, o que a leitura aceita do markdown escrito à mão', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139). O teste do
+  // parágrafo inteiro usava a A3 do arquivo real, que passou a caber numa linha só, e a
+  // continuação do parágrafo ficou sem exercício
+  it('estado em mais de uma linha vira um parágrafo só, e para na linha em branco, mesmo com espaço', () => {
+    const texto = SECAO(
+      [
+        '### A1. Primeira',
+        '**Estado:** ABERTA. A norma foi lida,',
+        '  e a pergunta continua sem resposta.  ',
+        '   ',
+        '**Onde está materializada:** fora do estado.',
+        '',
+        '### A2. Segunda',
+        '**Estado:** CONFERIDA.',
+      ].join('\n'),
+    )
+    expect(lerBloqueantes(texto, 'x.md')).toEqual([
+      { id: 'A1', titulo: 'Primeira', estado: 'ABERTA. A norma foi lida, e a pergunta continua sem resposta.' },
+      { id: 'A2', titulo: 'Segunda', estado: 'CONFERIDA.' },
+    ])
+  })
+
+  it('seção BLOQUEANTE no fim do arquivo é lida até a última linha', () => {
+    // com uma premissa aberta na seção de antes, que não pode entrar na lista
+    const texto =
+      '# Premissas\n\n## ROBUSTEZ\n\n### R1. Outra\n**Estado:** ABERTA.\n\n## BLOQUEANTE\n\n### A1. Única\n**Estado:** ABERTA.\n'
+    expect(bloqueantesAbertas(texto, 'x.md').map((p) => p.id)).toEqual(['A1'])
+  })
+
+  it('título da seção com espaço no fim é achado', () => {
+    const texto = '# Premissas\n\n## BLOQUEANTE  \n\n### A1. Única\n**Estado:** ABERTA.\n'
+    expect(bloqueantesAbertas(texto, 'x.md').map((p) => p.id)).toEqual(['A1'])
+  })
+
+  it('id com duas letras ou com dois dígitos é lido, e não aborta como título fora do formato', () => {
+    const texto = SECAO('### A10. Décima\n**Estado:** ABERTA.\n\n### AB2. Outra\n**Estado:** ABERTA.')
+    expect(bloqueantesAbertas(texto, 'x.md').map((p) => p.id)).toEqual(['A10', 'AB2'])
+  })
+})

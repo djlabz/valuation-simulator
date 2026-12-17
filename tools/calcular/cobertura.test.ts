@@ -35,7 +35,9 @@ vi.mock('node:fs', async (importOriginal) => {
 import {
   CAMADAS,
   CoberturaPorCamada,
+  DataDoCalculo,
   ErroDeConhecimento,
+  FUSO_DO_CALCULO,
   ItemDeCobertura,
   MENSAGENS_DE_CONHECIMENTO,
   SITUACOES,
@@ -404,10 +406,33 @@ describe('RF-110, evento vigente na data do cálculo', () => {
     expect(camadaDe(r, 'evento').itens).toEqual([])
   })
 
-  it('dataDoCalculo vira o dia à meia-noite de Brasília', () => {
-    expect(dataDoCalculo(new Date('2026-12-16T02:59:59Z'))).toBe('2026-12-15')
-    expect(dataDoCalculo(new Date('2026-12-16T03:00:00Z'))).toBe('2026-12-16')
-    expect(dataDoCalculo(new Date('2027-01-01T01:00:00Z'))).toBe('2026-12-31')
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): numa máquina no
+  // fuso de Brasília o teste passava com o fuso tirado do código, porque o fuso da
+  // máquina dava a mesma data. Roda também com o processo em UTC e em Tóquio
+  for (const fusoDaMaquina of [undefined, 'UTC', 'Asia/Tokyo']) {
+    it(`dataDoCalculo vira o dia à meia-noite de Brasília, com a máquina em ${fusoDaMaquina ?? 'seu fuso'}`, () => {
+      const antes = process.env.TZ
+      try {
+        if (fusoDaMaquina !== undefined) process.env.TZ = fusoDaMaquina
+        expect(dataDoCalculo(new Date('2026-12-16T02:59:59Z'))).toBe('2026-12-15')
+        expect(dataDoCalculo(new Date('2026-12-16T03:00:00Z'))).toBe('2026-12-16')
+        expect(dataDoCalculo(new Date('2027-01-01T01:00:00Z'))).toBe('2026-12-31')
+      } finally {
+        if (antes === undefined) delete process.env.TZ
+        else process.env.TZ = antes
+      }
+    })
+  }
+
+  it('o schema da data aceita mês e dia de um dígito e o dia 30 e 31 (D-139)', () => {
+    // a regex é a do arquivo gravado: recusar uma data válida faria o comando parar em
+    // nove meses do ano, e os testes rodavam só com datas de novembro e dezembro
+    for (const data of ['2027-01-05', '2026-09-30', '2026-12-31', '2027-03-01']) {
+      expect(DataDoCalculo.safeParse({ data, fuso: FUSO_DO_CALCULO }).success, data).toBe(true)
+    }
+    for (const data of ['2026-00-10', '2026-13-01', '2026-12-00', '2026-12-32']) {
+      expect(DataDoCalculo.safeParse({ data, fuso: FUSO_DO_CALCULO }).success, data).toBe(false)
+    }
   })
 })
 

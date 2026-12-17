@@ -410,6 +410,10 @@ describe('o resumo no terminal e o CLI', () => {
     const linhas = linhasDoLevantamento(saida.arquivo, saida.levantamento)
     expect(linhas[0]).toBe(`levantamento gravado em ${saida.arquivo}`)
     expect(linhas[1]).toBe('commit: não verificável')
+    // a marcação de integridade aparece no terminal, e não só no arquivo (D-118;
+    // classificação do Stryker, D-139)
+    expect(linhas[2]).toBe(`marcação: ${saida.levantamento.integridade.marcacoes[0]}`)
+    expect(linhas).toHaveLength(9)
     expect(linhas.slice(-6)).toEqual([
       'ativo: XXXX3',
       SEM_PLAYBOOK,
@@ -444,5 +448,42 @@ describe('o resumo no terminal e o CLI', () => {
         if (/-levantamento-geral-bbas3\.levantamento\.json$/i.test(criado)) rmSync(join(analises, criado))
       }
     }
+  })
+})
+
+describe('D-139, o que o levantamento grava, conferido contra base montada para o caso', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139)
+  it('o formato do arquivo é a versão 1 do levantamento, para quem lê o arquivo saber o que esperar', () => {
+    expect(FORMATO_DO_LEVANTAMENTO).toBe('levantamento-geral-modo-repositorio/1')
+  })
+
+  it('heurística de escopo geral entra na lista, com o tipo heuristica', () => {
+    // a base real não tem heurística de escopo geral, e o tipo dela no schema do
+    // levantamento nunca tinha sido exercitado
+    const raiz = raizTemporaria()
+    writeFileSync(
+      join(raiz, 'conhecimento', 'heuristicas', 'H-950.yaml'),
+      'id: H-950\nescopo: geral\naplica_em: ["relatório trimestral de resultados"]\n' +
+        'onde_olhar: "Fixture de teste"\no_que_verificar: "Fixture de teste"\n' +
+        'por_que_importa: "Fixture de teste"\nseveridade: informativo\nconfianca: media\n',
+    )
+    const l = levantamentoDe(raiz, SEM_PLAYBOOK_NA_BASE)
+    expect(l.itens_de_escopo_geral.itens).toContainEqual({ tipo: 'heuristica', id: 'H-950', conceito: null, modelo: null })
+  })
+
+  it('a lista de playbooks da base sai em ordem alfabética do id, e não na ordem dos arquivos (RP-002)', () => {
+    const raiz = raizTemporaria()
+    const original = readFileSync(join(raiz, 'conhecimento', 'playbooks', 'commodities-b3.yaml'), 'utf8')
+    const copia = original.replace(/^id: commodities-b3$/m, 'id: zz-copia-de-teste')
+    expect(copia).not.toBe(original)
+    // o arquivo vem antes de todos na leitura, e o id vem depois de todos na ordem alfabética
+    writeFileSync(join(raiz, 'conhecimento', 'playbooks', 'aa-copia-de-teste.yaml'), copia)
+    const l = levantamentoDe(raiz, SEM_PLAYBOOK_NA_BASE)
+    expect(l.playbook_do_ativo.playbooks_da_base).toEqual([
+      'bancos-b3',
+      'commodities-b3',
+      'transmissao-energia-b3',
+      'zz-copia-de-teste',
+    ])
   })
 })

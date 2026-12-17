@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -290,11 +290,31 @@ describe('inspeção da PR C, desvios do git pelo ambiente e pela configuração
 describe('D-122, fora de repositório git a integridade é não verificável, e não limpa', () => {
   it('pasta sem git', () => {
     const raiz = temporaria()
+    // o registro inteiro, com o motivo e as listas vazias: o motivo é o que quem lê o
+    // resultado usa para saber por que não houve verificação (classificação do Stryker, D-139)
+    expect(verificarIntegridade(raiz)).toEqual({
+      repositorio_git: false,
+      commit: null,
+      commit_em_branch_remota: null,
+      codigo_ou_conhecimento_modificado: null,
+      arquivos_modificados: [],
+      arquivos_com_alteracao_escondida: [],
+      arquivos_com_conteudo_diferente_do_commit: [],
+      marcacoes: [
+        'INTEGRIDADE NÃO VERIFICÁVEL: o comando não está rodando dentro de um repositório git, ou o git não ' +
+          'está instalado (D-122)',
+      ],
+    })
+  })
+
+  it('repositório sem commit', () => {
+    const raiz = temporaria()
+    git(raiz, 'init', '-q', '-b', 'main')
+    escrever(raiz, 'package.json', '{}\n')
     const r = verificarIntegridade(raiz)
     expect(r.repositorio_git).toBe(false)
-    expect(r.commit).toBeNull()
     expect(r.codigo_ou_conhecimento_modificado).toBeNull()
-    expect(r.marcacoes).toEqual([expect.stringMatching(/^INTEGRIDADE NÃO VERIFICÁVEL/)])
+    expect(r.marcacoes).toEqual(['INTEGRIDADE NÃO VERIFICÁVEL: o repositório não tem commit (D-122)'])
   })
 
   it('cópia dentro de outro repositório não usa o HEAD dele', () => {
@@ -349,5 +369,90 @@ describe('D-122, a comparação sem filtro cobre o conjunto vigiado inteiro (rev
     expect((daArvore ?? []).map((a) => a.caminho).sort()).toEqual(esperado)
     // os arquivos de premissas, que eram os que o curinga deixava de fora, estão na lista
     expect(esperado).toContain('docs/premissas-de-interpretacao-ddm.md')
+  })
+})
+
+describe('D-122, falha do git em qualquer passo deixa a integridade não verificável, e nunca limpa', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): a falha de cada
+  // chamada do git não tinha teste, e com a checagem tirada a saída vazia do comando que
+  // falhou se lia como "nada mudou". Um git falso no PATH falha numa chamada só, pelo
+  // argumento que só ela usa, e passa as outras para o git de verdade
+  const GIT_REAL = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim()
+
+  function comGitFalso<T>(argumento: string, efeito: string, executar: () => T): T {
+    const pasta = temporaria()
+    const script = join(pasta, 'git')
+    writeFileSync(
+      script,
+      `#!/bin/sh\nfor a in "$@"; do\n  if [ "$a" = "${argumento}" ]; then\n    ${efeito}\n  fi\ndone\nexec "${GIT_REAL}" "$@"\n`,
+    )
+    chmodSync(script, 0o755)
+    const antes = process.env.PATH
+    process.env.PATH = `${pasta}:${antes ?? ''}`
+    try {
+      return executar()
+    } finally {
+      process.env.PATH = antes
+    }
+  }
+
+  const FALHA = 'INTEGRIDADE NÃO VERIFICÁVEL: o git falhou ao listar o estado dos arquivos (D-122)'
+  const casos: [string, string, string][] = [
+    ['git diff-tree, a lista do commit para a comparação sem filtro', 'diff-tree', 'exit 1'],
+    ['git hash-object --no-filters, o conteúdo do disco', '--no-filters', 'exit 1'],
+    ['git hash-object --no-filters devolvendo menos linhas que os arquivos pedidos', '--no-filters', `"${GIT_REAL}" "$@" | head -n 1; exit 0`],
+    ['git status', 'status', 'exit 1'],
+    ['git ls-files -v, os arquivos escondidos', '-v', 'exit 1'],
+    ['git ls-files --others, os arquivos novos', '--others', 'exit 1'],
+    ['git branch -r, o commit em branch remota', 'branch', 'exit 1'],
+  ]
+  for (const [nome, argumento, efeito] of casos) {
+    it(nome, () => {
+      const raiz = repositorio()
+      // repositório limpo: com a falha ignorada, a saída vazia sairia como limpo
+      const r = comGitFalso(argumento, efeito, () => verificarIntegridade(raiz))
+      expect(r.repositorio_git).toBe(false)
+      expect(r.codigo_ou_conhecimento_modificado).toBeNull()
+      expect(r.marcacoes).toEqual([FALHA])
+    })
+  }
+})
+
+describe('D-122, link simbólico e troca de tipo no conjunto vigiado', () => {
+  // Classificação de sobreviventes do Stryker em tools/calcular/ (D-139): o ramo de link
+  // simbólico da comparação sem filtro não tinha nenhum teste
+  function comLinks(): string {
+    const raiz = repositorio()
+    symlinkSync('calcular/index.ts', join(raiz, 'tools/link'))
+    symlinkSync('nao-existe', join(raiz, 'tools/quebrado'))
+    git(raiz, 'add', '-A')
+    git(raiz, 'commit', '-q', '-m', 'links')
+    git(raiz, 'push', '-q', 'origin', 'main')
+    return raiz
+  }
+
+  it('link comitado e intacto, inclusive o que aponta para arquivo que não existe, não marca', () => {
+    const r = verificarIntegridade(comLinks())
+    expect(r.codigo_ou_conhecimento_modificado).toBe(false)
+    expect(r.arquivos_com_conteudo_diferente_do_commit).toEqual([])
+    expect(r.marcacoes).toEqual([])
+  })
+
+  it('link apontando para outro alvo marca', () => {
+    const raiz = comLinks()
+    rmSync(join(raiz, 'tools/link'))
+    symlinkSync('../package.json', join(raiz, 'tools/link'))
+    const r = verificarIntegridade(raiz)
+    expect(r.codigo_ou_conhecimento_modificado).toBe(true)
+    expect(r.arquivos_modificados).toContain('tools/link')
+  })
+
+  it('arquivo comitado que virou pasta marca como modificado, e não como não verificável', () => {
+    const raiz = repositorio()
+    rmSync(join(raiz, 'packages/dominio/src/engine.ts'))
+    escrever(raiz, 'packages/dominio/src/engine.ts/dentro.ts', 'export const x = 1\n')
+    const r = verificarIntegridade(raiz)
+    expect(r.repositorio_git).toBe(true)
+    expect(r.codigo_ou_conhecimento_modificado).toBe(true)
   })
 })
