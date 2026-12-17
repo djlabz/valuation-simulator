@@ -78,6 +78,12 @@ export function lerBloqueantes(texto: string, arquivo: string): PremissaBloquean
     if (estado !== null && atual !== null && atual.estado !== null) {
       throw new ErroDeLeituraDePremissas(arquivo, `premissa ${atual.id} com mais de uma linha **Estado:**`)
     }
+    // **Estado:** antes do primeiro título aborta: é o estado de uma premissa
+    // cujo título não foi lido, e pular a linha deixaria a premissa de fora da
+    // lista em silêncio (classificação do Stryker em tools/calcular/, D-139)
+    if (estado !== null && atual === null) {
+      throw new ErroDeLeituraDePremissas(arquivo, `linha **Estado:** antes de qualquer título de premissa: "${linha}"`)
+    }
     if (lendoEstado && atual !== null && atual.estado !== null) {
       if (linha.trim() === '') {
         lendoEstado = false
