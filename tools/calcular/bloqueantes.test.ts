@@ -88,6 +88,19 @@ describe('D-123, falha fechada', () => {
     expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/fora do formato/)
   })
 
+  it('estado antes de qualquer título de premissa aborta, e a premissa não some da lista (D-139)', () => {
+    // título em negrito no lugar de ###: com a linha de estado pulada, a A0 sumia
+    // e a leitura devolvia lista vazia, que diz que nada está aberto
+    const texto =
+      '# P\n\n## BLOQUEANTE\n\n**A0. Premissa com título em negrito, e não em ###**\n\n**Estado:** ABERTA.\n\n### A1. Outra\n\n**Estado:** CONFERIDA.\n\n## ROBUSTEZ\n'
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(
+      new ErroDeLeituraDePremissas(
+        'x.md',
+        'linha **Estado:** antes de qualquer título de premissa: "**Estado:** ABERTA."',
+      ),
+    )
+  })
+
   it('título indentado de outro nível também aborta', () => {
     const texto = SECAO('### A1. Primeira\n\n**Estado:** ABERTA.\n\n   #### A2. Segunda')
     expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(/fora do formato/)
