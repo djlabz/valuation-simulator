@@ -60,7 +60,11 @@ Entre uma coisa e outra, o dinheiro fica aplicado.
   administrativas, tributos e outras receitas e despesas operacionais, e divide por uma base de
   quatro campos do formulário da Susep: prêmio ganho (PREM GANHO), contribuições de previdência
   (REC CONTR PREV), rendas com taxas de gestão (RENDAS TX GESTÃO) e VAR OPT PREV, campo que a N8
-  não descreve por extenso;
+  não descreve por extenso. A N8 escreve o IC, como todos os índices de custo, com um fator "-1 x"
+  na frente da divisão, e soma cada campo com o sinal que ele tem no formulário, sem dizer qual é.
+  INFERÊNCIA: as despesas vêm com sinal negativo, e o fator deixa o índice positivo. Somar os
+  valores sem sinal dá outro número, porque o resultado com resseguro e as outras receitas e
+  despesas operacionais podem ter qualquer sinal;
 - o índice combinado ampliado (ICA) é a mesma conta com o resultado financeiro somado ao
   denominador;
 - o índice de grau de dependência financeira (IGDF) é o resultado financeiro dividido pelo lucro
@@ -268,7 +272,7 @@ Tudo nesta seção é INFERÊNCIA, para o curador decidir.
 
 1. **A regra do dividendo é comum, o motor do lucro não é.** Toda supervisionada pela Susep
    constituída como sociedade por ações tem o mesmo limite: PLA pelo menos igual ao CMR depois do
-   pagamento, e o art. 75. A cooperativa tem regra própria (seção 5), e não tem ação em bolsa.
+   pagamento, cobertura das provisões técnicas suficiente, e o art. 75. A cooperativa tem regra própria (seção 5), e não tem ação em bolsa.
    Isso sustenta usar a `ddm` com retenção
    pela regra de capital para seguro, previdência, capitalização e resseguro. O que muda de um tipo
    para outro é o que explica o retorno projetado: a subscrição e o financeiro no seguro, a taxa
