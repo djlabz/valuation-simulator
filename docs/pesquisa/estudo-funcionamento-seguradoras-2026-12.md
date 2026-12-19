@@ -55,9 +55,12 @@ Entre uma coisa e outra, o dinheiro fica aplicado.
 
 **Duas fontes de resultado.** NA FONTE (N8, item 1.1.2):
 
-- a Susep mede o custo da operação contra o prêmio ganho. O índice combinado (IC) soma sinistros,
-  custos de aquisição, resultado com resseguro, despesas administrativas, tributos e outras
-  despesas operacionais, e divide pelo prêmio ganho mais as receitas de previdência;
+- a Susep mede o custo da operação contra o prêmio ganho. O índice combinado (IC) soma sinistros
+  ocorridos, despesas com benefícios, custos de aquisição, resultado com resseguro, despesas
+  administrativas, tributos e outras receitas e despesas operacionais, e divide por uma base de
+  quatro campos do formulário da Susep: prêmio ganho (PREM GANHO), contribuições de previdência
+  (REC CONTR PREV), rendas com taxas de gestão (RENDAS TX GESTÃO) e VAR OPT PREV, campo que a N8
+  não descreve por extenso;
 - o índice combinado ampliado (ICA) é a mesma conta com o resultado financeiro somado ao
   denominador;
 - o índice de grau de dependência financeira (IGDF) é o resultado financeiro dividido pelo lucro
@@ -174,7 +177,14 @@ O que já foi lido por dois leitores, na consolidação de 08/12 (seção 1 de l
 - o patrimônio líquido ajustado (PLA) parte do PL contábil e sofre adições, exclusões e limites (N1,
   art. 2º, V);
 - o PLA tem que ser pelo menos o CMR, e a cobertura das provisões tem que ser suficiente;
-- sem isso, o art. 75 veda remunerar o capital próprio, inclusive por juros sobre capital próprio.
+- sem isso, o art. 75 veda remunerar o capital próprio, inclusive por juros sobre capital próprio,
+  no caso das supervisionadas que são sociedade por ações. A vedação vale também quando é o próprio
+  pagamento que causa a insuficiência ("inclusive na hipótese de serem acarretadas por estes
+  desembolsos"), mesmo que antes dele o PLA e a cobertura fossem suficientes;
+- as cooperativas de seguros têm regra própria, na Resolução CNSP 492/2026 (arts. 14 e 15): não
+  devolvem sobras nem pagam juros sobre cotas com suficiência abaixo de 25% do CMR ou com cobertura
+  insuficiente. Essa regra foi lida só pela P2 (`conferencia-externa-capital-solvencia-seguradoras-2026-12-08.md`,
+  seção 10.6), e não por este estudo.
 
 NA FONTE (C1, Tabela 34, p. 38), Brasilprev, set/26, em R$ mil: PLA 5.420.633 e CMR 2.868.096,
 índice de solvência de 189,0%. Com o PL da Tabela 33 (5.899.531), o PL menos o PLA dá 478.898.
@@ -219,12 +229,14 @@ régua que manda no dividendo da investida é a da Susep, porque é nela que o P
 
 ## 7. Indicadores
 
-NA FONTE (N8 e N9):
+NA FONTE (N8 e N9). As fórmulas abaixo são as de sociedade seguradora (N8, item 1.1). Para as
+entidades de previdência (N8, item 1.2), todos os índices de custo somam o resultado financeiro à
+base, e o índice que junta todos os custos se chama índice de custos de previdência (ICP).
 
 | Indicador | O que mede, pela Susep |
 |---|---|
 | Índice de retenção (IRETS) | 1 menos o prêmio cedido em resseguro sobre o prêmio emitido líquido |
-| Sinistralidade (ISR) | Sinistros ocorridos e despesas com benefícios sobre prêmio ganho mais receitas de previdência |
+| Sinistralidade (ISR) | Sinistros ocorridos e despesas com benefícios sobre a base de quatro campos da seção 2 (prêmio ganho, contribuições de previdência, rendas com taxas de gestão e VAR OPT PREV) |
 | Custos de aquisição (IDC) | Custos de aquisição sobre a mesma base |
 | Despesas administrativas (IDA) | Despesas administrativas e tributos sobre a mesma base |
 | Índice combinado (IC) | Todos os custos operacionais sobre a mesma base |
@@ -233,14 +245,19 @@ NA FONTE (N8 e N9):
 | Dependência financeira (IGDF) | Resultado financeiro sobre lucro líquido |
 | Prêmio ganho (glossário do SES) | Prêmio emitido mais a variação das provisões técnicas |
 
+Nota: na N8, item 1.2.1, a fórmula do ICP está escrita começando por "ICA =", com os mesmos termos
+do ICP. O nome na fórmula não bate com o nome do índice.
+
 INFERÊNCIA, sobre o que cada um esconde:
 
 - o mesmo nome tem fórmula diferente conforme quem calcula. A Susep inclui as receitas de
   previdência na base e, para as entidades de previdência, o resultado financeiro também. A
   Brasilseg calcula sobre a demonstração gerencial, com o resseguro realocado. Comparar o índice
   combinado de duas companhias exige saber de onde veio cada um;
-- índice combinado abaixo de 100% diz que a subscrição dá lucro, e não diz quanto do lucro vem das
-  aplicações. Para isso existe o IGDF;
+- na fórmula de seguradora, índice combinado abaixo de 100% diz que a operação, sem o resultado
+  financeiro, cobre os custos, e não diz quanto do lucro vem das aplicações. Para isso existe o
+  IGDF. Na fórmula de previdência, o resultado financeiro já está na base, então um índice abaixo de
+  100% não diz que a operação se pagaria sem as aplicações;
 - sinistralidade não serve para capitalização, e serve pouco para previdência, em que o motor é a
   taxa sobre o estoque;
 - o retorno sobre o PL (ILPL) muda com a régua contábil, porque o PL e o lucro mudam (seção 6).
@@ -249,8 +266,10 @@ INFERÊNCIA, sobre o que cada um esconde:
 
 Tudo nesta seção é INFERÊNCIA, para o curador decidir.
 
-1. **A regra do dividendo é comum, o motor do lucro não é.** Toda supervisionada pela Susep tem o
-   mesmo limite: PLA pelo menos igual ao CMR, e o art. 75. Isso sustenta usar a `ddm` com retenção
+1. **A regra do dividendo é comum, o motor do lucro não é.** Toda supervisionada pela Susep
+   constituída como sociedade por ações tem o mesmo limite: PLA pelo menos igual ao CMR depois do
+   pagamento, e o art. 75. A cooperativa tem regra própria (seção 5), e não tem ação em bolsa.
+   Isso sustenta usar a `ddm` com retenção
    pela regra de capital para seguro, previdência, capitalização e resseguro. O que muda de um tipo
    para outro é o que explica o retorno projetado: a subscrição e o financeiro no seguro, a taxa
    sobre o estoque na previdência, o financeiro na capitalização.
