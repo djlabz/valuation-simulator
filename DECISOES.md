@@ -4109,7 +4109,10 @@ sonda de seguradoras, porque a 2b aumenta a lógica de proteção dessa pasta.
      dividendo que causaria a falta;
    - a cobertura das provisões técnicas na data-base é fato com procedência, e o cálculo é recusado
      quando ela é insuficiente. Hoje o único fato publicado é a frase da nota b.1 das demonstrações
-     intermediárias do 3T26 da BB Seguridade (p. 24), sem número.
+     intermediárias do 3T26 da BB Seguridade (p. 24), sem número. A cobertura depois do dividendo,
+     nos anos do horizonte, não se confere: dependeria dos ativos garantidores e das provisões de cada
+     ano, que o app não modela. Vira limite declarado do resultado, como a S4: o resultado diz, junto
+     do dividendo, que essa condição do art. 75 não foi conferida.
 6. **Investidas de teste, data-base 30/09/2026, padrão Susep, uma companhia de cada:**
    - Brasilprev Seguros e Previdência, para previdência: PL (Tabela 33, p. 37), PLA e CMR (Tabela 34,
      p. 38) da Análise do Desempenho 3T26 da BB Seguridade;
@@ -4168,6 +4171,10 @@ por companhia, na mesma data-base e no mesmo padrão contábil.
 - Sonda só com a Brasilprev: deixaria o seguro, o tipo com mais itens aprovados, sem teste, e os
   números próprios da Brasilseg estão publicados.
 - Base IFRS 17: não tem PLA nem CMR.
+- Cobertura das provisões por ano como premissa do usuário: seria um número sem fonte, que daria
+  aparência de conferência sem conferir nada.
+- Recusar todo cálculo por não conferir a cobertura depois do dividendo: a sonda não sairia, e o
+  limite declarado já mostra a quem lê o resultado o que ficou sem conferir.
 
 **O que muda.** Nada até a sonda. A sonda cria `seguradoras-b3`, o mapa de campos, as premissas S1 a
 S4, o validador R-3xx e os testes, e sobe a versão dos requisitos.
