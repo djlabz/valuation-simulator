@@ -4069,3 +4069,105 @@ ver o que é novo. Os quatro pontos foram aprovados pelo curador em 15/12/2026, 
 `AGENTS.md` previa para a próxima etapa que mexesse nessa pasta, foi adiada pela PR 2b por decisão
 do curador em 15/12/2026, e o gatilho novo é uma PR própria logo depois da 2b e antes do código da
 sonda de seguradoras, porque a 2b aumenta a lógica de proteção dessa pasta.
+
+## Sessão de 19/12/2026
+
+### D-140. A sonda de seguradoras: a `ddm` chama a base e o alvo do capital pelo papel, cada playbook diz qual campo seu é qual, `seguradoras-b3` é um playbook só, o capital se informa por companhia, e a Brasilprev e a Brasilseg Companhia de Seguros são as investidas de teste (aplica a D-133)
+
+**Decisão.**
+
+1. **Engine com nomes pelo papel e mapa no playbook.** A `ddm` passa a chamar a base da exigência e
+   o alvo pelo papel deles: capital exigido = alvo de capital do ano × base de exigência do fim do
+   ano. O playbook declara, por nome, qual campo seu é cada campo da engine: em `bancos-b3`, a
+   Basileia alvo e os RWA; em `seguradoras-b3`, o índice de solvência alvo e o CMR. Os campos de
+   `bancos-b3` não mudam de nome, nenhum item de `conhecimento/` muda, e o resultado mostra os nomes
+   do playbook. O resultado do exemplo de bancos sai idêntico ao da main, e um teste afirma isso.
+2. **`seguradoras-b3` é um playbook só, para seguro, previdência e capitalização (D-133).** Os
+   dados que a conta pede são os mesmos nos três tipos: ROE por ano, PL, PLA, CMR, crescimento do CMR
+   e alvo. O que muda é o que explica o ROE: nos cinco vídeos, o seguro se explica pelo prêmio, pela
+   sinistralidade e pelo ramo; a previdência, pela taxa de gestão sobre as reservas; a capitalização,
+   quase só pelo resultado financeiro. Isso entra como conhecimento, e não como estrutura: o mecanismo
+   que vale para um tipo, ou para um ramo do seguro, diz isso no próprio texto, porque a fala de origem
+   diz. Sem campo novo no schema. Se a lista de itens por tipo crescer a ponto de confundir, a
+   separação volta como decisão.
+3. **O capital se informa por companhia supervisionada.** PLA e CMR entram sempre de uma companhia
+   só, como a Susep calcula. Nunca o total de um grupo nem o da holding: a Porto publica o capital
+   somado de três reguladores e da liquidez da controladora, e 64% da "sobra" está na holding, que não
+   tem CMR (release 3T26, p. 31; releitura do vwobczArASw, R-01). A `ajuda` do campo avisa isso.
+4. **Premissas de interpretação da sonda**, no molde da `ddm` de bancos:
+   - S1, PLA: o PLA da data-base é fato publicado. O ajuste é o PL menos o PLA, fato derivado de dois
+     fatos publicados; a composição não é publicada. No horizonte, o ajuste fica constante em reais.
+     Estado: CONVENÇÃO;
+   - S2, base contábil: padrão Susep. PLA e CMR só existem nele, e a companhia diz que o dividendo das
+     investidas segue essa régua (estudo, seção 6). Estado: CONVENÇÃO;
+   - S3, CMR projetado por taxa informada pelo usuário, no molde do crescimento dos RWA. Estado:
+     CONVENÇÃO;
+   - S4, Res. CNSP 444/2022 não se modela: limite declarado do resultado (D-133).
+5. **Art. 75, validador R-3xx com teste próprio (RF-506), só em `seguradoras-b3`:**
+   - na entrada, o alvo de capital é pelo menos 1 em todo ano;
+   - na saída, em todo ano, o PLA depois do dividendo é pelo menos o CMR, inclusive quando é o próprio
+     dividendo que causaria a falta;
+   - a cobertura das provisões técnicas na data-base é fato com procedência, e o cálculo é recusado
+     quando ela é insuficiente. Hoje o único fato publicado é a frase da nota b.1 das demonstrações
+     intermediárias do 3T26 da BB Seguridade (p. 24), sem número.
+6. **Investidas de teste, data-base 30/09/2026, padrão Susep, uma companhia de cada:**
+   - Brasilprev Seguros e Previdência, para previdência: PL (Tabela 33, p. 37), PLA e CMR (Tabela 34,
+     p. 38) da Análise do Desempenho 3T26 da BB Seguridade;
+   - Brasilseg Companhia de Seguros, para seguro: PLA e CMR na Tabela 21 (p. 26) da Análise do
+     Desempenho 3T26; PL e lucro próprios na nota c.1.2 das demonstrações contábeis intermediárias do
+     3T26 da BB Seguridade, nas linhas "SUSEPGAAP" (lucro na p. 31, PL na p. 32, numeração impressa),
+     separados da Aliança do Brasil, que tem nota própria (c.1.3).
+   O PL e o lucro da Tabela 20 da Análise do Desempenho não se usam: não batem com a soma das duas
+   companhias da nota c.1. Não se soma o capital de duas companhias.
+7. **Fora da sonda:** o comando `bun run calcular` continua só com `bancos-b3` (D-123). Resseguro,
+   saúde, banco, serviços, a holding (`sotp`) e o comando de seguradoras são decisões posteriores.
+8. **Conhecimento que espera o playbook.** Os candidatos aprovados em 19/12 viram proposta de
+   redação depois que a sonda criar `seguradoras-b3`, a partir da fala de origem, item por item
+   (D-112, RNF-013). São 10 itens de playbook:
+   - mecanismos: o dinheiro do prêmio fica aplicado e gera resultado financeiro (a8kohRs8mgg, I-025 e
+     I-027); juro mais alto, mais resultado financeiro no seguro (a8kohRs8mgg, I-010, I-056 e I-071);
+     a previdência ganha pela taxa de gestão sobre o estoque (a8kohRs8mgg, I-118 e I-123); a
+     sinistralidade depende do ramo, e só se compara dentro dele (ACJ1n3kj6HQ, I-076 e I-092;
+     vwobczArASw, I-055; a8kohRs8mgg, I-102 e I-104); sinistralidade maior, ROE menor
+     (ACJ1n3kj6HQ, I-109 e I-114); o preço cobrado por perfil de risco define o resultado (vwobczArASw, I-056 e
+     I-058); a sobra de capital evita aporte, e um braço ruim pode consumi-la (vwobczArASw, I-043);
+   - `onde_encontrar`: os índices da seguradora (a8kohRs8mgg, I-089; ACJ1n3kj6HQ, I-074, avisando a
+     divergência entre gráfico e tabela do release da Porto); DRE e balanço por braço (a8kohRs8mgg,
+     I-124); aplicações por indexador (a8kohRs8mgg, I-068).
+
+   E 3 notas de ativo, que não dependem do playbook e podem seguir antes, pelo fluxo da NA-001
+   (D-137): BBSE3, dependência do canal e do crédito do Banco do Brasil (a8kohRs8mgg, I-031 e I-033;
+   4JShWApWNjI, I-049); PSSA3, quatro verticais com três reguladores (ACJ1n3kj6HQ, I-019 e I-020);
+   PSSA3, concentração em seguro auto (ACJ1n3kj6HQ, I-076; 4JShWApWNjI, I-059).
+9. **Como os vídeos de seguradoras foram usados**, e vale para os próximos lotes de setor:
+   - o estudo do chat é régua e só tem fonte primária; o vídeo aponta, e o estudo só ganha um item
+     depois de conferido em lei, norma ou documento da companhia;
+   - cada item do inventário ganha a marca do tipo de operação de que fala;
+   - a estrutura se decide no fim do lote, pela evidência; vídeo que chegar depois melhora conteúdo e
+     não reabre a estrutura, a não ser que a contradiga.
+
+**Motivo.** A conta de capital de banco e de seguradora é a mesma, alvo vezes base, e só mudam os
+nomes; o mapa evita duplicar a `ddm` e evita renomear o que bancos já usa. Os cinco vídeos mostram que
+o que diferencia seguro, previdência e capitalização é a explicação do retorno, e não os dados da
+conta, e que dentro do seguro o ramo pesa mais que a companhia (três vídeos, conferido no release da
+Porto, p. 12, e na Tabela 8 da BB Seguridade). Nenhum dos cinco usa o limite de capital na conta, e o
+único que cita capital usa o total do grupo, que esconde onde está a sobra; por isso a regra vem da
+norma (D-133) e a entrada é por companhia. Previdência e seguro são os dois tipos com o lucro
+explicado de forma mais diferente nos vídeos, e as duas investidas têm PL, lucro, PLA e CMR publicados
+por companhia, na mesma data-base e no mesmo padrão contábil.
+
+**Descartado.**
+- Renomear os campos de bancos para nomes genéricos: mexe em conhecimento aprovado sem ganho.
+- Engine nova para seguradora: duas contas iguais divergindo com o tempo (D-133).
+- Um playbook por tipo de operação: os dados da conta são os mesmos; só a explicação muda, e ela cabe
+  no texto dos itens.
+- Campo de tipo de operação no schema: ainda não há volume que justifique; volta se a lista crescer.
+- Capital do grupo ou da holding como entrada: esconde a companhia que está no limite.
+- Somar a Brasilseg e a Aliança do Brasil como uma investida de teste: o capital é exigido por
+  companhia.
+- Sonda só com a Brasilprev: deixaria o seguro, o tipo com mais itens aprovados, sem teste, e os
+  números próprios da Brasilseg estão publicados.
+- Base IFRS 17: não tem PLA nem CMR.
+
+**O que muda.** Nada até a sonda. A sonda cria `seguradoras-b3`, o mapa de campos, as premissas S1 a
+S4, o validador R-3xx e os testes, e sobe a versão dos requisitos.
