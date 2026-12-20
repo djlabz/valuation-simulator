@@ -262,13 +262,20 @@ function checarConceitoUnico(playbook: { premissas_do_usuario?: unknown }, ctx: 
  * campo do playbook. A lista é fechada e mora aqui porque este pacote não depende
  * do dominio; um teste do comando de cálculo afirma que ela é igual às chaves da
  * engine. Modelo fora daqui não tem mapa.
+ *
+ * Congelada nos três níveis (revisão do PR 41): `as const` só vale no TypeScript, e é
+ * por esta lista que o schema sabe, a cada playbook, qual modelo tem mapa.
  */
-export const PAPEIS_DA_ENGINE = {
-  ddm: {
-    entrada: ['base_exigencia_inicial', 'crescimento_base_exigencia', 'alvo_capital'],
-    resultado: ['base_exigencia_fim', 'crescimento_base_exigencia_aplicado', 'alvo_capital_aplicado'],
-  },
-} as const
+export const PAPEIS_DA_ENGINE = Object.freeze({
+  ddm: Object.freeze({
+    entrada: Object.freeze(['base_exigencia_inicial', 'crescimento_base_exigencia', 'alvo_capital'] as const),
+    resultado: Object.freeze([
+      'base_exigencia_fim',
+      'crescimento_base_exigencia_aplicado',
+      'alvo_capital_aplicado',
+    ] as const),
+  }),
+})
 
 /**
  * D-142: o grupo opcional de cada engine. Entra inteiro ou não entra: quem dá nome a

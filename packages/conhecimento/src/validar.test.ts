@@ -2975,7 +2975,9 @@ describe('D-142, o grupo opcional do mapa e os múltiplos bloqueados nulos', () 
  * Revisão do PR 41. As listas de papéis são `as const`, que só vale no TypeScript.
  * Em runtime quem importava a lista conseguia editá-la, em qualquer nível, e a
  * checagem do grupo opcional lê a lista a cada playbook: com ela vazia, o mapa pela
- * metade deixava de ser recusado.
+ * metade deixava de ser recusado. A lista dos papéis obrigatórios, que é da D-141 e
+ * já estava na main, tinha o mesmo defeito: é por ela que o schema sabe qual modelo
+ * tem mapa.
  */
 describe('as listas de papéis do schema de playbook não são editáveis em runtime', () => {
   type Papeis = Record<string, unknown> & { ddm: { entrada: string[]; resultado: string[] } }
@@ -3004,6 +3006,16 @@ describe('as listas de papéis do schema de playbook não são editáveis em run
   }
 
   it.each([
+    [
+      'PAPEIS_DA_ENGINE',
+      PAPEIS_DA_ENGINE,
+      {
+        ddm: {
+          entrada: ['base_exigencia_inicial', 'crescimento_base_exigencia', 'alvo_capital'],
+          resultado: ['base_exigencia_fim', 'crescimento_base_exigencia_aplicado', 'alvo_capital_aplicado'],
+        },
+      },
+    ],
     [
       'PAPEIS_OPCIONAIS_DA_ENGINE',
       PAPEIS_OPCIONAIS_DA_ENGINE,
