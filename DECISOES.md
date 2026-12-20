@@ -4452,3 +4452,52 @@ o curador ver:
   Corrigido na etapa, porque o teste das regras de `seguradoras-b3` depende dele.
 - As seções 2.1 e 8 dos requisitos continuam falando em três setores e em três playbooks. A etapa não
   mexeu nelas: a aprovação cobria o RF-102, o RF-509, a tabela de validadores e a seção 9.
+
+**Acrescentado na revisão do PR #41, aprovado pelo curador em 20/12/2026.** A revisão automática do PR
+achou um defeito na R-303, e a conferência dele achou outro ao lado.
+- **A ordem da conta.** A guarda refaz o PLA do fim na ordem em que a engine fecha o ano, (PL do
+  início + lucro − dividendo) − ajuste, e compara com o declarado sem folga nenhuma. Antes refazia
+  tirando o ajuste primeiro. Cada soma arredonda em 34 dígitos, as duas ordens dão número diferente na
+  última casa, e a comparação exata recusava resultado certo da engine.
+- **A regra do limite.** Na comparação com o CMR do fim, a guarda aceita o PLA refeito abaixo do CMR só
+  até o erro máximo de arredondamento das operações da conta daquele ano. Acima disso reprova, como
+  antes. O limite sai da precisão de 34 dígitos e do tamanho dos números do próprio ano, e não tem
+  número escolhido por ninguém.
+- **A fórmula.** Para um número que não é zero, com a primeira casa significativa na posição 10^e, a
+  meia unidade na 34ª casa é 5 × 10^(e − 34): é o máximo que o arredondamento de um resultado desse
+  tamanho tira ou põe. Para zero é zero. Entre o capital exigido e o PLA do fim a engine faz seis somas
+  ou subtrações, e o limite do ano é a soma das seis meias unidades:
+  1. PL do início − ajuste;
+  2. a retenção, capital exigido − (PL do início − ajuste);
+  3. o dividendo, lucro − retenção;
+  4. PL do início + lucro;
+  5. o PL do fim, (PL do início + lucro) − dividendo;
+  6. o PLA do fim, PL do fim − ajuste.
+  A guarda refaz a 1, a 4, a 5 e a 6 com os números do ano e toma o dividendo do ano na 3. A retenção
+  ela não refaz, porque a retenção sai do capital exigido, que é o que está em conferência: usa o teto
+  do tamanho dela. A retenção é o lucro menos o dividendo, a menos do arredondamento, então tem no
+  máximo uma casa a mais que o maior dos dois, e a meia unidade dela é no máximo
+  5 × 10^(e + 1 − 34), com e do maior entre o lucro e o dividendo. Com lucro e dividendo zero, é zero.
+- **O porquê.** Índice de solvência igual a 1 é entrada válida pela R-301. Com índice 1 o capital
+  exigido é o próprio CMR do fim, sem arredondamento, e com índice maior é pelo menos ele. O PLA do fim
+  que a engine declara sai do capital exigido por aquelas seis operações, e cada uma pode errar meia
+  unidade na 34ª casa do resultado dela. Somados, os erros deixam o PLA do fim abaixo do CMR na última
+  casa em parte dos anos, e a guarda recusava entrada válida. Arredondamento na 34ª casa não é a falta
+  de capital do art. 75.
+- **O tamanho, num caso de teste.** PL, PLA e CMR da Brasilprev em 30/09/2026, índice 1, ROE 0,17 e
+  crescimento do CMR 0,05 em todo ano, que são valores de teste. No ano 23 o PLA do fim fica
+  5 × 10^-27 abaixo do CMR do fim, em R$ mil, e o limite do ano é 1,2 × 10^-26: quatro resultados na
+  casa dos milhões, com meia unidade de 5 × 10^-28 cada, e dois na casa das dezenas de milhões, com
+  5 × 10^-27 cada. Um centavo é 10^-5 em R$ mil. Para o limite chegar a um centavo, algum número do
+  ano teria que chegar a 10^27 em R$ mil.
+- **A mensagem.** A recusa pela comparação com o CMR passa a dizer também quanto falta e o limite do
+  ano. O texto da R-303 no playbook não muda.
+- **Os testes.** Os dois casos da revisão passam pelo ponto único sem mudança no resultado. Os casos
+  com índice 1 passam, e entre eles há anos com o PLA do fim abaixo do CMR do fim. Engine adulterada
+  que tira um centavo do PLA do fim reprova. O limite do caso acima é afirmado com o número inteiro, e
+  uma falta de uma unidade na última casa acima do limite reprova.
+- **Descartado.** Folga fixa, em reais ou em percentual: é número escolhido por julgamento. Tomar a
+  retenção declarada no resultado para medir o tamanho dela: é número fora da conta refeita, e uma
+  engine com defeito aumentaria o limite por ele. Copiar o capital exigido para o PLA do fim na engine:
+  a identidade deixaria de ser conferível e viraria verdadeira por atribuição. Exigir índice maior
+  que 1 na R-301: recusa entrada que a regra aceita.
