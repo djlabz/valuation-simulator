@@ -50,8 +50,13 @@ describe('R-303, guarda de saída: PLA depois do dividendo de pelo menos o CMR e
         `R-303: ${MENSAGEM_R_303}: ano 1, patrimônio líquido ajustado depois do dividendo 549, ` +
           'capital mínimo requerido 550',
       )
-      expect(e.motivo).toContain('inclusive quando é o próprio dividendo que causa a falta')
-      expect(e.motivo).toContain('Resolução CNSP 432/2021, art. 75')
+      // o motivo é texto que o usuário lê junto da recusa (RF-507): afirmado inteiro
+      expect(e.motivo).toBe(
+        'a supervisionada com patrimônio líquido ajustado abaixo do capital mínimo requerido, ' +
+          'inclusive quando é o próprio dividendo que causa a falta, não pode remunerar o capital ' +
+          'próprio (Resolução CNSP 432/2021, art. 75); um ano que termina assim tem dividendo que não ' +
+          'poderia ser pago',
+      )
     }
   })
 

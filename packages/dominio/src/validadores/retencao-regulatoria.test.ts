@@ -68,7 +68,12 @@ describe('R-306, a mesma conferência com o id e o texto de seguradoras-b3 (D-14
       expect(e.message).toBe(`R-306: ${MENSAGEM_R_306}: ano 2, dividendo 0, lucro menos retenção -0.756`)
       expect(MENSAGEM_R_306).toContain('capital mínimo requerido')
       expect(`${e.message} ${e.motivo}`).not.toMatch(/RWA|banco/)
-      expect(e.motivo).toContain('crescimento do capital mínimo requerido exige')
+      // o motivo é texto que o usuário lê junto da recusa (RF-507): afirmado inteiro
+      expect(e.motivo).toBe(
+        'o dividendo é derivado do capital que o crescimento do capital mínimo requerido exige; se ' +
+          'ele passa do lucro menos essa retenção, o capital do fim do ano fica abaixo do exigido e a ' +
+          'conta do ano seguinte parte de um PL que a companhia não teria',
+      )
     }
   })
 

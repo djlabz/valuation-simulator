@@ -24,8 +24,12 @@ describe('R-302, validador de entrada: cobertura das provisões técnicas na dat
       expect(e.regra).toBe(R_302)
       expect(e.regra).toBe('R-302')
       expect(e.message).toBe(`R-302: ${MENSAGEM_R_302}: o valor informado é insuficiente`)
-      expect(e.motivo).toContain('não pode remunerar o capital próprio')
-      expect(e.motivo).toContain('Resolução CNSP 432/2021, art. 75')
+      // o motivo é texto que o usuário lê junto da recusa (RF-507): afirmado inteiro
+      expect(e.motivo).toBe(
+        'com cobertura insuficiente das provisões técnicas a supervisionada não pode remunerar o ' +
+          'capital próprio (Resolução CNSP 432/2021, art. 75), e o dividendo que a conta derivaria não ' +
+          'poderia ser pago',
+      )
     }
   })
 
