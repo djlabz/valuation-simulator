@@ -204,3 +204,35 @@ export const ARREDONDAMENTO_NO_ANO_17 = casoDeArredondamento(
   '0.05',
   '1.3',
 )
+
+/**
+ * VALORES DE TESTE. Índice de solvência exatamente 1 em 30 anos, que a R-301 aceita.
+ * O PLA e o CMR são os da Brasilprev em 30/09/2026; o PL, o ROE e o crescimento do
+ * CMR variam numa grade de valores de teste. Com índice 1 o capital exigido é o
+ * próprio CMR do fim, e o arredondamento das seis operações da conta deixa o PLA do
+ * fim abaixo do CMR do fim, na última casa, em 37 dos 900 anos da grade (D-142,
+ * revisão do PR 41).
+ */
+export function casosComIndice1(): { nome: string; entrada: Record<string, unknown> }[] {
+  const casos: { nome: string; entrada: Record<string, unknown> }[] = []
+  for (const pl of [BRASILPREV_30_09_2026.patrimonio_liquido.valor, '8000000']) {
+    for (const roe of ['0.17', '0.21', '0.133']) {
+      for (const crescimento of ['0.05', '0.123456', '0.0777', '0.031', '0.2']) {
+        casos.push({
+          nome: `PL ${pl}, ROE ${roe}, crescimento do CMR ${crescimento}`,
+          entrada: casoDeArredondamento(pl, 30, roe, crescimento, '1'),
+        })
+      }
+    }
+  }
+  return casos
+}
+
+/** O caso da grade que a D-142 usa para mostrar o tamanho do limite: o ano 23. */
+export const BRASILPREV_COM_INDICE_1 = casoDeArredondamento(
+  BRASILPREV_30_09_2026.patrimonio_liquido.valor,
+  30,
+  '0.17',
+  '0.05',
+  '1',
+)
