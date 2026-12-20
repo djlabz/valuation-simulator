@@ -349,8 +349,8 @@ function checarMapaDaEngine(
   const campos = new Set(
     [...lista(playbook.inputs_obrigatorios), ...lista(playbook.premissas_do_usuario)]
       .map((item) => (typeof item === 'object' && item !== null ? (item as { campo?: unknown }).campo : undefined))
-      .filter((campo): campo is string => typeof campo === 'string')
-      .map((campo) => campo.trim()),
+      // o campo já chega aparado pelo texto() do schema
+      .filter((campo): campo is string => typeof campo === 'string'),
   )
   for (const [modelo, doModelo] of Object.entries(mapa)) {
     if (!Object.hasOwn(PAPEIS_DA_ENGINE, modelo)) continue
@@ -370,7 +370,7 @@ function checarMapaDaEngine(
       const papelPorNome = new Map<string, string[]>()
       for (const [papel, nome] of Object.entries(nomes)) {
         if (typeof nome !== 'string') continue
-        const chave = nome.trim()
+        const chave = nome
         papelPorNome.set(chave, [...(papelPorNome.get(chave) ?? []), papel])
         if (parte === 'entrada' && !campos.has(chave)) {
           ctx.addIssue({

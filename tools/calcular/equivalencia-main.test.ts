@@ -3,13 +3,18 @@
  *
  * O arquivo `equivalencia/resultado-main-b459541.json` é o que o comando da main,
  * no commit b459541, gravou para `tools/calcular/exemplo-ddm-sintetico.json`, sem
- * edição. Foi gerado sem rede, pelo próprio commit, com estes comandos, a partir da
- * raiz do repositório (CÓPIA é uma pasta vazia fora do repositório):
+ * edição. Para reproduzir, sem rede, a partir da raiz do repositório (CÓPIA é uma
+ * pasta vazia fora do repositório):
  *
  *   git archive b459541 | tar -x -C CÓPIA
- *   ln -s "$PWD/node_modules" CÓPIA/node_modules
+ *   cp -a node_modules CÓPIA/node_modules
  *   cd CÓPIA && bun run calcular tools/calcular/exemplo-ddm-sintetico.json
  *   cp CÓPIA/analises/<o arquivo gravado> tools/calcular/equivalencia/resultado-main-b459541.json
+ *
+ * O `cp -a` e não um link para o `node_modules` daqui: os pacotes do workspace são
+ * links relativos, e com o link a cópia rodaria o `packages/dominio` deste checkout,
+ * e não o da main. O arquivo foi conferido contra uma cópia isolada assim, e só
+ * `calculado_em` mudou.
  *
  * sha256 do arquivo: a6a8760103848ab86b933970dc98fd621f4fffd7a94e411e0f2d455aa60dca1c
  *
