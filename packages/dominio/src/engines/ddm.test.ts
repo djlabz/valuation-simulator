@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { Rate } from '@valuation/shared'
 import { describe, expect, it } from 'vitest'
 import { ErroDeRegraDura } from '../erros'
-import { EntradaDdm, ResultadoDdm, VERSAO_ENGINE_DDM, calcularDdm } from './ddm'
+import { EntradaDdm, PAPEIS_DE_ENTRADA_DDM, ResultadoDdm, VERSAO_ENGINE_DDM, calcularDdm } from './ddm'
 import { BANCO_TRES_ANOS, bancoTresAnos } from './ddm.fixtures'
 
 /** Igualdade numérica: o decimal.js não guarda zero à direita, o Python guarda. */
@@ -27,7 +27,7 @@ describe('RF-504 e D-114, cada ano sai desagregado e cada etapa confere', () => 
   it('ano 1: retenção negativa, dividendo maior que o lucro, nenhum aporte', () => {
     const a = ano(r, 1)
     igual(a.pl_inicio, '100')
-    igual(a.rwa_fim, '840')
+    igual(a.base_exigencia_fim, '840')
     igual(a.lucro, '15')
     igual(a.capital_exigido, '92.4')
     igual(a.retencao, '-7.6')
@@ -42,7 +42,7 @@ describe('RF-504 e D-114, cada ano sai desagregado e cada etapa confere', () => 
   it('ano 2: a retenção passa do lucro, e o dividendo negativo é mantido como aporte (D-121)', () => {
     const a = ano(r, 2)
     igual(a.pl_inicio, '92.4')
-    igual(a.rwa_fim, '907.2')
+    igual(a.base_exigencia_fim, '907.2')
     igual(a.lucro, '15.708')
     igual(a.capital_exigido, '108.864')
     igual(a.retencao, '16.464')
@@ -56,7 +56,7 @@ describe('RF-504 e D-114, cada ano sai desagregado e cada etapa confere', () => 
   it('ano 3: payout comum', () => {
     const a = ano(r, 3)
     igual(a.pl_inicio, '108.864')
-    igual(a.rwa_fim, '961.632')
+    igual(a.base_exigencia_fim, '961.632')
     igual(a.lucro, '13.06368')
     igual(a.capital_exigido, '115.39584')
     igual(a.dividendo, '6.53184')
@@ -72,8 +72,8 @@ describe('RF-504 e D-114, cada ano sai desagregado e cada etapa confere', () => 
 
   it('cada ano devolve as premissas que aplicou, para a conta ser refeita sem o código', () => {
     expect(r.anos.map((a) => a.roe_aplicado)).toEqual(['0.15', '0.17', '0.12'])
-    expect(r.anos.map((a) => a.crescimento_rwa_aplicado)).toEqual(['0.05', '0.08', '0.06'])
-    expect(r.anos.map((a) => a.basileia_alvo_aplicada)).toEqual(['0.11', '0.12', '0.12'])
+    expect(r.anos.map((a) => a.crescimento_base_exigencia_aplicado)).toEqual(['0.05', '0.08', '0.06'])
+    expect(r.anos.map((a) => a.alvo_capital_aplicado)).toEqual(['0.11', '0.12', '0.12'])
   })
 
   it('perpetuidade: lucro sobre o PL do fim, retenção g vezes esse PL, valor terminal', () => {
@@ -160,7 +160,7 @@ describe('premissa C2, payout sem lucro positivo sai nulo com o motivo', () => {
 })
 
 describe('D-114 e D-116, lista por ano com tamanho do horizonte é estrutura de entrada', () => {
-  for (const campo of ['roe_projetado_por_ano', 'crescimento_rwa', 'basileia_alvo']) {
+  for (const campo of ['roe_projetado_por_ano', 'crescimento_base_exigencia', 'alvo_capital']) {
     it(`${campo} curta é recusada, e não completada com o último valor`, () => {
       const entrada = bancoTresAnos()
       entrada[campo] = (entrada[campo] as string[]).slice(0, 2)
@@ -180,7 +180,7 @@ describe('D-114 e D-116, lista por ano com tamanho do horizonte é estrutura de 
 
   it('não é regra dura: o erro é de estrutura, não ErroDeRegraDura', () => {
     const entrada = bancoTresAnos()
-    entrada['basileia_alvo'] = ['0.11']
+    entrada['alvo_capital'] = ['0.11']
     expect(() => calcularDdm(entrada)).not.toThrow(ErroDeRegraDura)
   })
 })
@@ -204,8 +204,8 @@ describe('entrada: campos que a engine não aceita e valores que não fecham', (
     expect(EntradaDdm.safeParse(semBase).success).toBe(false)
   })
 
-  it('PL e RWA de partida precisam ser positivos, e o erro aponta o campo', () => {
-    for (const campo of ['patrimonio_liquido_inicial', 'rwa_atual']) {
+  it('PL e base de exigência de partida precisam ser positivos, e o erro aponta o campo', () => {
+    for (const campo of ['patrimonio_liquido_inicial', 'base_exigencia_inicial']) {
       for (const valor of ['0', '-1']) {
         const r = EntradaDdm.safeParse({ ...bancoTresAnos(), [campo]: valor })
         expect(r.error?.issues[0]?.message, `${campo} ${valor}`).toContain(`${campo}: esperava valor maior que zero`)
@@ -290,7 +290,7 @@ describe('RF-502 e D-075, a saída sobrevive a virar snapshot', () => {
     expect(r.engine).toBe('ddm')
     expect(r.versao_engine).toBe(VERSAO_ENGINE_DDM)
     // literal, e não só a constante contra ela mesma: RF-505 pede versão declarada
-    expect(r.versao_engine).toBe('0.1.0')
+    expect(r.versao_engine).toBe('0.2.0')
     expect(r.base_nominal_ou_real).toBe('nominal')
     expect(r.custo_capital_proprio_ke).toBe('0.13')
     expect(r.horizonte_anos).toBe(3)
@@ -355,13 +355,31 @@ describe('D-084, a entrada da engine e o playbook bancos-b3 falam dos mesmos cam
   )
   const campos = [...texto.matchAll(/^ {2}- campo: (\w+)$/gm)].map((m) => m[1] as string)
   const diagnostico = ['roe_historico_3a', 'indice_basileia_atual', 'npl_90_e_cobertura']
+  // D-141: o mapa da entrada da ddm no playbook, uma linha "papel: campo" por papel,
+  // logo abaixo de "entrada:" em campos_da_engine.ddm
+  const linhas = texto.split('\n')
+  const inicioDoMapa = linhas.indexOf('campos_da_engine:')
+  const inicioDaEntrada = linhas.indexOf('    entrada:', inicioDoMapa)
+  const mapa: Record<string, string> = {}
+  for (const linha of linhas.slice(inicioDaEntrada + 1)) {
+    const par = /^ {6}(\w+): (\w+)$/.exec(linha)
+    if (par === null) break
+    mapa[par[1] as string] = par[2] as string
+  }
+  const chavesPeloPlaybook = Object.keys(EntradaDdm.shape).map((chave) => mapa[chave] ?? chave)
 
-  it('toda chave da entrada é campo do playbook', () => {
-    for (const chave of Object.keys(EntradaDdm.shape)) expect(campos, chave).toContain(chave)
+  it('o playbook declara o mapa da entrada, com um campo para cada papel e só eles', () => {
+    expect(inicioDoMapa).toBeGreaterThan(-1)
+    expect(inicioDaEntrada).toBeGreaterThan(inicioDoMapa)
+    expect(Object.keys(mapa).sort()).toEqual([...PAPEIS_DE_ENTRADA_DDM].sort())
   })
 
-  it('todo campo do playbook é chave da entrada, menos os três de diagnóstico', () => {
+  it('toda chave da entrada, pelo mapa, é campo do playbook', () => {
+    for (const chave of chavesPeloPlaybook) expect(campos, chave).toContain(chave)
+  })
+
+  it('todo campo do playbook é chave da entrada pelo mapa, menos os três de diagnóstico', () => {
     const doCalculo = campos.filter((c) => !diagnostico.includes(c))
-    expect(doCalculo.sort()).toEqual(Object.keys(EntradaDdm.shape).sort())
+    expect(doCalculo.sort()).toEqual([...chavesPeloPlaybook].sort())
   })
 })

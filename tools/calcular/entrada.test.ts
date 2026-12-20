@@ -1,15 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { EntradaDdm } from '@valuation/dominio'
 import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
-import type { z } from 'zod'
 import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
 import { Ativo, Cabecalho, ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
-import { FATOS_DA_DDM } from './resultado'
+import { traducaoDaDdm } from './mapa'
+import { esquemaDoResultadoPara } from './resultado'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
-const ESQUEMA = EntradaDdm.shape as unknown as Record<string, z.ZodType>
 /** Os playbooks reais, lidos como a validação da base os entrega: caminho e documento. */
 function playbooksReais(): { caminho: string; documento: unknown }[] {
   const pasta = join(RAIZ, 'conhecimento', 'playbooks')
@@ -18,6 +16,8 @@ function playbooksReais(): { caminho: string; documento: unknown }[] {
     .map((nome) => ({ caminho: join(pasta, nome), documento: parseYaml(readFileSync(join(pasta, nome), 'utf8')) }))
 }
 const playbook = carregarPlaybook(playbooksReais(), 'bancos-b3')
+// D-141: a forma da entrada da engine com os nomes do playbook, pelo mapa dele
+const ESQUEMA = traducaoDaDdm(playbook).formaDaEntrada
 
 function exemplo(): Record<string, unknown> {
   return JSON.parse(readFileSync(join(import.meta.dirname, 'exemplo-ddm-sintetico.json'), 'utf8'))
@@ -35,7 +35,10 @@ function problemasDe(bruto: unknown): { caminho: string; mensagem: string }[] {
 
 describe('o arquivo de exemplo', () => {
   it('monta exatamente a fixture BANCO_TRES_ANOS, sem número novo (D-113)', () => {
-    expect(montarEntrada(exemplo(), playbook, ESQUEMA).entrada).toEqual(BANCO_TRES_ANOS)
+    // a montagem fala os nomes do playbook, e a tradução pelo mapa leva aos papéis (D-141)
+    const montada = montarEntrada(exemplo(), playbook, ESQUEMA).entrada
+    expect(montada['rwa_atual']).toBe('800')
+    expect(traducaoDaDdm(playbook).paraAEngine(montada)).toEqual(BANCO_TRES_ANOS)
   })
 
   it('não traz ticker nem nome de empresa, e a procedência declara que é sintético', () => {
@@ -54,7 +57,8 @@ describe('o arquivo de exemplo', () => {
 describe('D-123, a divisão entre fato e premissa vem do playbook', () => {
   it('fato é input obrigatório do bancos-b3, e a lista bate com a do schema do resultado', () => {
     const fatos = Object.keys(montarEntrada(exemplo(), playbook, ESQUEMA).fatos).sort()
-    expect(fatos).toEqual([...FATOS_DA_DDM].sort())
+    expect(fatos).toEqual(['acoes_ex_tesouraria', 'patrimonio_liquido_inicial', 'rwa_atual'])
+    expect(Object.keys(esquemaDoResultadoPara(playbook).shape.fatos.shape).sort()).toEqual(fatos)
     const inputs = playbook.inputs_obrigatorios.map((i) => i.campo)
     for (const fato of fatos) expect(inputs).toContain(fato)
   })
@@ -157,7 +161,7 @@ describe('D-139, o ativo é opcional, e confere forma', () => {
     const e = exemplo()
     e.ativo = 'BBAS3'
     const montada = montarEntrada(e, playbook, ESQUEMA)
-    expect(montada.entrada).toEqual(BANCO_TRES_ANOS)
+    expect(traducaoDaDdm(playbook).paraAEngine(montada.entrada)).toEqual(BANCO_TRES_ANOS)
     expect(JSON.stringify(montada)).not.toContain('BBAS3')
     expect(Cabecalho.parse(e).ativo).toBe('BBAS3')
   })

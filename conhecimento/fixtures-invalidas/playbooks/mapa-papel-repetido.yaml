@@ -1,0 +1,45 @@
+# Quebra a D-141: dois campos para o mesmo papel da engine, alvo_capital, que é chave
+# repetida no YAML, e a leitura recusa. Valida em todo o resto. Prova B: sem a última
+# linha de entrada, passa. Texto sintético, sem afirmação sobre setor nem empresa.
+id: fixture-setor
+versao: 0.1.0
+mercado: B3
+nome_exibicao: "Setor de fixture"
+deteccao:
+  sinais_fortes:
+    - regulador: FIXTURE
+multiplos_bloqueados:
+  - metrica: "P/L"
+    severidade: alerta
+    motivo: "motivo exibivel qualquer"
+modelos_habilitados: [ddm]
+horizonte_projecao: null
+regras_duras:
+  - id: R-900
+    validador: validarQualquerCoisa
+    mensagem: "mensagem da regra dura"
+inputs_obrigatorios:
+  - campo: entrada
+    onde_encontrar: "Release de resultados, secao qualquer"
+premissas_do_usuario:
+  - campo: premissa_a
+    obrigatorio: true
+    default: null
+  - campo: premissa_b
+    obrigatorio: true
+    default: null
+  - campo: premissa_c
+    obrigatorio: true
+    default: null
+campos_da_engine:
+  ddm:
+    entrada:
+      base_exigencia_inicial: entrada
+      crescimento_base_exigencia: premissa_a
+      alvo_capital: premissa_b
+      alvo_capital: premissa_c
+    resultado:
+      base_exigencia_fim: saida_a
+      crescimento_base_exigencia_aplicado: saida_b
+      alvo_capital_aplicado: saida_c
+fonte: "Fixture de teste"

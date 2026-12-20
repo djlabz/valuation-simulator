@@ -38,7 +38,7 @@ describe('D-121, executarDdm roda validador de entrada, engine e guardas, nessa 
   })
 
   it('estrutura quebrada falha como estrutura, antes de qualquer regra dura', () => {
-    const entrada = { ...bancoTresAnos(), basileia_alvo: ['0.11'], crescimento_perpetuidade: '0.2' }
+    const entrada = { ...bancoTresAnos(), alvo_capital: ['0.11'], crescimento_perpetuidade: '0.2' }
     expect(regraDe(() => executarDdm(entrada))).toBe('outro: ZodError')
   })
 })

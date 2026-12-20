@@ -14,8 +14,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { primeiroValor } from '../../packages/conhecimento/src/comum'
-import { MENSAGENS_DE_CONHECIMENTO } from './cobertura'
-import { ResultadoDoComando } from './resultado'
+import { MENSAGENS_DE_CONHECIMENTO, carregarConhecimento } from './cobertura'
+import { carregarPlaybook } from './entrada'
+import { esquemaDoResultadoPara } from './resultado'
 import {
   FORMATO_DO_LEVANTAMENTO,
   LevantamentoGeral,
@@ -30,6 +31,11 @@ import {
 } from './levantamento'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
+
+// D-141: o schema do arquivo de resultado é montado pelo mapa do playbook real
+const ESQUEMA_DO_RESULTADO = esquemaDoResultadoPara(
+  carregarPlaybook(carregarConhecimento(resolve(import.meta.dirname, '..', '..')).playbooks, 'bancos-b3'),
+)
 // 15/12/2026 às 9h em Brasília
 const AGORA = new Date('2026-12-15T12:00:00Z')
 // ticker de forma válida que a base não cita em lugar nenhum
@@ -191,7 +197,7 @@ describe('RF-203, D-136, o levantamento geral com o conhecimento real', () => {
   it('o arquivo de levantamento não passa pelo schema do resultado de cálculo, nem o contrário', () => {
     const raiz = raizTemporaria()
     const l = levantamentoDe(raiz, SEM_PLAYBOOK_NA_BASE)
-    expect(ResultadoDoComando.safeParse(l).success).toBe(false)
+    expect(ESQUEMA_DO_RESULTADO.safeParse(l).success).toBe(false)
     expect(LevantamentoGeral.safeParse({ ...l, resultado: { valor: '1' } }).success).toBe(false)
   })
 

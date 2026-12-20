@@ -1,10 +1,10 @@
 import { closeSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
-import { EntradaDdm, ResultadoDdm } from '@valuation/dominio'
 import { z } from 'zod'
 import { CoberturaPorCamada, DataDoCalculo } from './cobertura'
-import { Ativo, Procedencia } from './entrada'
+import { Ativo, Procedencia, type Playbook, gruposDoPlaybook } from './entrada'
 import type { LevantamentoGeral } from './levantamento'
+import { traducaoDaDdm } from './mapa'
 
 /**
  * O arquivo de resultado do comando de cálculo (D-123).
@@ -34,13 +34,6 @@ export const AVISO_BLOQUEANTES =
  */
 export const FORMATO = 'resultado-modo-repositorio/2'
 
-/**
- * Os fatos da ddm, pela divisão do bancos-b3 entre inputs obrigatórios e premissas
- * do usuário. Há teste conferindo que a divisão bate com a que o comando faz a
- * partir do playbook.
- */
-export const FATOS_DA_DDM = ['patrimonio_liquido_inicial', 'rwa_atual', 'acoes_ex_tesouraria'] as const
-
 const fato = <T extends z.ZodType>(valor: T) => z.strictObject({ valor, procedencia: Procedencia })
 
 const Bloqueante = z.strictObject({ id: z.string(), titulo: z.string(), estado: z.string() })
@@ -57,50 +50,68 @@ export const Integridade = z.strictObject({
 })
 
 /**
- * Schema do arquivo de resultado. Os valores de fato e de premissa já passaram
- * pelo schema da engine na entrada, e aqui o schema da engine é reaplicado pelo
- * shape, para o arquivo não aceitar nada que a engine não aceitaria.
+ * Schema do arquivo de resultado, montado para o playbook do cálculo (D-141). Os
+ * valores de fato e de premissa já passaram pelo schema da engine na entrada, e
+ * aqui o schema da engine é reaplicado campo a campo, nos nomes do playbook, para o
+ * arquivo não aceitar nada que a engine não aceitaria. A divisão entre fato e
+ * premissa é a do playbook, a mesma que a montagem da entrada usa.
  */
-export const ResultadoDoComando = z.strictObject({
-  formato: z.literal(FORMATO),
-  natureza: z.literal(NATUREZA),
-  calculado_em: z.string(),
-  // D-139: a data contra a qual a validade do evento foi comparada (RF-110)
-  data_do_calculo: DataDoCalculo,
-  entrada: z.strictObject({ arquivo: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
-  integridade: Integridade,
-  // D-139: o ticker como o arquivo de entrada informou, ou null quando não informou
-  ativo: Ativo.nullable(),
-  playbook: z.strictObject({ id: z.string(), versao: z.string() }),
-  modelo: z.literal('ddm'),
-  // RF-126: o que cada camada de conhecimento trouxe para este cálculo
-  cobertura_por_camada: CoberturaPorCamada,
-  engine: z.strictObject({ nome: z.literal('ddm'), versao: z.string() }),
-  regras_duras_executadas: z.array(z.string()).min(1),
-  premissas_de_interpretacao: z.strictObject({
-    arquivo: z.string(),
-    aviso: z.literal(AVISO_BLOQUEANTES),
-    bloqueantes_abertas: z.array(Bloqueante),
-  }),
-  fatos: z.strictObject({
-    patrimonio_liquido_inicial: fato(EntradaDdm.shape.patrimonio_liquido_inicial),
-    rwa_atual: fato(EntradaDdm.shape.rwa_atual),
-    acoes_ex_tesouraria: fato(EntradaDdm.shape.acoes_ex_tesouraria),
-  }),
-  premissas_do_usuario: z.strictObject({
-    origem: z.literal('informado pelo usuário'),
-    valores: z.strictObject(
+export function esquemaDoResultadoDoComando(partes: {
+  formaDaEntrada: Record<string, z.ZodType>
+  camposDeFato: readonly string[]
+  esquemaDoResultado: z.ZodType
+}) {
+  const { formaDaEntrada, camposDeFato, esquemaDoResultado } = partes
+  const ehFato = (campo: string) => camposDeFato.includes(campo)
+  return z.strictObject({
+    formato: z.literal(FORMATO),
+    natureza: z.literal(NATUREZA),
+    calculado_em: z.string(),
+    // D-139: a data contra a qual a validade do evento foi comparada (RF-110)
+    data_do_calculo: DataDoCalculo,
+    entrada: z.strictObject({ arquivo: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+    integridade: Integridade,
+    // D-139: o ticker como o arquivo de entrada informou, ou null quando não informou
+    ativo: Ativo.nullable(),
+    playbook: z.strictObject({ id: z.string(), versao: z.string() }),
+    modelo: z.literal('ddm'),
+    // RF-126: o que cada camada de conhecimento trouxe para este cálculo
+    cobertura_por_camada: CoberturaPorCamada,
+    engine: z.strictObject({ nome: z.literal('ddm'), versao: z.string() }),
+    regras_duras_executadas: z.array(z.string()).min(1),
+    premissas_de_interpretacao: z.strictObject({
+      arquivo: z.string(),
+      aviso: z.literal(AVISO_BLOQUEANTES),
+      bloqueantes_abertas: z.array(Bloqueante),
+    }),
+    fatos: z.strictObject(
       Object.fromEntries(
-        Object.entries(EntradaDdm.shape).filter(
-          ([c]) => !(FATOS_DA_DDM as readonly string[]).includes(c),
-        ),
+        Object.entries(formaDaEntrada)
+          .filter(([campo]) => ehFato(campo))
+          .map(([campo, esquema]) => [campo, fato(esquema)]),
       ),
     ),
-  }),
-  resultado: ResultadoDdm,
-})
+    premissas_do_usuario: z.strictObject({
+      origem: z.literal('informado pelo usuário'),
+      valores: z.strictObject(
+        Object.fromEntries(Object.entries(formaDaEntrada).filter(([campo]) => !ehFato(campo))),
+      ),
+    }),
+    resultado: esquemaDoResultado,
+  })
+}
 
-export type ResultadoDoComando = z.infer<typeof ResultadoDoComando>
+export type ResultadoDoComando = z.infer<ReturnType<typeof esquemaDoResultadoDoComando>>
+
+/** O schema do arquivo de resultado da ddm para um playbook, pelo mapa dele (D-141). */
+export function esquemaDoResultadoPara(playbook: Playbook) {
+  const traducao = traducaoDaDdm(playbook)
+  return esquemaDoResultadoDoComando({
+    formaDaEntrada: traducao.formaDaEntrada,
+    camposDeFato: gruposDoPlaybook(playbook, Object.keys(traducao.formaDaEntrada)).camposDeFato,
+    esquemaDoResultado: traducao.esquemaDoResultado,
+  })
+}
 
 function doisDigitos(n: number): string {
   return String(n).padStart(2, '0')

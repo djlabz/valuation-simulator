@@ -38,7 +38,8 @@ reescrevê-la. Quem declara a segunda propriedade é o curador; aqui ela aparece
 
 **Estado:** ABERTA.
 
-**Onde está materializada:** `ddm.ts`, no capital exigido (Basileia alvo × RWA do fim) comparado
+**Onde está materializada:** `ddm.ts`, no capital exigido (`alvo_capital` × `base_exigencia_fim`,
+que em `bancos-b3` são a Basileia alvo e os RWA do fim, pelo mapa da D-141) comparado
 com o PL do início para dar a retenção. O PL do fim de cada ano sai igual ao capital exigido.
 
 **O que a engine assume.** Que o patrimônio líquido contábil é o capital que a Basileia mede.
@@ -58,7 +59,8 @@ input novo (as deduções, ou o PR) nas duas engines de bancos.
 
 **Estado:** ABERTA. A norma e os documentos foram abertos (D-129), e a pergunta sobre a conta da engine continua sem resposta. Mesma questão da N11 do arquivo da fcff (consolidação, contradição 7), que fala em RWA médio do período.
 
-**Onde está materializada:** `ddm.ts`, `capital_exigido = rwa_fim × basileia_alvo`.
+**Onde está materializada:** `ddm.ts`, `capital_exigido = base_exigencia_fim × alvo_capital`; em
+`bancos-b3`, os RWA do fim e a Basileia alvo, pelo mapa da D-141.
 
 **Efeito.** Com RWA crescendo, o RWA do fim é maior que o médio, e a retenção sai maior que a de
 quem mede pelo médio. Trocar para o médio muda a fórmula e não a estrutura de entrada: os dois

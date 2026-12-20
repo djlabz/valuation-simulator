@@ -50,9 +50,14 @@ import {
 } from './cobertura'
 import { ErroDeEntrada, carregarPlaybook } from './entrada'
 import { executarComando, linhasDaCobertura } from './index'
-import { FORMATO, ResultadoDoComando } from './resultado'
+import { FORMATO, type ResultadoDoComando, esquemaDoResultadoPara } from './resultado'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
+
+// D-141: o schema do arquivo de resultado é montado pelo mapa do playbook real
+const ESQUEMA_DO_RESULTADO = esquemaDoResultadoPara(
+  carregarPlaybook(carregarConhecimento(resolve(import.meta.dirname, '..', '..')).playbooks, 'bancos-b3'),
+)
 const EXEMPLO = join(import.meta.dirname, 'exemplo-ddm-sintetico.json')
 // 15/12/2026 às 9h em Brasília
 const AGORA = new Date('2026-12-15T12:00:00Z')
@@ -91,7 +96,7 @@ function resultadoDe(raiz: string, arquivo: string, agora = AGORA): ResultadoDoC
   const saida = calcular(raiz, arquivo, agora)
   if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
   // o que vale é o arquivo gravado, lido de volta pelo schema
-  return ResultadoDoComando.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
+  return ESQUEMA_DO_RESULTADO.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
 }
 
 function resultadosEm(raiz: string): string[] {

@@ -2,7 +2,10 @@ import { Money, Rate, exigirPositivo } from '@valuation/shared'
 import { z } from 'zod'
 
 /**
- * Engine ddm, do playbook bancos-b3, com o modelo de retenção da D-114.
+ * Engine ddm, com o modelo de retenção da D-114 e os nomes pelo papel da D-140 e
+ * da D-141. Em bancos-b3 a base de exigência são os RWA e o alvo de capital é a
+ * Basileia alvo; o playbook diz isso no bloco campos_da_engine, e o comando de
+ * cálculo traduz pelo campo.
  *
  * Função pura (RF-501): sem I/O, sem rede, sem relógio, sem aleatoriedade. Não há
  * data na entrada: o desconto é por índice de ano, com o dividendo no fim de cada
@@ -11,7 +14,7 @@ import { z } from 'zod'
  * O payout não é entrada. A cada ano a engine deriva:
  *
  *   lucro           = ROE do ano × PL do início do ano
- *   capital exigido = Basileia alvo do ano × RWA do fim do ano
+ *   capital exigido = alvo de capital do ano × base de exigência do fim do ano
  *   retenção        = capital exigido − PL do início do ano
  *   dividendo       = lucro − retenção
  *   payout          = dividendo / lucro, só como saída
@@ -30,7 +33,8 @@ import { z } from 'zod'
  * tão importante quanto este arquivo, como na fcff (D-075, D-105).
  */
 
-export const VERSAO_ENGINE_DDM = '0.1.0'
+// 0.2.0: nomes pelo papel na entrada e na saída (D-141, RF-505)
+export const VERSAO_ENGINE_DDM = '0.2.0'
 const MOEDA = 'BRL' as const
 
 const textoDecimal = (campo: string) =>
@@ -80,72 +84,157 @@ export const BaseNominalOuReal = z.enum(['nominal', 'real'], {
   error: 'base_nominal_ou_real é nominal ou real, sem default (D-114)',
 })
 
-/** RF-502, schema de entrada. Os nomes são os do playbook bancos-b3. */
-export const EntradaDdm = z
-  .strictObject({
-    patrimonio_liquido_inicial: textoDecimal('patrimonio_liquido_inicial'),
-    rwa_atual: textoDecimal('rwa_atual'),
+/**
+ * Os campos que a engine nomeia pelo papel (D-140, D-141). Os outros campos têm o
+ * mesmo nome no playbook e na engine. A lista fechada que o schema de playbook
+ * aceita no mapa tem que ser esta, e um teste do comando de cálculo afirma isso.
+ */
+export const PAPEIS_DE_ENTRADA_DDM = [
+  'base_exigencia_inicial',
+  'crescimento_base_exigencia',
+  'alvo_capital',
+] as const
+export const PAPEIS_DE_RESULTADO_DDM = [
+  'base_exigencia_fim',
+  'crescimento_base_exigencia_aplicado',
+  'alvo_capital_aplicado',
+] as const
+
+export type PapelDeEntradaDdm = (typeof PAPEIS_DE_ENTRADA_DDM)[number]
+export type PapelDeResultadoDdm = (typeof PAPEIS_DE_RESULTADO_DDM)[number]
+
+/** O nome com que cada papel aparece para quem informa o valor. Papel ausente fica com o nome dele. */
+export type NomesDaEntradaDdm = Readonly<Partial<Record<PapelDeEntradaDdm, string>>>
+export type NomesDoResultadoDdm = Readonly<Partial<Record<PapelDeResultadoDdm, string>>>
+
+/**
+ * O nome de um campo, dado o mapa. Só papel muda de nome: campo que não é papel sai
+ * como é, mesmo que o mapa traga uma chave com o nome dele.
+ */
+function nomeador<P extends string>(papeis: readonly P[], nomes: Readonly<Partial<Record<P, string>>>) {
+  return (campo: string): string =>
+    (papeis as readonly string[]).includes(campo) ? (nomes[campo as P] ?? campo) : campo
+}
+
+/**
+ * Erro de montagem do schema com outros nomes: dois campos da engine com o mesmo
+ * nome. Não é erro do usuário, é mapa que não serve para esta engine (D-141).
+ */
+export class ErroDeNomesDaDdm extends Error {
+  constructor(mensagem: string) {
+    super(mensagem)
+    this.name = 'ErroDeNomesDaDdm'
+  }
+}
+
+/**
+ * A forma da entrada, com cada mensagem gerada pelo nome do campo. É a mesma forma
+ * para a engine e para o comando: o comando a monta com os nomes do playbook, e as
+ * mensagens saem com eles porque foram escritas com eles, não traduzidas depois
+ * (D-141, item 5).
+ */
+function formaDaEntrada(nome: (campo: string) => string) {
+  return {
+    patrimonio_liquido_inicial: textoDecimal(nome('patrimonio_liquido_inicial')),
+    base_exigencia_inicial: textoDecimal(nome('base_exigencia_inicial')),
     acoes_ex_tesouraria: AcoesExTesouraria,
     base_nominal_ou_real: BaseNominalOuReal,
     horizonte_anos: z
       .number({ error: 'horizonte_anos: contagem de anos, inteiro' })
       .int({ error: 'horizonte_anos precisa ser inteiro' })
       .positive({ error: 'horizonte_anos precisa ser maior que zero' }),
-    roe_projetado_por_ano: z.array(textoDecimal('roe_projetado_por_ano')),
-    crescimento_rwa: z.array(textoDecimal('crescimento_rwa')),
-    basileia_alvo: z.array(textoDecimal('basileia_alvo')),
-    custo_capital_proprio_ke: textoDecimal('custo_capital_proprio_ke'),
-    crescimento_perpetuidade: textoDecimal('crescimento_perpetuidade'),
+    roe_projetado_por_ano: z.array(textoDecimal(nome('roe_projetado_por_ano'))),
+    crescimento_base_exigencia: z.array(textoDecimal(nome('crescimento_base_exigencia'))),
+    alvo_capital: z.array(textoDecimal(nome('alvo_capital'))),
+    custo_capital_proprio_ke: textoDecimal(nome('custo_capital_proprio_ke')),
+    crescimento_perpetuidade: textoDecimal(nome('crescimento_perpetuidade')),
     // é o ROE da perpetuidade (D-114); o nome do playbook fica
-    roe_sustentavel_projetado: textoDecimal('roe_sustentavel_projetado'),
-  })
-  .superRefine((entrada, ctx) => {
-    // PL e RWA de partida são fatos da companhia e dividem o modelo inteiro: sem
-    // eles positivos, lucro sobre PL e capital sobre RWA não querem dizer nada
-    for (const campo of ['patrimonio_liquido_inicial', 'rwa_atual'] as const) {
+    roe_sustentavel_projetado: textoDecimal(nome('roe_sustentavel_projetado')),
+  }
+}
+
+/** As conferências que dependem de mais de um campo, lidas e reportadas pelo nome de cada um. */
+function conferirEntrada(nome: (campo: string) => string) {
+  return (entrada: Record<string, unknown>, ctx: z.RefinementCtx): void => {
+    // PL e base de exigência de partida são fatos da companhia e dividem o modelo
+    // inteiro: sem eles positivos, lucro sobre PL e capital sobre a base não querem
+    // dizer nada
+    for (const campo of ['patrimonio_liquido_inicial', 'base_exigencia_inicial'] as const) {
+      const chave = nome(campo)
+      const valor = entrada[chave] as string
       let positivo = false
       try {
-        positivo = Rate.de(entrada[campo], campo).ehPositivo()
+        positivo = Rate.de(valor, chave).ehPositivo()
       } catch {
-        // texto que não é decimal é recusado abaixo, pelo construtor, com a mensagem dele
+        // texto que não é decimal é recusado depois, na leitura dos valores, com a mensagem dela
         positivo = true
       }
       if (!positivo) {
         ctx.addIssue({
           code: 'custom',
-          path: [campo],
-          message: `${campo}: esperava valor maior que zero, recebi "${entrada[campo]}"`,
+          path: [chave],
+          message: `${chave}: esperava valor maior que zero, recebi "${valor}"`,
         })
       }
     }
     // D-114: lista com tamanho diferente do horizonte é erro de estrutura de
     // entrada, e não regra dura. A engine recusa, e não completa nem corta: completar
     // repetindo o último valor seria a engine escolher premissa (RP-003)
-    for (const campo of ['roe_projetado_por_ano', 'crescimento_rwa', 'basileia_alvo'] as const) {
-      if (entrada[campo].length !== entrada.horizonte_anos) {
+    const horizonte = entrada[nome('horizonte_anos')] as number
+    for (const campo of ['roe_projetado_por_ano', 'crescimento_base_exigencia', 'alvo_capital'] as const) {
+      const chave = nome(campo)
+      const lista = entrada[chave] as readonly string[]
+      if (lista.length !== horizonte) {
         ctx.addIssue({
           code: 'custom',
-          path: [campo],
+          path: [chave],
           message:
-            `D-114, D-116: ${campo} tem ${entrada[campo].length} valores e o horizonte tem ` +
-            `${entrada.horizonte_anos} anos. É um valor por ano, e a engine não completa nem ` +
+            `D-114, D-116: ${chave} tem ${lista.length} valores e o horizonte tem ` +
+            `${horizonte} anos. É um valor por ano, e a engine não completa nem ` +
             'corta a lista',
         })
       }
     }
-  })
+  }
+}
+
+const semNomes = nomeador(PAPEIS_DE_ENTRADA_DDM, {})
+
+/** RF-502, schema de entrada, com os nomes pelo papel. */
+export const EntradaDdm = z.strictObject(formaDaEntrada(semNomes)).superRefine(conferirEntrada(semNomes))
+
+/**
+ * O mesmo schema de entrada com os papéis chamados por outros nomes (D-141): chave,
+ * caminho do erro e mensagem saem com o nome recebido. Recusa nomes que dariam a
+ * dois campos da engine a mesma chave.
+ */
+export function esquemaDeEntradaDdm(nomes: NomesDaEntradaDdm) {
+  const nome = nomeador(PAPEIS_DE_ENTRADA_DDM, nomes)
+  const forma: Record<string, z.ZodType> = {}
+  for (const [campo, esquema] of Object.entries(formaDaEntrada(nome))) {
+    const chave = nome(campo)
+    if (Object.hasOwn(forma, chave)) {
+      throw new ErroDeNomesDaDdm(
+        `D-141: o nome ${chave} seria dado a dois campos da engine ddm, e cada campo do ` +
+          'playbook alimenta um campo só da engine',
+      )
+    }
+    forma[chave] = esquema
+  }
+  return z.strictObject(forma).superRefine(conferirEntrada(nome))
+}
 
 export type EntradaDdm = z.infer<typeof EntradaDdm>
 
 export const MotivoPayoutIndefinido = z.enum(['lucro_zero', 'lucro_negativo'])
 
-export const AnoDoResultado = z.strictObject({
+const FORMA_DO_ANO = {
   ano: z.number().int().positive(),
   roe_aplicado: z.string(),
-  crescimento_rwa_aplicado: z.string(),
-  basileia_alvo_aplicada: z.string(),
+  crescimento_base_exigencia_aplicado: z.string(),
+  alvo_capital_aplicado: z.string(),
   pl_inicio: z.string(),
-  rwa_fim: z.string(),
+  base_exigencia_fim: z.string(),
   lucro: z.string(),
   capital_exigido: z.string(),
   retencao: z.string(),
@@ -158,7 +247,9 @@ export const AnoDoResultado = z.strictObject({
   pl_fim: z.string(),
   fator_desconto: z.string(),
   dividendo_descontado: z.string(),
-})
+}
+
+export const AnoDoResultado = z.strictObject(FORMA_DO_ANO)
 
 export const PerpetuidadeDoResultado = z.strictObject({
   roe_aplicado: z.string(),
@@ -175,14 +266,14 @@ export const PerpetuidadeDoResultado = z.strictObject({
   valor_terminal_descontado: z.string(),
 })
 
-/** RF-502, schema de saída. */
-export const ResultadoDdm = z.strictObject({
+function formaDoResultado<A extends z.ZodType>(ano: A) {
+  return {
   engine: z.literal('ddm'),
   versao_engine: z.string(),
   base_nominal_ou_real: BaseNominalOuReal,
   custo_capital_proprio_ke: z.string(),
   horizonte_anos: z.number().int().positive(),
-  anos: z.array(AnoDoResultado),
+  anos: z.array(ano),
   perpetuidade: PerpetuidadeDoResultado,
   valor_presente_dividendos: z.string(),
   valor_do_patrimonio: z.string(),
@@ -190,9 +281,41 @@ export const ResultadoDdm = z.strictObject({
   valor_por_acao: z.string(),
   acoes_por_unit: z.number().int().positive().nullable(),
   valor_por_unit: z.string().nullable(),
-})
+  }
+}
+
+/** RF-502, schema de saída, com os nomes pelo papel. */
+export const ResultadoDdm = z.strictObject(formaDoResultado(AnoDoResultado))
 
 export type ResultadoDdm = z.infer<typeof ResultadoDdm>
+
+/**
+ * As chaves de cada ano com os papéis chamados por outros nomes, na ordem da engine
+ * (D-141). Recusa nome que dê a duas chaves do ano o mesmo nome.
+ */
+export function chavesDoAnoDdm(nomes: NomesDoResultadoDdm): [string, string][] {
+  const nome = nomeador(PAPEIS_DE_RESULTADO_DDM, nomes)
+  const vistas = new Set<string>()
+  return Object.keys(FORMA_DO_ANO).map((campo) => {
+    const chave = nome(campo)
+    if (vistas.has(chave)) {
+      throw new ErroDeNomesDaDdm(
+        `D-141: o nome ${chave} seria dado a duas chaves de cada ano do resultado da engine ddm`,
+      )
+    }
+    vistas.add(chave)
+    return [campo, chave]
+  })
+}
+
+/** O schema de saída com os papéis de cada ano chamados por outros nomes (D-141). */
+export function esquemaDeResultadoDdm(nomes: NomesDoResultadoDdm) {
+  const forma = FORMA_DO_ANO as Record<string, z.ZodType>
+  const ano = z.strictObject(
+    Object.fromEntries(chavesDoAnoDdm(nomes).map(([campo, chave]) => [chave, forma[campo] as z.ZodType])),
+  )
+  return z.strictObject(formaDoResultado(ano))
+}
 
 function brl(texto: string, campo: string): Money<'BRL'> {
   return Money.de(texto, MOEDA, campo)
@@ -210,30 +333,72 @@ function payoutDe(dividendo: Money<'BRL'>, lucro: Money<'BRL'>, campo: string) {
   }
 }
 
+/** O rótulo de um valor nas mensagens de conversão: o nome do campo, e o índice quando é lista. */
+export type RotuloDdm = (campo: string, indice?: number) => string
+
+function rotuladorPelos(nomes: NomesDaEntradaDdm): RotuloDdm {
+  const nome = nomeador(PAPEIS_DE_ENTRADA_DDM, nomes)
+  return (campo, indice) => (indice === undefined ? nome(campo) : `${nome(campo)}[${indice}]`)
+}
+
+/**
+ * Converte os textos decimais da entrada, na ordem em que a engine os usa, com o
+ * rótulo de cada um. Texto que não é decimal lança aqui, com o rótulo, pelos tipos
+ * de dinheiro (RNF-001).
+ */
+function lerValores(entrada: EntradaDdm, rotulo: RotuloDdm) {
+  const um = Rate.de('1', 'um')
+  const ke = Rate.de(entrada.custo_capital_proprio_ke, rotulo('custo_capital_proprio_ke'))
+  const umMaisKe = exigirPositivo(um.soma(ke), `um mais ${rotulo('custo_capital_proprio_ke')}`)
+  const g = Rate.de(entrada.crescimento_perpetuidade, rotulo('crescimento_perpetuidade'))
+  const roePerpetuidade = Rate.de(entrada.roe_sustentavel_projetado, rotulo('roe_sustentavel_projetado'))
+  const pl = brl(entrada.patrimonio_liquido_inicial, rotulo('patrimonio_liquido_inicial'))
+  const base = brl(entrada.base_exigencia_inicial, rotulo('base_exigencia_inicial'))
+  const porAno: { roe: Rate; crescimentoBase: Rate; alvo: Rate }[] = []
+  for (let i = 0; i < entrada.horizonte_anos; i += 1) {
+    porAno.push({
+      roe: Rate.de(entrada.roe_projetado_por_ano[i] as string, rotulo('roe_projetado_por_ano', i)),
+      crescimentoBase: Rate.de(
+        entrada.crescimento_base_exigencia[i] as string,
+        rotulo('crescimento_base_exigencia', i),
+      ),
+      alvo: Rate.de(entrada.alvo_capital[i] as string, rotulo('alvo_capital', i)),
+    })
+  }
+  return { um, ke, umMaisKe, g, roePerpetuidade, pl, base, porAno }
+}
+
+/**
+ * Confere a entrada com os papéis chamados por outros nomes, como a engine a
+ * conferiria, e com as mensagens geradas por esses nomes (D-141, item 5): o schema
+ * de entrada e a conversão dos decimais. Não calcula. A entrada vem com os nomes
+ * pelo papel; quem chama já a validou pelo schema com os outros nomes.
+ */
+export function conferirConversaoDaEntradaDdm(entradaPeloPapel: unknown, nomes: NomesDaEntradaDdm): void {
+  lerValores(EntradaDdm.parse(entradaPeloPapel), rotuladorPelos(nomes))
+}
+
 export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
   const entrada = EntradaDdm.parse(entradaBruta)
-  const um = Rate.de('1', 'um')
-  const ke = Rate.de(entrada.custo_capital_proprio_ke, 'custo_capital_proprio_ke')
-  const umMaisKe = exigirPositivo(um.soma(ke), 'um mais custo_capital_proprio_ke')
-  const g = Rate.de(entrada.crescimento_perpetuidade, 'crescimento_perpetuidade')
-  const roePerpetuidade = Rate.de(entrada.roe_sustentavel_projetado, 'roe_sustentavel_projetado')
+  const { um, ke, umMaisKe, g, roePerpetuidade, pl: plInicial, base: baseInicial, porAno } = lerValores(
+    entrada,
+    rotuladorPelos({}),
+  )
 
-  let pl = brl(entrada.patrimonio_liquido_inicial, 'patrimonio_liquido_inicial')
-  let rwa = brl(entrada.rwa_atual, 'rwa_atual')
+  let pl = plInicial
+  let base = baseInicial
   let fatorDesconto = um
   let valorPresenteDividendos = brl('0', 'valor presente dos dividendos')
   const anos: ResultadoDdm['anos'] = []
 
   for (let i = 0; i < entrada.horizonte_anos; i += 1) {
     const ano = i + 1
-    const roe = Rate.de(entrada.roe_projetado_por_ano[i] as string, `roe_projetado_por_ano[${i}]`)
-    const crescimentoRwa = Rate.de(entrada.crescimento_rwa[i] as string, `crescimento_rwa[${i}]`)
-    const basileia = Rate.de(entrada.basileia_alvo[i] as string, `basileia_alvo[${i}]`)
+    const { roe, crescimentoBase, alvo } = porAno[i] as (typeof porAno)[number]
 
     const plInicio = pl
-    const rwaFim = rwa.multiplicaPor(um.soma(crescimentoRwa))
+    const baseFim = base.multiplicaPor(um.soma(crescimentoBase))
     const lucro = plInicio.multiplicaPor(roe)
-    const capitalExigido = rwaFim.multiplicaPor(basileia)
+    const capitalExigido = baseFim.multiplicaPor(alvo)
     const retencao = capitalExigido.subtrai(plInicio)
     const dividendo = lucro.subtrai(retencao)
     // PL do fim = PL do início + lucro − dividendo, que é o capital exigido. Escrito
@@ -247,10 +412,10 @@ export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
     anos.push({
       ano,
       roe_aplicado: roe.paraArmazenamento(),
-      crescimento_rwa_aplicado: crescimentoRwa.paraArmazenamento(),
-      basileia_alvo_aplicada: basileia.paraArmazenamento(),
+      crescimento_base_exigencia_aplicado: crescimentoBase.paraArmazenamento(),
+      alvo_capital_aplicado: alvo.paraArmazenamento(),
       pl_inicio: plInicio.paraArmazenamento(),
-      rwa_fim: rwaFim.paraArmazenamento(),
+      base_exigencia_fim: baseFim.paraArmazenamento(),
       lucro: lucro.paraArmazenamento(),
       capital_exigido: capitalExigido.paraArmazenamento(),
       retencao: retencao.paraArmazenamento(),
@@ -262,7 +427,7 @@ export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
       dividendo_descontado: dividendoDescontado.paraArmazenamento(),
     })
     pl = plFim
-    rwa = rwaFim
+    base = baseFim
   }
 
   // Perpetuidade (D-114). O denominador é Ke − g. Quem bloqueia g >= Ke com
