@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
  * `id` e `modelos_habilitados` no topo. O casamento com o arquivo é pelo `id`.
  *
  * Sobrevive a renumerar seção, reordenar, renomear título, inserir seção antes da
- * 9 e acrescentar outros blocos YAML, como os exemplos de nota e de evento da 9.4.
+ * 9 e acrescentar outros blocos YAML, como os exemplos de nota e de evento da 9.5.
  * Não sobrevive a trocar a cerca ```yaml por outra coisa, a tirar o bloco, nem a
  * mudar o `id` dentro dele, e nenhum dos três deveria sobreviver.
  */
@@ -116,11 +116,11 @@ function playbooksDoRepositorio(): Map<string, string> {
 }
 
 describe('a seção 9 do documento e conhecimento/playbooks/ não podem divergir', () => {
-  it('encontra os três playbooks dos dois lados', () => {
+  it('encontra os quatro playbooks dos dois lados', () => {
     const doDocumento = playbooksDoDocumento()
     const doRepositorio = playbooksDoRepositorio()
-    expect(doRepositorio.size).toBe(3)
-    expect(doDocumento.length).toBe(3)
+    expect(doRepositorio.size).toBe(4)
+    expect(doDocumento.length).toBe(4)
   })
 
   it('os dois lados têm exatamente os mesmos ids', () => {
@@ -142,7 +142,7 @@ describe('a seção 9 do documento e conhecimento/playbooks/ não podem divergir
     }
   })
 
-  it('não confunde os exemplos de nota e evento da seção 9.4 com playbook', () => {
+  it('não confunde os exemplos de nota e evento da seção 9.5 com playbook', () => {
     // a nota de exemplo tem modelos_habilitados aninhado em sobreescreve, e cair
     // nessa seria classificar nota como playbook
     const ids = playbooksDoDocumento().map((b) => b.id)

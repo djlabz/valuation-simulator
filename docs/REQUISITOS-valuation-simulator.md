@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.10.0
+**Versão:** 2.11.0
 **Data:** 20 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.10.0:** entra o playbook `seguradoras-b3`, 0.1.0, para seguro, previdência complementar aberta e capitalização, na seção 9.4, e os exemplos de nota de ativo e de evento passam para a 9.5 (D-133, D-140, D-142). O RF-102 ganha o grupo opcional de papéis do mapa `campos_da_engine`, que entra inteiro ou não entra, e passa a aceitar a declaração de ausência temporária dos múltiplos bloqueados. Nasce o RF-509: condição de regra dura que o cálculo não confere sai junto do resultado, como limite declarado. A tabela de validadores ganha R-301 a R-306, de `seguradoras-b3`. A engine `ddm` vai para 0.3.0, e `bancos-b3` fica em 0.9.0. O comando de cálculo continua só com `bancos-b3` (D-123). Minor pelo critério da D-078: muda a estrutura do playbook e nasce requisito. As seções 2.1 e 8 não mudam nesta versão.
 
 **Alterações desde 2.9.0:** a engine `ddm` passa a chamar a base da exigência de capital e o alvo de capital pelo papel, e o playbook declara, no bloco `campos_da_engine`, qual campo seu faz cada papel da engine e com que nome cada papel da saída aparece no resultado (D-140, D-141). O RF-102 ganha a frase do mapa, e a seção 9.2 ganha o bloco: `bancos-b3` vai para 0.9.0, sem mudar o nome de nenhum campo. O resultado do comando de cálculo continua com os nomes do playbook. Minor pelo critério da D-078: muda a estrutura do playbook. Nenhum outro item de conhecimento muda.
 
@@ -212,7 +214,7 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 | ID | Requisito |
 |---|---|
 | RF-101 | Todo conhecimento é carregado e validado no boot. Arquivo malformado impede a inicialização com erro explícito |
-| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Conceito declarado tem que ser apontado por pelo menos um mecanismo de cálculo ou heurística de escopo geral, em `conceito_relacionado` (D-139). Horizonte de projeção é declarado quando o setor o deriva de fato. Para modelo cuja engine nomeia campos pelo papel, o playbook declara, em `campos_da_engine`, qual campo seu faz cada papel da engine e com que nome cada papel da saída aparece no resultado (D-140, D-141). Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
+| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Conceito declarado tem que ser apontado por pelo menos um mecanismo de cálculo ou heurística de escopo geral, em `conceito_relacionado` (D-139). Horizonte de projeção é declarado quando o setor o deriva de fato. Para modelo cuja engine nomeia campos pelo papel, o playbook declara, em `campos_da_engine`, qual campo seu faz cada papel da engine e com que nome cada papel da saída aparece no resultado (D-140, D-141). A engine pode ter um grupo opcional de papéis, que o playbook declara inteiro ou não declara: na `ddm`, o capital disponível inicial na entrada, e o ajuste aplicado e o capital disponível do fim no resultado (D-142). Os múltiplos bloqueados podem ser declarados como ausência temporária, com `null`, quando não há conteúdo de curador; lista vazia não é aceita (D-142). Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
 | RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia. Pode declarar `ajuda`, que diz o que o campo é, com as restrições da `ajuda` de premissa (RF-112, D-131) |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
@@ -372,6 +374,7 @@ Ke resultante                       ?
 | RF-506 | Cada regra dura de playbook referencia um validador TypeScript executável, com teste próprio cobrindo aprovação e rejeição |
 | RF-507 | Validadores de entrada executam antes da engine. Regra dura que a engine cumpre por construção tem guarda de saída, executada sobre o resultado desagregado antes de ele ser devolvido. Falha em qualquer dos dois aborta o cálculo com erro estruturado contendo id da regra, mensagem e motivo metodológico (D-121) |
 | RF-508 | Regra dura não é contornável por instrução do agente, configuração do usuário, nota de ativo ou evento |
+| RF-509 | Condição de regra dura que o cálculo não confere, ou que o modelo não representa, sai junto do resultado como limite declarado, com identificador e texto fixos, que não dependem da entrada. O limite declarado diz o que não foi conferido, e não substitui validador: o que o cálculo consegue conferir continua sendo regra dura (D-140, D-142) |
 
 **Engines de valuation:** `fcff_por_concessao`, `ddm`, `excess_return`, `fcff_normalizado`, `sotp`.
 **Engines auxiliares:** `calcular_ke`, `calcular_beta`, `sensibilidade`, `ponderar_cenarios`.
@@ -391,6 +394,12 @@ Ke resultante                       ?
 | R-202 | `validarCambioNormalizado` | Commodities |
 | R-203 | `validarBreakeven` | Commodities |
 | R-204 | `validarHorizonteVsReserva` | Commodities |
+| R-301 | `validarSolvenciaMinima` | Seguradoras |
+| R-302 | `validarCoberturaDasProvisoes` | Seguradoras |
+| R-303 | `validarCapitalDepoisDoDividendo` | Seguradoras |
+| R-304 | `validarCrescimentoMenorQueKe` | Seguradoras |
+| R-305 | `validarSpreadROEKe` | Seguradoras |
+| R-306 | `validarRetencaoRegulatoria` | Seguradoras |
 
 ### 5.6. Cenários
 
@@ -979,7 +988,194 @@ fonte: "Elaboração própria a partir dos exemplos PETR4/VALE3"
 
 > **Por que `preco_normalizado_lp` não tem faixa.** Em topo de ciclo, analistas convergem simultaneamente no mesmo preço superestimado. Exibir consenso nessa premissa reforçaria exatamente a armadilha que o validador R-201 existe para impedir.
 
-### 9.4. Exemplos de nota de ativo e de evento
+### 9.4. `seguradoras-b3`
+
+```yaml
+id: seguradoras-b3
+versao: 0.1.0
+mercado: B3
+nome_exibicao: "Seguradoras, Previdência Aberta e Capitalização"
+
+# um playbook só para seguro, previdência complementar aberta e capitalização, as
+# supervisionadas da Resolução CNSP 432/2021 (D-133, D-140 item 2). Sem exemplos:
+# BBSE3 e PSSA3 são holdings e não são calculáveis por este playbook (D-133 item 5), e
+# listá-las aqui faria o levantamento recusar os tickers (D-142 item 9)
+deteccao:
+  sinais_fortes:
+    - regulador: SUSEP
+
+# ausência temporária: não há conteúdo de curador para os múltiplos bloqueados de
+# seguradoras, e agente não escreve métrica nem motivo (RNF-013, D-142 item 8). Volta
+# na Etapa do Conhecimento. Enquanto for null, este playbook não bloqueia múltiplo
+multiplos_bloqueados: null
+
+modelos_habilitados: [ddm]
+
+# o horizonte é premissa do usuário, como em bancos-b3 (RF-416, RF-419 emendado por
+# D-067)
+horizonte_projecao: null
+
+# R-301, R-302 e R-303 são as três condições do art. 75 da Resolução CNSP 432/2021
+# que a conta confere (D-133, D-140 item 5). R-304, R-305 e R-306 são as regras da
+# conta da ddm, com a função das R-104, R-103 e R-102 de bancos-b3 (D-142 item 5)
+regras_duras:
+  - id: R-301
+    validador: validarSolvenciaMinima
+    mensagem: "Índice de solvência projetado precisa ser de pelo menos 1 em todo ano"
+  - id: R-302
+    validador: validarCoberturaDasProvisoes
+    mensagem: "Cobertura das provisões técnicas na data-base precisa ser suficiente"
+  - id: R-303
+    validador: validarCapitalDepoisDoDividendo
+    mensagem: >
+      Patrimônio líquido ajustado depois do dividendo precisa ser de pelo menos
+      o capital mínimo requerido em todo ano
+  - id: R-304
+    validador: validarCrescimentoMenorQueKe
+    mensagem: "Crescimento da perpetuidade precisa ser menor que o custo de capital próprio"
+  - id: R-305
+    validador: validarSpreadROEKe
+    mensagem: "ROE e custo de capital próprio na mesma base, nominal ou real"
+  - id: R-306
+    validador: validarRetencaoRegulatoria
+    mensagem: >
+      Dividendo projetado não pode exceder o lucro menos a retenção exigida
+      para sustentar o crescimento do capital mínimo requerido
+
+# ausência temporária: não há conteúdo de curador, volta na Etapa do Conhecimento
+modos: null
+
+inputs_obrigatorios:
+  # os quatro primeiros onde_encontrar deste bloco foram redigidos a partir de dois
+  # documentos da BB Seguridade do terceiro trimestre de 2026, conferidos em
+  # 20/12/2026, e aprovados pelo curador um a um (D-142 item 9). Cada texto diz só o
+  # que foi conferido. O de acoes_ex_tesouraria é o de bancos-b3, palavra por palavra,
+  # com duas frases do curador no fim
+  - campo: patrimonio_liquido_inicial
+    onde_encontrar: >-
+      Conferido só nos documentos da BB Seguridade do terceiro trimestre de 2026, para
+      duas investidas. Nas demonstrações contábeis intermediárias da controladora, nota
+      de investimentos em participações societárias, parte das informações financeiras
+      resumidas, no subitem de cada investida: depois das informações patrimoniais, o
+      quadro dos impactos do CPC 50 [IFRS 17] no patrimônio líquido traz a linha
+      Patrimônio Líquido - SUSEPGAAP. A mesma nota, no quadro de descrição dos
+      investimentos, dá SUSEPGAAP como a prática contábil original dessas investidas. A
+      linha Patrimônio Líquido das informações patrimoniais, logo acima, é a que o quadro
+      dos impactos chama de BRGAAP e IFRS, com outro valor. No relatório Análise do
+      Desempenho, o balanço patrimonial da Brasilprev traz o valor da linha SUSEPGAAP da
+      nota. O balanço patrimonial da Brasilseg, no mesmo relatório, traz o valor que a
+      nota dá para o patrimônio líquido da BB MAPFRE Participações, e não o da Brasilseg
+      Companhia de Seguros.
+  - campo: pla_atual
+    onde_encontrar: >-
+      Conferido só no relatório Análise do Desempenho da BB Seguridade do terceiro
+      trimestre de 2026, para duas investidas. Na parte de cada investida, o quadro
+      Solvência traz a linha Patrimônio líquido ajustado (a), com nota de rodapé dizendo
+      que as informações estão no padrão contábil adotado pela Susep. No quadro da
+      Brasilseg há um bloco para a Brasilseg Companhia de Seguros, um para a Aliança do
+      Brasil Seguros e um bloco Total Brasilseg; o valor de uma companhia é o do bloco
+      dela.
+    ajuda: "É o patrimônio líquido ajustado de uma companhia supervisionada pela Susep, uma só, como a Susep calcula. O total de um grupo ou o da holding não é este número."
+  - campo: cmr_atual
+    onde_encontrar: >-
+      Conferido só no relatório Análise do Desempenho da BB Seguridade do terceiro
+      trimestre de 2026, para duas investidas. Na parte de cada investida, o quadro
+      Solvência traz a linha Capital mínimo requerido (b), logo abaixo do patrimônio
+      líquido ajustado, com nota de rodapé dizendo que as informações estão no padrão
+      contábil adotado pela Susep. No quadro da Brasilseg há um bloco para a Brasilseg
+      Companhia de Seguros, um para a Aliança do Brasil Seguros e um bloco Total
+      Brasilseg; o valor de uma companhia é o do bloco dela.
+    ajuda: "É o capital mínimo requerido de uma companhia supervisionada pela Susep, uma só, como a Susep calcula. O total de um grupo ou o da holding não é este número."
+  - campo: cobertura_provisoes_tecnicas
+    onde_encontrar: >-
+      Conferido só nas demonstrações contábeis intermediárias da BB Seguridade do terceiro
+      trimestre de 2026. Nota de gerenciamento de riscos, item de gestão de capital,
+      solvência e cobertura das provisões técnicas das sociedades investidas. No documento
+      conferido, o último parágrafo do item diz que, na data-base, todas as empresas em
+      que a controladora detém participação e que estão sujeitas à exigência de capital
+      regulatório apresentavam suficiência de capital, solvência e cobertura de provisões
+      técnicas. A frase vale para as investidas em conjunto, sem o nome de cada uma e sem
+      número.
+  - campo: acoes_ex_tesouraria
+    subcampos: [quantidade_total, quantidade_tesouraria, composicao_unit]
+    onde_encontrar: |
+      1. ITR ou DFP mais recente entregue à CVM, página 1, quadro Dados da Empresa /
+         Composição do Capital: quantidade total no bloco Do Capital Integralizado e
+         ações em tesouraria no bloco Em Tesouraria, linhas Ordinárias e
+         Preferenciais. Conferir no cabeçalho do quadro se a quantidade está em
+         unidades ou em mil; a data é a do encerramento do período.
+      2. Para conferência: nota explicativa de Patrimônio Líquido, subitens Capital
+         social e Ações em tesouraria.
+      3. Composição da unit, quando a companhia tem unit: estatuto social, capítulo
+         de emissão de units.
+      O quadro Composição do Capital foi conferido em ITR e DFP de banco, e não de
+      seguradora. Investida de holding que não é companhia aberta não aparece com
+      quantidade de ações nos documentos da controladora: nas demonstrações contábeis
+      intermediárias da BB Seguridade do terceiro trimestre de 2026, a nota de
+      investimentos traz só o percentual de participação em ações ON, em ações PN e no
+      total.
+
+premissas_do_usuario:
+  - campo: base_nominal_ou_real
+    obrigatorio: true
+    tipo: escolha
+    subcampos: [nominal, real]
+    default: null
+  - campo: roe_projetado_por_ano
+    conceito: retorno_projetado
+    obrigatorio: true
+    tipo: lista_por_ano
+    default: null
+  - campo: roe_sustentavel_projetado
+    obrigatorio: true
+    default: null
+  - campo: custo_capital_proprio_ke
+    conceito: taxa_de_desconto
+    obrigatorio: true
+    default: null
+  - campo: crescimento_cmr
+    obrigatorio: true
+    tipo: lista_por_ano
+    default: null
+  - campo: indice_solvencia_projetado
+    obrigatorio: true
+    tipo: lista_por_ano
+    default: null
+  - campo: horizonte_anos
+    conceito: horizonte_de_projecao
+    obrigatorio: true
+    default: null
+  - campo: crescimento_perpetuidade
+    conceito: crescimento_na_perpetuidade
+    obrigatorio: true
+    default: null
+
+# ausência temporária: não há conteúdo de curador, volta na Etapa do Conhecimento
+heuristicas_de_leitura: null
+
+# qual campo deste playbook faz cada papel da engine ddm, e com que nome cada papel
+# da saída aparece no resultado (D-140, D-141). Os três últimos são o grupo opcional
+# do capital disponível, que entra inteiro (D-142)
+campos_da_engine:
+  ddm:
+    entrada:
+      base_exigencia_inicial: cmr_atual
+      crescimento_base_exigencia: crescimento_cmr
+      alvo_capital: indice_solvencia_projetado
+      capital_disponivel_inicial: pla_atual
+    resultado:
+      base_exigencia_fim: cmr_fim
+      crescimento_base_exigencia_aplicado: crescimento_cmr_aplicado
+      alvo_capital_aplicado: indice_solvencia_aplicado
+      ajuste_capital_disponivel_aplicado: ajuste_pla_aplicado
+      capital_disponivel_fim: pla_fim
+
+fonte: "Resolução CNSP 432/2021; decisões D-133 e D-140 do projeto"
+```
+
+> **Por que `multiplos_bloqueados` é `null`.** Não há conteúdo de curador para os múltiplos bloqueados de seguradoras, e agente não escreve métrica nem motivo (RNF-013, D-142). Enquanto for `null`, este playbook não bloqueia múltiplo nenhum.
+
+### 9.5. Exemplos de nota de ativo e de evento
 
 Exemplos de **formato**, com valores placeholder. Não descrevem companhia real e não afirmam fato: dado sem procedência verificada é rejeitado por RF-304, e conteúdo analítico não é escrito por agente (RNF-013).
 

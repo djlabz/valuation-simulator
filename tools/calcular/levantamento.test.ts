@@ -106,7 +106,7 @@ describe('RF-203, D-136, o levantamento geral com o conhecimento real', () => {
     expect(l.data_do_levantamento).toEqual({ data: '2026-12-15', fuso: 'America/Sao_Paulo' })
     expect(l.playbook_do_ativo).toEqual({
       situacao: SEM_PLAYBOOK,
-      playbooks_da_base: ['bancos-b3', 'commodities-b3', 'transmissao-energia-b3'],
+      playbooks_da_base: ['bancos-b3', 'commodities-b3', 'seguradoras-b3', 'transmissao-energia-b3'],
     })
     expect(l.itens_de_escopo_geral.situacao).toBe(SITUACOES_DOS_ITENS_GERAIS.com_itens)
     expect(l.itens_de_escopo_geral.itens.map((i) => `${i.tipo} ${i.id} ${i.conceito} ${i.modelo}`)).toEqual([
@@ -423,7 +423,7 @@ describe('o resumo no terminal e o CLI', () => {
     expect(linhas.slice(-6)).toEqual([
       'ativo: XXXX3',
       SEM_PLAYBOOK,
-      'playbooks da base: bancos-b3, commodities-b3, transmissao-energia-b3',
+      'playbooks da base: bancos-b3, commodities-b3, seguradoras-b3, transmissao-energia-b3',
       `itens de escopo geral: 14. ${SITUACOES_DOS_ITENS_GERAIS.com_itens}`,
       `  nota_de_ativo, itens: 0. ${SITUACOES_DO_LEVANTAMENTO.nota_de_ativo.vazia}`,
       `  evento, itens: 0. ${SITUACOES_DO_LEVANTAMENTO.evento.vazia}`,
@@ -488,6 +488,7 @@ describe('D-139, o que o levantamento grava, conferido contra base montada para 
     expect(l.playbook_do_ativo.playbooks_da_base).toEqual([
       'bancos-b3',
       'commodities-b3',
+      'seguradoras-b3',
       'transmissao-energia-b3',
       'zz-copia-de-teste',
     ])
