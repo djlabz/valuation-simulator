@@ -4432,9 +4432,11 @@ o curador ver:
 - Os três limites declarados saem do ponto único, e nada ainda os grava num resultado, porque o comando
   não calcula seguradoras. Quem escrever esse caminho leva os limites junto do dividendo (RF-509), com
   teste. Questão aberta, mesmo prazo.
-- PLA da data-base abaixo do CMR, zero ou negativo passa: a conta supõe aporte no primeiro ano, marcado
-  em `aporte_implicito`, e segue. O item 5 da D-140 não lista essa condição, e a etapa não a criou por
-  conta própria. Questão aberta, à espera de decisão do curador.
+- PLA da data-base abaixo do CMR, zero ou negativo passa pelo ponto único, como o item 2 decidiu: a
+  conta supõe aporte no primeiro ano, marcado em `aporte_implicito`, e segue. A inspeção tentou em
+  runtime com PLA de 400 contra CMR de 500, com zero e com negativo, e os três calcularam. Não é
+  questão aberta: está decidido, e fica dito aqui para quem ler o resultado de uma companhia nessa
+  condição.
 - O sinal de detecção `regulador: SUSEP` vale também para ressegurador local, que a D-140 deixou fora, e
   o playbook não tem `nao_confundir_com`. O texto do critério é do curador. Questão aberta.
 - Chamado sem os nomes do mapa, o ponto único rotula o erro de conversão com o nome do papel, como
