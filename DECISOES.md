@@ -4501,3 +4501,27 @@ achou um defeito na R-303, e a conferência dele achou outro ao lado.
   engine com defeito aumentaria o limite por ele. Copiar o capital exigido para o PLA do fim na engine:
   a identidade deixaria de ser conferível e viraria verdadeira por atribuição. Exigir índice maior
   que 1 na R-301: recusa entrada que a regra aceita.
+- **A ordem das regras de entrada.** No `executarDdmSeguradoras` a ordem é schema, R-301, R-302,
+  R-304, conversão dos decimais, engine, R-303, R-306, R-305, que é a do `executarDdm` de bancos.
+  Antes a conversão rodava logo depois do schema. Ela não só lê os decimais: calcula um mais Ke e
+  exige que seja positivo. Com Ke "-1" a entrada saía com o `RangeError` da conversão, e não com a
+  recusa da R-304, que é a que diz a regra, os valores e o motivo (RF-507). Com a R-301 antes da
+  conversão, é ela que lê primeiro um índice de solvência que não é decimal. Por isso o ponto único
+  passa a ela o nome que o playbook dá ao campo, só para o rótulo desse erro, e a palavra "alvo" não
+  chega à mensagem (item 4). O nome não liga nem desliga nada (RF-508). Consequência da ordem: entrada
+  com índice abaixo de 1 num ano e texto que não é decimal num ano seguinte sai pela R-301, e não pelo
+  erro de decimal.
+- **O limite com entrada fora de escala, questão aberta.** O limite cresce com o tamanho dos números
+  do ano, e nada na entrada limita esse tamanho. A segunda revisão do PR apontou a consequência, e ela
+  foi reproduzida pelo ponto único: PL 1.000.000, PLA 500, CMR 500, crescimento do CMR 0,2, índice 1,
+  um ano, e ROE de 10^33. O lucro é 10^39, a retenção é 100, e o dividendo, que é o lucro menos a
+  retenção, arredonda em 34 dígitos para o próprio lucro. O ano fecha com PL do fim de 1.000.000 e PLA
+  do fim de 500 contra CMR do fim de 600. Faltam 100, o limite do ano é 6.000.000, e nem a R-303 nem a
+  R-306 recusam. No mesmo caso, com ROE de 10^30 a retenção ainda cabe nos 34 dígitos e o PLA do fim é
+  600, e com ROE de 10^34 a engine recusa, porque o PL do fim fica em zero.
+  Só acontece com entrada fora de escala. Fechar pede um teto, no tamanho da entrada ou no próprio
+  limite, e um teto é número escolhido. A engine não conhece a unidade dos valores, se reais, milhares
+  ou milhões, então também não tem como dizer o que é uma falta material. Fica como questão aberta,
+  ligada à R1 da `ddm` (a escala das frações não é conferida,
+  `docs/premissas-de-interpretacao-ddm.md`), para decidir quando o comando rodar seguradoras (D-123,
+  D-140 item 7). O código da R-303 não mudou por causa dela.
