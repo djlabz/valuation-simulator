@@ -4254,3 +4254,153 @@ mapa é declarado pelo playbook, que é quem sabe qual campo seu faz cada papel.
 - Não subir a versão da engine: fere o RF-505.
 - Mapa obrigatório em todo playbook que habilita `ddm`: obrigaria `transmissao-energia-b3` a inventar
   a correspondência.
+
+### D-142. A `ddm` recebe o capital disponível por um papel opcional do mapa, `seguradoras-b3` tem ponto único e regras R-301 a R-306, e o que o cálculo não confere sai como limite declarado (aplica a D-140, itens 2 a 6 e 8, e a D-133; revisa o item 3 da D-141)
+
+**Decisão.** Aprovada pelo curador em 20/12/2026, na abertura da PR B da sonda de seguradoras.
+
+1. **O capital disponível entra por um papel opcional, `capital_disponivel_inicial`.** Sem ele a conta
+   da `ddm` é a da D-114 e da D-141, sem mudança: a retenção é o capital exigido menos o PL do início
+   do ano. Com ele, a engine calcula uma vez o ajuste, que é o PL inicial menos o capital disponível
+   inicial, e o mantém constante em reais em todo o horizonte (S1 da D-140):
+   - lucro = ROE do ano × PL do início do ano, como hoje;
+   - capital exigido = alvo de capital do ano × base de exigência do fim do ano, como hoje;
+   - retenção = capital exigido − (PL do início do ano − ajuste);
+   - dividendo = lucro − retenção, e PL do fim = PL do início + lucro − dividendo, como hoje;
+   - capital disponível do fim = PL do fim − ajuste, que é o capital exigido.
+   A perpetuidade não muda, porque não usa o capital. Em cada ano saem duas chaves a mais, só quando o
+   papel veio: `ajuste_capital_disponivel_aplicado` e `capital_disponivel_fim`. A subtração fica dentro
+   da engine e sai desagregada (RF-504, RP-005). São duas portas para a mesma conta: `calcularDdm`, com
+   o schema de entrada de hoje, que recusa a chave nova por ser objeto estrito, e
+   `calcularDdmComCapitalDisponivel`, que a exige.
+2. **O que a engine faz com cada sinal do ajuste.** O PLA pode ser maior que o PL pela Res. CNSP
+   432/2021, e o ajuste fica negativo.
+   - Ajuste negativo: a engine aceita e calcula com a mesma fórmula. O ajuste sai negativo no
+     resultado de cada ano, e o PL do fim fica abaixo do capital exigido, pelo tamanho do ajuste.
+   - Ajuste zero: o resultado é o da conta sem o papel, com as duas chaves a mais.
+   - PL do fim de algum ano menor ou igual a zero, o que só acontece com ajuste negativo maior, em
+     módulo, que o capital exigido daquele ano: a engine recusa, com erro que diz o ano, o capital
+     exigido e o ajuste. O lucro do ano seguinte é ROE × PL do início, e a engine já recusa PL inicial
+     que não é positivo pelo mesmo motivo. A recusa só existe na porta com capital disponível; a de
+     bancos não muda.
+   - Capital disponível inicial abaixo da exigência do ano 1, inclusive zero ou negativo: a engine não
+     recusa. A retenção do ano 1 repõe o capital, e dividendo negativo sai marcado como aporte
+     implícito (D-121).
+   Cada um dos quatro casos tem teste com a conta feita fora da engine.
+3. **O mapa ganha um grupo opcional, e isso revisa o item 3 da D-141.** "O mapa de um modelo está
+   completo ou não existe" passa a valer para os papéis obrigatórios, que são os seis da D-141. O grupo
+   opcional da `ddm` tem três papéis: `capital_disponivel_inicial` na entrada, e
+   `ajuste_capital_disponivel_aplicado` e `capital_disponivel_fim` no resultado. O grupo entra inteiro
+   ou não entra: o schema recusa mapa com um ou dois dos três. O resto do item 3 da D-141 vale para os
+   papéis opcionais como vale para os obrigatórios. `bancos-b3` não declara o grupo, fica em 0.9.0, e o
+   resultado de bancos não ganha chave.
+4. **Os nomes em `seguradoras-b3`.** Na entrada: `pla_atual` faz o papel de capital disponível
+   inicial, `cmr_atual` o de base de exigência inicial, `crescimento_cmr` o de crescimento da base, e
+   `indice_solvencia_projetado` o de alvo de capital. No resultado de cada ano: `cmr_fim`,
+   `crescimento_cmr_aplicado`, `indice_solvencia_aplicado`, `ajuste_pla_aplicado` e `pla_fim`. A
+   palavra "alvo" não aparece em nome nem em texto do playbook, porque o campo sai no resultado e a
+   palavra é gatilho do RP-001; um teste afirma isso. `alvo_capital` continua só dentro da engine
+   (D-141, item 1).
+5. **Um ponto único por playbook.** `executarDdm` fica como está e serve a `bancos-b3`. Nasce
+   `executarDdmSeguradoras`, com lista fixa própria, sem parâmetro que escolha regra (RF-508). A forma
+   da entrada amarra o caminho: o ponto único de bancos recusa entrada com capital disponível, e o de
+   seguradoras exige. A ligação entre playbook e ponto único é a tabela do comando de cálculo, que só
+   recebe seguradoras na etapa da D-123. As regras de `seguradoras-b3`:
+   - R-301, validador de entrada: índice de solvência projetado de pelo menos 1 em todo ano;
+   - R-302, validador de entrada: cobertura das provisões técnicas na data-base suficiente;
+   - R-303, guarda de saída: PLA do fim de pelo menos o CMR do fim, em todo ano;
+   - R-304, validador de entrada: crescimento da perpetuidade menor que o Ke, com a função e a
+     mensagem da R-104;
+   - R-305, guarda de saída: mesma base, com a função e a mensagem da R-103;
+   - R-306, guarda de saída: dividendo até o lucro menos a retenção, com a conferência da R-102 e
+     mensagem que fala do capital mínimo requerido.
+   R-301, R-302 e R-303 são o art. 75 do item 5 da D-140, com um id por condição, para o erro dizer
+   qual falhou. A R-102 fica só em bancos, com o texto de hoje, que fala em RWA. R-304 a R-306 têm id
+   de seguradoras porque regra que roda precisa estar declarada no playbook que a usa (RF-506).
+6. **A cobertura das provisões técnicas na data-base é o input `cobertura_provisoes_tecnicas`.** Dois
+   valores fechados no validador, `suficiente` e `insuficiente`, porque o único fato publicado é uma
+   frase sem número. Ausente bloqueia, `insuficiente` reprova na R-302, e nenhum valor é assumido
+   (RP-003). É fato com procedência e não premissa, então não é a flag que o RF-421 proíbe. Não entra
+   na engine: o ponto único recebe, confere e tira antes de calcular.
+7. **Limite declarado.** `executarDdmSeguradoras` devolve `{ resultado, limites_declarados }`. Os
+   limites são três, com texto fixo, e o arquivo de premissas lista os mesmos três:
+   - a cobertura das provisões técnicas depois do dividendo, nos anos do horizonte, não é conferida
+     (item 5 da D-140);
+   - a Res. CNSP 444/2022 não é modelada (S4);
+   - depois do horizonte não há CMR projetado, então a condição da R-303 não é conferida na
+     perpetuidade (dentro da S3).
+   Vira o RF-509: condição de regra dura que o cálculo não confere sai junto do resultado, como limite
+   declarado.
+8. **`multiplos_bloqueados` passa a aceitar `null`.** O schema exigia pelo menos um múltiplo, com
+   motivo, e não há conteúdo de curador para seguradoras. `seguradoras-b3` declara `null`, com o
+   comentário de ausência temporária, como `modos` desde a D-071, e o conteúdo volta na Etapa do
+   Conhecimento. Lista vazia continua recusada: a ausência se declara, não se disfarça de lista. Com
+   `null`, o playbook não bloqueia múltiplo nenhum, e isso fica dito no `AGENTS.md`. Nenhum agente
+   escreve métrica nem motivo (RNF-013).
+9. **O que o playbook traz, e de onde.** Detecção por `regulador: SUSEP`, sem `exemplos`, porque
+   BBSE3 e PSSA3 não são calculáveis e listá-las faria o levantamento recusar os tickers.
+   `nome_exibicao` "Seguradoras, Previdência Aberta e Capitalização" e `fonte` "Resolução CNSP
+   432/2021; decisões D-133 e D-140 do projeto". As `ajuda` de PLA e de CMR, aprovadas pelo curador
+   com este texto, a de CMR trocando o nome: "É o patrimônio líquido ajustado de uma companhia
+   supervisionada pela Susep, uma só, como a Susep calcula. O total de um grupo ou o da holding não é
+   este número." Os cinco `onde_encontrar` que o RF-103 exige são redigidos a partir dos documentos
+   conferidos, com documento e página ao lado, e só entram depois de aprovados pelo curador, um por
+   um, sem generalizar além do que foi conferido. As `ajuda` de Ke e de perpetuidade de bancos não
+   são copiadas, e `composicao_disponivel` não é declarada. Nenhum mecanismo, heurística ou nota novo
+   (item 8 da D-140).
+10. **Arquivo de premissas de seguradoras**, `docs/premissas-de-interpretacao-ddm-seguradoras.md`, no
+    molde do da `ddm`. S1, S2 e S3 ficam na seção BLOQUEANTE com estado CONVENÇÃO. S4 e os outros dois
+    limites ficam numa seção de limites declarados. As premissas da engine que seguradoras herda ficam
+    apontadas para o arquivo da `ddm`, sem cópia.
+11. **Testes com as duas investidas** do item 6 da D-140, com a fonte de cada número no teste. O que
+    não vem do documento, ROE por ano, crescimento do CMR, índice projetado, Ke, crescimento e ROE da
+    perpetuidade, fica marcado como valor de teste. A quantidade de ações é valor de teste, total 1 e
+    tesouraria 0, e o teste afirma só o valor do patrimônio.
+12. **M-005, M-010 e M-017 passam a `playbooks: [bancos-b3, seguradoras-b3]`**, sem mudar o texto,
+    cada um em commit próprio, com a linha dele na tabela da D-138.
+13. **Versões.** `ddm` de 0.2.0 a 0.3.0, porque o contrato de entrada e o de saída ganham campo
+    (RF-505). `bancos-b3` fica em 0.9.0. `seguradoras-b3` nasce em 0.1.0. Requisitos de 2.10.0 a
+    2.11.0, minor pelo critério da D-078: o RF-102 ganha o grupo opcional, nasce o RF-509, a tabela de
+    validadores ganha R-301 a R-306, e a seção 9 ganha o playbook novo. O teste de equivalência de
+    bancos continua comparando com o arquivo gravado pela main em `b459541`, sem tocar nele; as linhas
+    que afirmam a versão desta branch passam de 0.2.0 a 0.3.0.
+14. **Conferência documental.** Os dois documentos da BB Seguridade do 3T26 foram baixados em
+    20/12/2026 e o sha256 de cada um bateu com o registrado na conferência de 08/12. Todos os números
+    de teste foram conferidos neles. A página 24 que o item 5 da D-140 cita para a nota b.1 é a página
+    do arquivo; a numeração impressa é 22. O PL da Brasilseg Companhia de Seguros no padrão Susep,
+    2.327.449 em R$ mil, está na p. 32 impressa, que é a p. 34 do arquivo.
+
+**Motivo.** A S1 pede que a engine saiba o PLA, e `bancos-b3` não tem campo que faça esse papel:
+obrigar bancos a mapear seria inventar a correspondência, o que a D-141 recusou para transmissão. O
+grupo opcional deixa bancos como está e põe os nomes da Susep no resultado de seguradoras. O ponto
+único por playbook não mexe na assinatura que bancos usa, e não há parâmetro que, errado, pule o art.
+75. O limite declarado viaja com o número desde já, para o comando só copiar quando chegar.
+
+**Descartado.**
+- Campo opcional de nome fixo, fora do mapa: o nome da Susep some do campo e do resultado, e o comando
+  de bancos reprovaria, porque exige que toda chave da engine seja campo do playbook.
+- A engine receber o ajuste já calculado: a subtração sairia da engine para um chamador que ainda não
+  existe, e o número deixaria de ser desagregado.
+- Conta por fora da engine: é a engine duplicada que a D-133 recusou.
+- Apontar um papel obrigatório para `patrimonio_liquido_inicial` em bancos: o item 4 da D-141 proíbe.
+- Recusar ajuste negativo: a norma permite PLA maior que PL, e a conta é a mesma.
+- Calcular com PL do fim menor ou igual a zero: o lucro do ano seguinte sairia de um PL que não é
+  positivo, o que a engine já recusa na entrada.
+- Exigir capital disponível inicial positivo ou acima do CMR na data-base: a D-140 não pede, e o
+  aporte implícito do ano 1 já mostra a falta.
+- Um ponto único que recebe o id do playbook: muda a assinatura de bancos, e o id errado pularia o
+  art. 75.
+- Seguradoras rodando R-102 a R-104 com os ids de bancos: regra que roda sem estar no playbook, e a
+  R-102 falaria de RWA para seguradora.
+- Um id só para o art. 75: o erro não diria qual das três condições falhou.
+- Limite declarado só no arquivo de premissas: até a etapa da D-123 nenhum resultado diria o limite.
+- Afrouxar o `onde_encontrar` obrigatório: o RF-103 é proteção, e o texto tem fonte conferida.
+- Escrever múltiplo bloqueado para satisfazer o mínimo do schema: é conhecimento analítico sem fonte.
+- Versão nova de `bancos-b3`: o arquivo não muda.
+
+**O que muda.** `packages/dominio`: a engine `ddm`, os validadores de seguradoras e o ponto único
+deles. `packages/conhecimento`: o grupo opcional do mapa e `multiplos_bloqueados` nulo.
+`tools/calcular`: a tradução pelo mapa entende o grupo opcional; o comando continua recusando
+`seguradoras-b3` (D-123). `conhecimento/`: o playbook `seguradoras-b3`, uma fixture inválida e a linha
+`playbooks:` de três mecanismos. Documentos: o arquivo de premissas de seguradoras, os requisitos 2.11.0
+e o `AGENTS.md`.
