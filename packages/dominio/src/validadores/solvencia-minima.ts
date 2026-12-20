@@ -24,10 +24,18 @@ const MOTIVO_R_301 =
   'pode remunerar o capital próprio (Resolução CNSP 432/2021, art. 75)'
 
 /** Recebe a entrada da engine, de que só lê o alvo de capital, um valor por ano. */
-export function validarSolvenciaMinima(entrada: { readonly alvo_capital: readonly string[] }): void {
+/**
+ * `nomeDoCampo` é o nome que o playbook dá ao índice (D-141), e só muda o rótulo do
+ * erro de valor que não é decimal: a regra roda antes da conversão dos decimais, então
+ * é ela que lê o índice primeiro. Não liga nem desliga nada (RF-508).
+ */
+export function validarSolvenciaMinima(
+  entrada: { readonly alvo_capital: readonly string[] },
+  nomeDoCampo = 'alvo_capital',
+): void {
   const um = Rate.de('1', 'um')
   entrada.alvo_capital.forEach((texto, i) => {
-    const indice = Rate.de(texto, `alvo_capital[${i}]`)
+    const indice = Rate.de(texto, `${nomeDoCampo}[${i}]`)
     if (!indice.menorQue(um)) return
     throw new ErroDeRegraDura(
       R_301,

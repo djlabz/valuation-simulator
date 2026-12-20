@@ -78,30 +78,35 @@ export type ResultadoDdmSeguradoras = z.infer<typeof ResultadoDdmSeguradoras>
  * lista (RF-508), e a forma da entrada amarra o caminho: sem capital disponível e
  * sem cobertura das provisões a entrada não passa do schema.
  *
- * A ordem:
+ * A ordem, que é a do executarDdm de bancos:
  * 1. schema de entrada, para estrutura quebrada falhar como estrutura;
- * 2. conversão dos decimais, com o rótulo de cada campo, para nenhum validador ler
- *    texto que não é decimal;
- * 3. R-301, índice de solvência de pelo menos 1 em todo ano;
- * 4. R-302, cobertura das provisões técnicas na data-base;
- * 5. R-304, crescimento da perpetuidade menor que o Ke;
+ * 2. R-301, índice de solvência de pelo menos 1 em todo ano;
+ * 3. R-302, cobertura das provisões técnicas na data-base;
+ * 4. R-304, crescimento da perpetuidade menor que o Ke;
+ * 5. conversão dos decimais, com o rótulo de cada campo;
  * 6. engine;
  * 7. R-303, PLA depois do dividendo de pelo menos o CMR em todo ano;
  * 8. R-306, dividendo até o lucro menos a retenção;
  * 9. R-305, mesma base na entrada e no resultado.
  *
+ * As regras de entrada vêm antes da conversão (revisão do PR 41). A conversão não só
+ * lê os decimais: ela calcula um mais Ke e exige que seja positivo. Rodando primeiro,
+ * com Ke "-1" a entrada saía com o RangeError dela, e não com a recusa da R-304, que
+ * é a que diz a regra, os valores e o motivo (RF-507).
+ *
  * `nomes` é o mapa de entrada do playbook (D-141) e só muda o rótulo das mensagens
- * de conversão.
+ * de valor que não é decimal: o da conversão e o do índice de solvência, que a R-301
+ * lê antes dela.
  */
 export function executarDdmSeguradoras(
   entradaBruta: unknown,
   nomes: NomesDaEntradaDdm = {},
 ): ResultadoDdmSeguradoras {
   const { cobertura_provisoes_tecnicas: cobertura, ...entrada } = EntradaDdmSeguradoras.parse(entradaBruta)
-  conferirConversaoDaEntradaDdmComCapitalDisponivel(entrada, nomes)
-  validarSolvenciaMinima(entrada)
+  validarSolvenciaMinima(entrada, nomes.alvo_capital)
   validarCoberturaDasProvisoes(cobertura)
   validarCrescimentoMenorQueKe(entrada, R_304)
+  conferirConversaoDaEntradaDdmComCapitalDisponivel(entrada, nomes)
   const resultado = calcularDdmComCapitalDisponivel(entrada)
   validarCapitalDepoisDoDividendo(resultado)
   validarRetencaoRegulatoria(resultado, R_306)
