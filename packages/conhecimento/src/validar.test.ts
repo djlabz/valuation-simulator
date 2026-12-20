@@ -2693,6 +2693,12 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
     expect(erros(naoTexto)).toEqual([
       'RF-102, D-141: campos_da_engine.ddm.resultado.base_exigencia_fim precisa ser texto',
     ])
+    // na entrada também, e com uma mensagem só: número não é procurado entre os campos
+    const naoTextoNaEntrada = bancos()
+    naoTextoNaEntrada.campos_da_engine.ddm.entrada['alvo_capital'] = 7
+    expect(erros(naoTextoNaEntrada)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.entrada.alvo_capital precisa ser texto',
+    ])
     // o nome sai impresso no resultado, e passa pelo filtro valorativo (RP-004)
     const valorativo = bancos()
     valorativo.campos_da_engine.ddm.resultado['base_exigencia_fim'] = 'barato'
