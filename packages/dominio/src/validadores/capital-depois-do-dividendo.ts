@@ -66,17 +66,18 @@ const DIGITOS_DA_ARITMETICA = 34
  * exponencial. É contagem de casas, e por isso `number` (CLAUDE.md, seção 3).
  */
 function casaMaisAlta(valor: Money<'BRL'>): number | null {
-  const [inteira = '', fracao = ''] = valor.paraArmazenamento().replace('-', '').split('.')
-  if (inteira !== '0') return inteira.length - 1
-  const primeira = fracao.search(/[1-9]/)
-  return primeira < 0 ? null : -(primeira + 1)
+  const texto = valor.paraArmazenamento().replace('-', '')
+  const primeira = texto.search(/[1-9]/)
+  if (primeira < 0) return null
+  // de 1 para cima o texto começa pelo dígito mais alto: conta a parte inteira
+  if (primeira === 0) return (texto.includes('.') ? texto.indexOf('.') : texto.length) - 1
+  // abaixo de 1 o texto é 0.00ddd, e o primeiro dígito está duas posições adiante
+  return 1 - primeira
 }
 
 /** Meia unidade na 34ª casa de um número cuja casa mais alta é a dada; zero sem casa. */
 function meiaUnidadeDaCasa(casa: number | null): Money<'BRL'> {
-  return casa === null
-    ? brl('0', 'meia unidade')
-    : brl(`5e${casa - DIGITOS_DA_ARITMETICA}`, 'meia unidade')
+  return brl(casa === null ? '0' : `5e${casa - DIGITOS_DA_ARITMETICA}`, 'meia unidade')
 }
 
 /**
@@ -106,7 +107,11 @@ type AnoComCapitalDisponivel = ResultadoDdmComCapitalDisponivel['anos'][number]
  * o teto do tamanho dela: é o lucro menos o dividendo, a menos do arredondamento,
  * então a casa mais alta dela fica no máximo uma acima da maior entre as dos dois.
  */
-function contaDoAno(ano: AnoComCapitalDisponivel): { refeito: Money<'BRL'>; limite: Money<'BRL'> } {
+function contaDoAno(ano: AnoComCapitalDisponivel): {
+  onde: string
+  refeito: Money<'BRL'>
+  limite: Money<'BRL'>
+} {
   const onde = `ano ${ano.ano}`
   const plInicio = brl(ano.pl_inicio, `${onde}, pl_inicio`)
   const lucro = brl(ano.lucro, `${onde}, lucro`)
@@ -123,7 +128,7 @@ function contaDoAno(ano: AnoComCapitalDisponivel): { refeito: Money<'BRL'>; limi
     .soma(meiaUnidadeNaUltimaCasa(plMaisLucro))
     .soma(meiaUnidadeNaUltimaCasa(plFim))
     .soma(meiaUnidadeNaUltimaCasa(refeito))
-  return { refeito, limite }
+  return { onde, refeito, limite }
 }
 
 /** O limite de arredondamento do ano, para o teste conferir a conta dele à mão. */
@@ -135,8 +140,7 @@ export function validarCapitalDepoisDoDividendo(
   resultado: Pick<ResultadoDdmComCapitalDisponivel, 'anos'>,
 ): void {
   for (const ano of resultado.anos) {
-    const onde = `ano ${ano.ano}`
-    const { refeito, limite } = contaDoAno(ano)
+    const { onde, refeito, limite } = contaDoAno(ano)
     const declarado = brl(ano.capital_disponivel_fim, `${onde}, capital_disponivel_fim`)
     if (!declarado.igual(refeito)) {
       throw new ErroDeRegraDura(
@@ -148,10 +152,10 @@ export function validarCapitalDepoisDoDividendo(
       )
     }
     const cmr = brl(ano.base_exigencia_fim, `${onde}, base_exigencia_fim`)
-    if (!refeito.menorQue(cmr)) continue
     // a falta é comparada com o limite, e não o PLA mais o limite com o CMR: somado a
     // um número de 34 dígitos, o limite sumiria no arredondamento. Perto do limite os
-    // dois números têm o mesmo tamanho e a subtração deles é exata
+    // dois números têm o mesmo tamanho e a subtração deles é exata. Com o PLA de pelo
+    // menos o CMR a falta é zero ou negativa, e o limite nunca é negativo
     const falta = cmr.subtrai(refeito)
     if (falta.maiorQue(limite)) {
       throw new ErroDeRegraDura(
