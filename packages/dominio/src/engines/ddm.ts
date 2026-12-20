@@ -118,12 +118,15 @@ export const PAPEIS_DE_RESULTADO_DDM = [
  * O grupo opcional do capital disponível (D-142). Entra inteiro ou não entra: quem
  * dá nome ao papel de entrada dá nome aos dois de resultado. Sem o grupo, a entrada
  * e a saída são as da D-141, sem chave a mais.
+ *
+ * As duas listas são congeladas (revisão do PR 41): `as const` só vale no TypeScript,
+ * e o schema e a tradução do comando decidem a forma do ano pelo que está nelas.
  */
-export const PAPEIS_OPCIONAIS_DE_ENTRADA_DDM = ['capital_disponivel_inicial'] as const
-export const PAPEIS_OPCIONAIS_DE_RESULTADO_DDM = [
+export const PAPEIS_OPCIONAIS_DE_ENTRADA_DDM = Object.freeze(['capital_disponivel_inicial'] as const)
+export const PAPEIS_OPCIONAIS_DE_RESULTADO_DDM = Object.freeze([
   'ajuste_capital_disponivel_aplicado',
   'capital_disponivel_fim',
-] as const
+] as const)
 
 const TODOS_OS_PAPEIS_DE_ENTRADA = [...PAPEIS_DE_ENTRADA_DDM, ...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM] as const
 const TODOS_OS_PAPEIS_DE_RESULTADO = [
