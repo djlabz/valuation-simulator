@@ -24,6 +24,7 @@ export {
   ModoGranularidade,
   MultiploBloqueado,
   PAPEIS_DA_ENGINE,
+  PAPEIS_OPCIONAIS_DA_ENGINE,
   Playbook,
   PremissaDoUsuario,
   TIPOS_DE_PREMISSA,

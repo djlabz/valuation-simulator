@@ -3,8 +3,33 @@ import { join, resolve } from 'node:path'
 import { Rate } from '@valuation/shared'
 import { describe, expect, it } from 'vitest'
 import { ErroDeRegraDura } from '../erros'
-import { EntradaDdm, PAPEIS_DE_ENTRADA_DDM, ResultadoDdm, VERSAO_ENGINE_DDM, calcularDdm } from './ddm'
+import {
+  EntradaDdm,
+  EntradaDdmComCapitalDisponivel,
+  ErroDeNomesDaDdm,
+  PAPEIS_DE_ENTRADA_DDM,
+  PAPEIS_OPCIONAIS_DE_ENTRADA_DDM,
+  PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
+  ResultadoDdm,
+  ResultadoDdmComCapitalDisponivel,
+  VERSAO_ENGINE_DDM,
+  calcularDdm,
+  calcularDdmComCapitalDisponivel,
+  chavesDoAnoDdm,
+  conferirConversaoDaEntradaDdmComCapitalDisponivel,
+  esquemaDeEntradaDdm,
+  esquemaDeResultadoDdm,
+} from './ddm'
 import { BANCO_TRES_ANOS, bancoTresAnos } from './ddm.fixtures'
+import {
+  BRASILPREV_30_09_2026,
+  BRASILSEG_30_09_2026,
+  type FatosDaInvestida,
+  PREMISSAS_DE_TESTE,
+  SEGURADORA_SINTETICA,
+  entradaDaInvestida,
+  seguradoraSintetica,
+} from './ddm-seguradoras.fixtures'
 
 /** Igualdade numérica: o decimal.js não guarda zero à direita, o Python guarda. */
 function igual(obtido: string | null | undefined, esperado: string): void {
@@ -290,7 +315,7 @@ describe('RF-502 e D-075, a saída sobrevive a virar snapshot', () => {
     expect(r.engine).toBe('ddm')
     expect(r.versao_engine).toBe(VERSAO_ENGINE_DDM)
     // literal, e não só a constante contra ela mesma: RF-505 pede versão declarada
-    expect(r.versao_engine).toBe('0.2.0')
+    expect(r.versao_engine).toBe('0.3.0')
     expect(r.base_nominal_ou_real).toBe('nominal')
     expect(r.custo_capital_proprio_ke).toBe('0.13')
     expect(r.horizonte_anos).toBe(3)
@@ -381,5 +406,505 @@ describe('D-084, a entrada da engine e o playbook bancos-b3 falam dos mesmos cam
   it('todo campo do playbook é chave da entrada pelo mapa, menos os três de diagnóstico', () => {
     const doCalculo = campos.filter((c) => !diagnostico.includes(c))
     expect(doCalculo.sort()).toEqual([...chavesPeloPlaybook].sort())
+  })
+})
+
+/** O ano na porta com capital disponível, achado pelo número. */
+function anoCom(r: ResultadoDdmComCapitalDisponivel, n: number) {
+  const achado = r.anos.find((a) => a.ano === n)
+  if (achado === undefined) throw new Error(`ano ${n} não está no resultado`)
+  return achado
+}
+
+/** A mensagem do erro lançado, ou undefined quando nada é lançado. */
+function mensagemDe(fn: () => unknown): string | undefined {
+  try {
+    fn()
+  } catch (erro) {
+    return `${(erro as Error).name}: ${(erro as Error).message}`
+  }
+  return undefined
+}
+
+describe('D-142, a conta com capital disponível, com a conta da fixture feita de cabeça', () => {
+  const r = calcularDdmComCapitalDisponivel(SEGURADORA_SINTETICA)
+
+  it('ano 1: a retenção é medida contra o capital disponível, e não contra o PL', () => {
+    const a = anoCom(r, 1)
+    igual(a.ajuste_capital_disponivel_aplicado, '100')
+    igual(a.pl_inicio, '1000')
+    igual(a.base_exigencia_fim, '550')
+    igual(a.lucro, '200')
+    igual(a.capital_exigido, '825')
+    // contra o PL seria 825 − 1000 = −175
+    igual(a.retencao, '-75')
+    igual(a.dividendo, '275')
+    igual(a.payout, '1.375')
+    expect(a.aporte_implicito).toBe(false)
+    igual(a.pl_fim, '925')
+    igual(a.capital_disponivel_fim, '825')
+    igual(a.fator_desconto, '0.8')
+    igual(a.dividendo_descontado, '220')
+  })
+
+  it('ano 2: o capital disponível do início é o do fim do ano 1, e o PL do início é o PL do fim', () => {
+    const a = anoCom(r, 2)
+    igual(a.ajuste_capital_disponivel_aplicado, '100')
+    igual(a.pl_inicio, '925')
+    igual(a.base_exigencia_fim, '660')
+    igual(a.lucro, '231.25')
+    igual(a.capital_exigido, '1056')
+    // 1056 − 825; contra o PL seria 1056 − 925 = 131
+    igual(a.retencao, '231')
+    igual(a.dividendo, '0.25')
+    igual(a.pl_fim, '1156')
+    igual(a.capital_disponivel_fim, '1056')
+    igual(a.dividendo_descontado, '0.16')
+  })
+
+  it('em todo ano o capital disponível do fim é o capital exigido, e o PL do fim é ele mais o ajuste', () => {
+    const um = Rate.de('1', 'um')
+    for (const a of r.anos) {
+      igual(a.capital_disponivel_fim, a.capital_exigido)
+      igual(
+        a.pl_fim,
+        Rate.de(a.capital_exigido, 'exigido')
+          .multiplicaPor(um)
+          .soma(Rate.de(a.ajuste_capital_disponivel_aplicado, 'ajuste'))
+          .paraArmazenamento(),
+      )
+    }
+  })
+
+  it('a perpetuidade parte do PL do fim do horizonte, e não do capital disponível', () => {
+    const p = r.perpetuidade
+    igual(p.pl_base, '1156')
+    igual(p.lucro_primeiro_ano, '231.2')
+    igual(p.retencao_primeiro_ano, '57.8')
+    igual(p.dividendo_primeiro_ano, '173.4')
+    igual(p.valor_terminal_no_horizonte, '867')
+    igual(p.valor_terminal_descontado, '554.88')
+  })
+
+  it('totais', () => {
+    igual(r.valor_presente_dividendos, '220.16')
+    igual(r.valor_do_patrimonio, '775.04')
+    expect(r.acoes_em_circulacao).toBe('1')
+    igual(r.valor_por_acao, '775.04')
+    expect(r.valor_por_unit).toBeNull()
+  })
+
+  it('as duas chaves a mais entram na ordem de leitura, e o resto do ano fica na ordem de sempre', () => {
+    const doBanco = Object.keys(ano(calcularDdm(BANCO_TRES_ANOS), 1))
+    const esperado = doBanco.flatMap((chave) => {
+      if (chave === 'alvo_capital_aplicado') return [chave, 'ajuste_capital_disponivel_aplicado']
+      if (chave === 'pl_fim') return [chave, 'capital_disponivel_fim']
+      return [chave]
+    })
+    expect(Object.keys(anoCom(r, 1))).toEqual(esperado)
+    expect(esperado).toHaveLength(doBanco.length + 2)
+  })
+
+  it('o resultado passa pelo schema de saída da porta, declara a versão e sobrevive a JSON', () => {
+    expect(ResultadoDdmComCapitalDisponivel.safeParse(r).success).toBe(true)
+    expect(r.versao_engine).toBe('0.3.0')
+    expect(JSON.parse(JSON.stringify(r))).toEqual(r)
+  })
+})
+
+describe('D-142, item 2: o que a engine faz com cada sinal do ajuste', () => {
+  it('ajuste negativo, com PLA maior que o PL: mesma fórmula, ajuste negativo no resultado', () => {
+    const entrada = seguradoraSintetica()
+    entrada['capital_disponivel_inicial'] = '1100'
+    const r = calcularDdmComCapitalDisponivel(entrada)
+    const a1 = anoCom(r, 1)
+    igual(a1.ajuste_capital_disponivel_aplicado, '-100')
+    // 825 − 1100
+    igual(a1.retencao, '-275')
+    igual(a1.dividendo, '475')
+    // o PL do fim fica abaixo do capital exigido, pelo tamanho do ajuste
+    igual(a1.pl_fim, '725')
+    igual(a1.capital_exigido, '825')
+    igual(a1.capital_disponivel_fim, '825')
+    const a2 = anoCom(r, 2)
+    igual(a2.ajuste_capital_disponivel_aplicado, '-100')
+    igual(a2.lucro, '181.25')
+    igual(a2.retencao, '231')
+    igual(a2.dividendo, '-49.75')
+    expect(a2.aporte_implicito).toBe(true)
+    igual(a2.pl_fim, '956')
+    igual(a2.capital_disponivel_fim, '1056')
+    igual(r.valor_do_patrimonio, '807.04')
+    expect(ResultadoDdmComCapitalDisponivel.safeParse(r).success).toBe(true)
+  })
+
+  it('ajuste zero: o resultado é o da conta sem o papel, com as duas chaves a mais', () => {
+    const entrada = seguradoraSintetica()
+    entrada['capital_disponivel_inicial'] = '1000'
+    const com = calcularDdmComCapitalDisponivel(entrada)
+    const { capital_disponivel_inicial: _fora, ...semOPapel } = entrada
+    const sem = calcularDdm(semOPapel)
+    expect(
+      com.anos.map(({ ajuste_capital_disponivel_aplicado: _a, capital_disponivel_fim: _c, ...resto }) => resto),
+    ).toEqual(sem.anos)
+    expect({ ...com, anos: [] }).toEqual({ ...sem, anos: [] })
+    for (const a of com.anos) {
+      igual(a.ajuste_capital_disponivel_aplicado, '0')
+      igual(a.capital_disponivel_fim, a.pl_fim)
+    }
+    igual(com.valor_do_patrimonio, '791.04')
+  })
+
+  it('capital disponível abaixo da exigência do ano 1: não recusa, e o ano 1 sai como aporte (D-121)', () => {
+    const entrada = seguradoraSintetica()
+    entrada['capital_disponivel_inicial'] = '400'
+    const r = calcularDdmComCapitalDisponivel(entrada)
+    const a1 = anoCom(r, 1)
+    igual(a1.ajuste_capital_disponivel_aplicado, '600')
+    igual(a1.retencao, '425')
+    igual(a1.dividendo, '-225')
+    expect(a1.aporte_implicito).toBe(true)
+    igual(a1.capital_disponivel_fim, '825')
+    igual(a1.pl_fim, '1425')
+    igual(r.valor_do_patrimonio, '695.04')
+  })
+
+  it('capital disponível zero ou negativo também não é recusado', () => {
+    for (const [capital, retencao] of [
+      ['0', '825'],
+      ['-50', '875'],
+    ] as const) {
+      const entrada = seguradoraSintetica()
+      entrada['capital_disponivel_inicial'] = capital
+      igual(anoCom(calcularDdmComCapitalDisponivel(entrada), 1).retencao, retencao)
+    }
+  })
+
+  it('PL do fim negativo: recusa, e o erro diz o ano, o PL, o capital exigido e o ajuste', () => {
+    const entrada = seguradoraSintetica()
+    // ajuste −900; capital exigido do ano 1 é 825; PL do fim seria 825 − 900 = −75
+    entrada['capital_disponivel_inicial'] = '1900'
+    expect(mensagemDe(() => calcularDdmComCapitalDisponivel(entrada))).toBe(
+      'RangeError: ano 1: o PL do fim do ano ficou em -75 e precisa ser maior que zero, porque o ' +
+        'lucro do ano seguinte sai dele; capital exigido 825, ajuste entre o PL e o capital ' +
+        'disponível -900',
+    )
+  })
+
+  it('PL do fim igual a zero também é recusado', () => {
+    const entrada = seguradoraSintetica()
+    entrada['capital_disponivel_inicial'] = '1825'
+    expect(mensagemDe(() => calcularDdmComCapitalDisponivel(entrada))).toContain(
+      'ano 1: o PL do fim do ano ficou em 0 e precisa ser maior que zero',
+    )
+  })
+
+  it('a recusa vale para qualquer ano, e não só para o primeiro', () => {
+    const entrada = seguradoraSintetica()
+    // ajuste −900. Ano 1 com índice 2: exigido 1100, PL do fim 200. Ano 2 com
+    // índice 1: exigido 660, PL do fim 660 − 900 = −240
+    entrada['capital_disponivel_inicial'] = '1900'
+    entrada['alvo_capital'] = ['2', '1']
+    expect(mensagemDe(() => calcularDdmComCapitalDisponivel(entrada))).toContain(
+      'ano 2: o PL do fim do ano ficou em -240',
+    )
+  })
+
+  it('a porta sem capital disponível não ganha a recusa: bancos calcula como antes', () => {
+    // alvo zero dá PL do fim zero, e a conta de bancos segue, como na 0.2.0
+    const entrada = bancoTresAnos()
+    entrada['alvo_capital'] = ['0', '0.12', '0.12']
+    igual(ano(calcularDdm(entrada), 1).pl_fim, '0')
+  })
+})
+
+describe('D-142, as duas portas: cada entrada só passa na sua', () => {
+  it('a porta de bancos recusa entrada com capital disponível, pela chave', () => {
+    const erro = EntradaDdm.safeParse(SEGURADORA_SINTETICA)
+    expect(erro.success).toBe(false)
+    expect(JSON.stringify(erro.error?.issues)).toContain('capital_disponivel_inicial')
+    expect(() => calcularDdm(SEGURADORA_SINTETICA)).toThrow(/capital_disponivel_inicial/)
+  })
+
+  it('a porta com capital disponível recusa entrada sem ele, e nenhum valor é assumido (RP-003)', () => {
+    const { capital_disponivel_inicial: _fora, ...sem } = seguradoraSintetica()
+    const erro = EntradaDdmComCapitalDisponivel.safeParse(sem)
+    expect(erro.success).toBe(false)
+    expect(erro.error?.issues.map((i) => i.path.join('.'))).toEqual(['capital_disponivel_inicial'])
+    expect(() => calcularDdmComCapitalDisponivel(sem)).toThrow(/capital_disponivel_inicial/)
+    expect(() => calcularDdmComCapitalDisponivel(BANCO_TRES_ANOS)).toThrow(/capital_disponivel_inicial/)
+  })
+
+  it('capital disponível é texto decimal: number e texto que não é decimal são recusados', () => {
+    expect(mensagemDe(() => calcularDdmComCapitalDisponivel({ ...seguradoraSintetica(), capital_disponivel_inicial: 900 }))).toContain(
+      'capital_disponivel_inicial: esperava texto decimal entre aspas, nunca number (D-045)',
+    )
+    expect(() =>
+      calcularDdmComCapitalDisponivel({ ...seguradoraSintetica(), capital_disponivel_inicial: 'novecentos' }),
+    ).toThrow(/capital_disponivel_inicial/)
+  })
+
+  it('as conferências da entrada de bancos valem na outra porta: PL, base e tamanho das listas', () => {
+    for (const campo of ['patrimonio_liquido_inicial', 'base_exigencia_inicial']) {
+      const r = EntradaDdmComCapitalDisponivel.safeParse({ ...seguradoraSintetica(), [campo]: '0' })
+      expect(r.error?.issues.map((i) => i.message), campo).toEqual([
+        `${campo}: esperava valor maior que zero, recebi "0"`,
+      ])
+    }
+    const curta = EntradaDdmComCapitalDisponivel.safeParse({ ...seguradoraSintetica(), alvo_capital: ['1.5'] })
+    expect(curta.error?.issues.map((i) => i.path.join('.'))).toEqual(['alvo_capital'])
+  })
+
+  it('o schema de saída de cada porta recusa o resultado da outra', () => {
+    const com = calcularDdmComCapitalDisponivel(SEGURADORA_SINTETICA)
+    const sem = calcularDdm(BANCO_TRES_ANOS)
+    expect(ResultadoDdm.safeParse(com).success).toBe(false)
+    expect(ResultadoDdmComCapitalDisponivel.safeParse(sem).success).toBe(false)
+    expect(Object.keys(ano(sem, 1))).not.toContain('capital_disponivel_fim')
+    expect(Object.keys(ano(sem, 1))).not.toContain('ajuste_capital_disponivel_aplicado')
+  })
+
+  it('a mesma entrada devolve o mesmo resultado, e a entrada não é alterada (RNF-003)', () => {
+    const entrada = seguradoraSintetica()
+    const copia = structuredClone(entrada)
+    expect(calcularDdmComCapitalDisponivel(entrada)).toEqual(calcularDdmComCapitalDisponivel(entrada))
+    expect(entrada).toEqual(copia)
+  })
+})
+
+describe('D-142, item 3: os esquemas com os nomes do playbook e o grupo opcional', () => {
+  const NOMES_DE_ENTRADA = {
+    base_exigencia_inicial: 'cmr_atual',
+    crescimento_base_exigencia: 'crescimento_cmr',
+    alvo_capital: 'indice_solvencia_projetado',
+    capital_disponivel_inicial: 'pla_atual',
+  }
+  const NOMES_DE_RESULTADO = {
+    base_exigencia_fim: 'cmr_fim',
+    crescimento_base_exigencia_aplicado: 'crescimento_cmr_aplicado',
+    alvo_capital_aplicado: 'indice_solvencia_aplicado',
+    ajuste_capital_disponivel_aplicado: 'ajuste_pla_aplicado',
+    capital_disponivel_fim: 'pla_fim',
+  }
+  const { capital_disponivel_inicial: _pla, ...SEM_O_OPCIONAL } = NOMES_DE_ENTRADA
+
+  it('as listas do grupo opcional são estas, e não se misturam com as obrigatórias', () => {
+    expect([...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM]).toEqual(['capital_disponivel_inicial'])
+    expect([...PAPEIS_OPCIONAIS_DE_RESULTADO_DDM]).toEqual([
+      'ajuste_capital_disponivel_aplicado',
+      'capital_disponivel_fim',
+    ])
+    expect(PAPEIS_DE_ENTRADA_DDM).not.toContain('capital_disponivel_inicial')
+  })
+
+  it('com o nome do papel opcional, a entrada exige o campo com o nome do playbook', () => {
+    const esquema = esquemaDeEntradaDdm(NOMES_DE_ENTRADA)
+    const entrada = {
+      patrimonio_liquido_inicial: '1000',
+      pla_atual: '900',
+      cmr_atual: '500',
+      acoes_ex_tesouraria: { quantidade_total: '1', quantidade_tesouraria: '0', composicao_unit: null },
+      base_nominal_ou_real: 'nominal',
+      horizonte_anos: 2,
+      roe_projetado_por_ano: ['0.20', '0.25'],
+      crescimento_cmr: ['0.10', '0.20'],
+      indice_solvencia_projetado: ['1.5', '1.6'],
+      custo_capital_proprio_ke: '0.25',
+      crescimento_perpetuidade: '0.05',
+      roe_sustentavel_projetado: '0.20',
+    }
+    expect(esquema.safeParse(entrada).success).toBe(true)
+    const { pla_atual: _fora, ...semPla } = entrada
+    expect(esquema.safeParse(semPla).error?.issues.map((i) => i.path.join('.'))).toEqual(['pla_atual'])
+    expect(esquema.safeParse({ ...entrada, pla_atual: 900 }).error?.issues.map((i) => i.message)).toEqual([
+      'pla_atual: esperava texto decimal entre aspas, nunca number (D-045)',
+    ])
+    // a chave com o nome do papel não é aceita no lugar da do playbook
+    expect(esquema.safeParse({ ...semPla, capital_disponivel_inicial: '900' }).success).toBe(false)
+    expect(Object.keys(esquema.shape).slice(0, 3)).toEqual(['patrimonio_liquido_inicial', 'pla_atual', 'cmr_atual'])
+  })
+
+  it('sem o nome do papel opcional, a entrada é a de bancos e recusa o campo', () => {
+    const esquema = esquemaDeEntradaDdm(SEM_O_OPCIONAL)
+    expect(Object.keys(esquema.shape)).not.toContain('pla_atual')
+    expect(Object.keys(esquema.shape)).not.toContain('capital_disponivel_inicial')
+    expect(Object.keys(esquemaDeEntradaDdm({}).shape)).toEqual(Object.keys(EntradaDdm.shape))
+  })
+
+  it('nome do papel opcional igual ao de outro campo é recusado (D-141)', () => {
+    expect(() =>
+      esquemaDeEntradaDdm({ ...NOMES_DE_ENTRADA, capital_disponivel_inicial: 'cmr_atual' }),
+    ).toThrow(ErroDeNomesDaDdm)
+    expect(() =>
+      esquemaDeEntradaDdm({ ...NOMES_DE_ENTRADA, capital_disponivel_inicial: 'patrimonio_liquido_inicial' }),
+    ).toThrow(/patrimonio_liquido_inicial seria dado a dois campos/)
+  })
+
+  it('as chaves do ano saem com os cinco nomes do playbook, na ordem da engine', () => {
+    const chaves = chavesDoAnoDdm(NOMES_DE_RESULTADO)
+    expect(chaves.map(([campo]) => campo)).toEqual(
+      Object.keys(anoCom(calcularDdmComCapitalDisponivel(SEGURADORA_SINTETICA), 1)),
+    )
+    expect(Object.fromEntries(chaves.filter(([campo, chave]) => campo !== chave))).toEqual(NOMES_DE_RESULTADO)
+  })
+
+  it('o schema de saída com os nomes do playbook aceita o resultado renomeado, e só ele', () => {
+    const r = calcularDdmComCapitalDisponivel(SEGURADORA_SINTETICA)
+    const chaves = chavesDoAnoDdm(NOMES_DE_RESULTADO)
+    const renomeado = {
+      ...r,
+      anos: r.anos.map((a) =>
+        Object.fromEntries(chaves.map(([campo, chave]) => [chave, (a as Record<string, unknown>)[campo]])),
+      ),
+    }
+    const esquema = esquemaDeResultadoDdm(NOMES_DE_RESULTADO)
+    expect(esquema.safeParse(renomeado).success).toBe(true)
+    expect(esquema.safeParse(r).success).toBe(false)
+    expect(renomeado.anos[0]).toMatchObject({ pla_fim: '825', ajuste_pla_aplicado: '100', cmr_fim: '550' })
+  })
+
+  it('sem os dois nomes opcionais de resultado, o ano é o de bancos', () => {
+    const { ajuste_capital_disponivel_aplicado: _a, capital_disponivel_fim: _c, ...semOsDois } = NOMES_DE_RESULTADO
+    expect(chavesDoAnoDdm(semOsDois).map(([campo]) => campo)).toEqual(
+      Object.keys(ano(calcularDdm(BANCO_TRES_ANOS), 1)),
+    )
+    expect(esquemaDeResultadoDdm(semOsDois).safeParse(calcularDdmComCapitalDisponivel(SEGURADORA_SINTETICA)).success).toBe(
+      false,
+    )
+  })
+
+  it('um só dos dois nomes opcionais de resultado é recusado: o grupo entra inteiro', () => {
+    for (const papel of PAPEIS_OPCIONAIS_DE_RESULTADO_DDM) {
+      const { [papel]: _fora, ...pelaMetade } = NOMES_DE_RESULTADO
+      const outro = PAPEIS_OPCIONAIS_DE_RESULTADO_DDM.find((p) => p !== papel)
+      const esperado =
+        'ErroDeNomesDaDdm: D-142: o grupo do capital disponível entra inteiro ou não entra, e o ' +
+        `resultado veio só com ${outro}`
+      expect(mensagemDe(() => chavesDoAnoDdm(pelaMetade)), papel).toBe(esperado)
+      expect(mensagemDe(() => esquemaDeResultadoDdm(pelaMetade)), papel).toBe(esperado)
+    }
+  })
+
+  it('nome de resultado opcional igual a outra chave do ano é recusado (D-141)', () => {
+    expect(() => chavesDoAnoDdm({ ...NOMES_DE_RESULTADO, capital_disponivel_fim: 'pl_fim' })).toThrow(
+      /pl_fim seria dado a duas chaves/,
+    )
+  })
+
+  it('a conversão dos decimais sai com o rótulo do playbook, inclusive no capital disponível', () => {
+    expect(() =>
+      conferirConversaoDaEntradaDdmComCapitalDisponivel(
+        { ...seguradoraSintetica(), capital_disponivel_inicial: 'novecentos' },
+        NOMES_DE_ENTRADA,
+      ),
+    ).toThrow(/pla_atual/)
+    expect(() =>
+      conferirConversaoDaEntradaDdmComCapitalDisponivel(
+        { ...seguradoraSintetica(), alvo_capital: ['1.5', 'x'] },
+        NOMES_DE_ENTRADA,
+      ),
+    ).toThrow(/indice_solvencia_projetado\[1\]/)
+    expect(() => conferirConversaoDaEntradaDdmComCapitalDisponivel(BANCO_TRES_ANOS, NOMES_DE_ENTRADA)).toThrow(
+      /capital_disponivel_inicial/,
+    )
+    expect(
+      mensagemDe(() => conferirConversaoDaEntradaDdmComCapitalDisponivel(SEGURADORA_SINTETICA, NOMES_DE_ENTRADA)),
+    ).toBeUndefined()
+  })
+})
+
+describe('D-140, item 6: as duas investidas de teste, com os fatos do documento e premissas de teste', () => {
+  /**
+   * Conferência da transcrição contra a própria tabela da companhia: a suficiência
+   * de capital e o índice de solvência estão publicados ao lado do PLA e do CMR. Um
+   * dígito trocado em PLA ou em CMR quebra um dos dois.
+   */
+  function confereATabela(f: FatosDaInvestida): void {
+    const pla = Rate.de(f.pla.valor, 'pla')
+    const cmr = Rate.de(f.cmr.valor, 'cmr')
+    igual(pla.subtrai(cmr).paraArmazenamento(), f.suficiencia_de_capital_publicada)
+    const emPercentual = pla.divididoPor(cmr, 'cmr').multiplicaPor(Rate.de('100', 'cem'))
+    expect(emPercentual.paraTexto(1, 'meio-para-cima'), f.companhia).toBe(f.indice_de_solvencia_publicado_em_percentual)
+  }
+
+  it('Brasilprev: PLA menos CMR e PLA sobre CMR batem com a Tabela 34', () => {
+    confereATabela(BRASILPREV_30_09_2026)
+  })
+
+  it('Brasilseg Companhia de Seguros: PLA menos CMR e PLA sobre CMR batem com a Tabela 21', () => {
+    confereATabela(BRASILSEG_30_09_2026)
+  })
+
+  it('as premissas são as mesmas para as duas, porque são de teste e não da companhia', () => {
+    const a = entradaDaInvestida(BRASILPREV_30_09_2026)
+    const b = entradaDaInvestida(BRASILSEG_30_09_2026)
+    for (const campo of Object.keys(PREMISSAS_DE_TESTE)) expect(a[campo], campo).toEqual(b[campo])
+    expect(a['acoes_ex_tesouraria']).toEqual({ quantidade_total: '1', quantidade_tesouraria: '0', composicao_unit: null })
+  })
+
+  it('Brasilprev, previdência: ajuste de 478.898, ano a ano e valor do patrimônio', () => {
+    const r = calcularDdmComCapitalDisponivel(entradaDaInvestida(BRASILPREV_30_09_2026))
+    for (const a of r.anos) igual(a.ajuste_capital_disponivel_aplicado, '478898')
+    const a1 = anoCom(r, 1)
+    igual(a1.pl_inicio, '5899531')
+    igual(a1.base_exigencia_fim, '2954138.88')
+    igual(a1.lucro, '1238901.51')
+    igual(a1.capital_exigido, '4135794.432')
+    // o capital disponível da data-base está acima do exigido com o índice de teste
+    igual(a1.retencao, '-1284838.568')
+    igual(a1.dividendo, '2523740.078')
+    igual(a1.pl_fim, '4614692.432')
+    igual(a1.capital_disponivel_fim, '4135794.432')
+    const a2 = anoCom(r, 2)
+    igual(a2.base_exigencia_fim, '3160928.6016')
+    igual(a2.lucro, '876791.56208')
+    igual(a2.capital_exigido, '4109207.18208')
+    igual(a2.retencao, '-26587.24992')
+    igual(a2.dividendo, '903378.812')
+    igual(a2.capital_disponivel_fim, '4109207.18208')
+    const a3 = anoCom(r, 3)
+    igual(a3.base_exigencia_fim, '3318975.03168')
+    igual(a3.lucro, '779977.8809536')
+    igual(a3.capital_exigido, '4978462.54752')
+    igual(a3.retencao, '869255.36544')
+    igual(a3.dividendo, '-89277.4844864')
+    expect(a3.aporte_implicito).toBe(true)
+    igual(a3.pl_fim, '5457360.54752')
+    igual(a3.capital_disponivel_fim, '4978462.54752')
+    igual(r.perpetuidade.pl_base, '5457360.54752')
+    igual(r.perpetuidade.dividendo_primeiro_ano, '654883.2657024')
+    igual(r.perpetuidade.valor_terminal_no_horizonte, '6548832.657024')
+    igual(r.valor_presente_dividendos, '2848667.988640499370926546899720831')
+    igual(r.valor_do_patrimonio, '7268943.496505267477712440535009422')
+  })
+
+  it('Brasilseg Companhia de Seguros, seguro: ajuste de 252.663, ano a ano e valor do patrimônio', () => {
+    const r = calcularDdmComCapitalDisponivel(entradaDaInvestida(BRASILSEG_30_09_2026))
+    for (const a of r.anos) igual(a.ajuste_capital_disponivel_aplicado, '252663')
+    const a1 = anoCom(r, 1)
+    igual(a1.pl_inicio, '2327449')
+    igual(a1.base_exigencia_fim, '1747943.99')
+    igual(a1.lucro, '488764.29')
+    igual(a1.capital_exigido, '2447121.586')
+    // o capital disponível da data-base está abaixo do exigido com o índice de teste
+    igual(a1.retencao, '372335.586')
+    igual(a1.dividendo, '116428.704')
+    igual(a1.payout, '0.2382103324283367755856304477563203')
+    igual(a1.pl_fim, '2699784.586')
+    igual(a1.capital_disponivel_fim, '2447121.586')
+    const a2 = anoCom(r, 2)
+    igual(a2.lucro, '512959.07134')
+    igual(a2.capital_exigido, '2431390.09009')
+    igual(a2.retencao, '-15731.49591')
+    igual(a2.dividendo, '528690.56725')
+    const a3 = anoCom(r, 3)
+    igual(a3.capital_exigido, '2945722.6091475')
+    igual(a3.retencao, '514332.5190575')
+    igual(a3.dividendo, '-58043.4937422')
+    igual(a3.pl_fim, '3198385.6091475')
+    igual(a3.capital_disponivel_fim, '2945722.6091475')
+    igual(r.perpetuidade.dividendo_primeiro_ano, '383806.2730977')
+    igual(r.valor_presente_dividendos, '469762.9612358458473052437187150703')
+    igual(r.valor_do_patrimonio, '3060345.982041842834232395392914419')
   })
 })

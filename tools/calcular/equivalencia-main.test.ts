@@ -41,8 +41,10 @@ const IGNORADOS = ['calculado_em', 'data_do_calculo', 'integridade']
 
 /** Mudam por versão (RF-505 e versão do playbook): valor da main e desta versão. */
 const VERSOES: [string, string, string][] = [
-  ['engine.versao', '0.1.0', '0.2.0'],
-  ['resultado.versao_engine', '0.1.0', '0.2.0'],
+  // 0.3.0 pela D-142: a engine ganhou o papel opcional de capital disponível, que
+  // bancos-b3 não usa; o arquivo da main não muda
+  ['engine.versao', '0.1.0', '0.3.0'],
+  ['resultado.versao_engine', '0.1.0', '0.3.0'],
   ['playbook.versao', '0.8.0', '0.9.0'],
 ]
 

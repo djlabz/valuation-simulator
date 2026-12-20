@@ -24,25 +24,58 @@ const MOTIVO_R_102 =
   'menos essa retenção, o capital do fim do ano fica abaixo do exigido e a conta do ano ' +
   'seguinte parte de um PL que o banco não teria'
 
+/**
+ * R-306, a mesma conferência em seguradoras-b3 (D-142). A conta é a mesma; o que é
+ * de banco na R-102 é o texto, que fala em RWA. Aqui a mensagem e o motivo falam do
+ * capital mínimo requerido, e o id é o do playbook que declara a regra (RF-506).
+ */
+export const R_306 = 'R-306'
+
+export const MENSAGEM_R_306 =
+  'Dividendo projetado não pode exceder o lucro menos a retenção exigida para sustentar o ' +
+  'crescimento do capital mínimo requerido'
+
+const MOTIVO_R_306 =
+  'o dividendo é derivado do capital que o crescimento do capital mínimo requerido exige; se ' +
+  'ele passa do lucro menos essa retenção, o capital do fim do ano fica abaixo do exigido e a ' +
+  'conta do ano seguinte parte de um PL que a companhia não teria'
+
+/** O texto de cada id. A conferência é uma só; o id só escolhe a redação (RF-508). */
+const TEXTO = {
+  [R_102]: { mensagem: MENSAGEM_R_102, motivo: MOTIVO_R_102 },
+  [R_306]: { mensagem: MENSAGEM_R_306, motivo: MOTIVO_R_306 },
+} as const
+
+type RegraDaRetencao = keyof typeof TEXTO
+
 function brl(texto: string, campo: string): Money<'BRL'> {
   return Money.de(texto, 'BRL', campo)
 }
 
-function conferir(dividendo: string, lucro: string, retencao: string, onde: string): void {
+function conferir(
+  regra: RegraDaRetencao,
+  dividendo: string,
+  lucro: string,
+  retencao: string,
+  onde: string,
+): void {
   const limite = brl(lucro, `${onde}, lucro`).subtrai(brl(retencao, `${onde}, retencao`))
   if (!brl(dividendo, `${onde}, dividendo`).maiorQue(limite)) return
   throw new ErroDeRegraDura(
-    R_102,
-    `${MENSAGEM_R_102}: ${onde}, dividendo ${dividendo}, lucro menos retenção ` +
+    regra,
+    `${TEXTO[regra].mensagem}: ${onde}, dividendo ${dividendo}, lucro menos retenção ` +
       `${limite.paraArmazenamento()}`,
-    MOTIVO_R_102,
+    TEXTO[regra].motivo,
   )
 }
 
-export function validarRetencaoRegulatoria(resultado: ResultadoDdm): void {
+export function validarRetencaoRegulatoria(
+  resultado: Pick<ResultadoDdm, 'anos' | 'perpetuidade'>,
+  regra: RegraDaRetencao = R_102,
+): void {
   for (const ano of resultado.anos) {
-    conferir(ano.dividendo, ano.lucro, ano.retencao, `ano ${ano.ano}`)
+    conferir(regra, ano.dividendo, ano.lucro, ano.retencao, `ano ${ano.ano}`)
   }
   const p = resultado.perpetuidade
-  conferir(p.dividendo_primeiro_ano, p.lucro_primeiro_ano, p.retencao_primeiro_ano, 'perpetuidade')
+  conferir(regra, p.dividendo_primeiro_ano, p.lucro_primeiro_ano, p.retencao_primeiro_ano, 'perpetuidade')
 }

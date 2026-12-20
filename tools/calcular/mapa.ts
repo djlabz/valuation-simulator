@@ -3,6 +3,8 @@ import {
   type NomesDaEntradaDdm,
   type NomesDoResultadoDdm,
   PAPEIS_DE_ENTRADA_DDM,
+  PAPEIS_OPCIONAIS_DE_ENTRADA_DDM,
+  PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
   type ResultadoDdm,
   chavesDoAnoDdm,
   esquemaDeEntradaDdm,
@@ -21,6 +23,11 @@ import { ErroDeEntrada, type Playbook } from './entrada'
  * a engine com as chaves trocadas uma a uma, e o resultado volta com as chaves de
  * cada ano trocadas uma a uma, na ordem da engine.
  *
+ * O grupo opcional do capital disponível (D-142) entra pela presença dos nomes dele
+ * no mapa: com os três, a entrada exige o campo do playbook que faz o papel e cada
+ * ano do resultado ganha as duas chaves; sem nenhum, tudo é como na D-141. O mapa
+ * com parte do grupo é recusado aqui também, e não só no schema do playbook.
+ *
  * Nada aqui escolhe valor: campo ausente continua ausente e reprova onde reprovava
  * (RF-401, RP-003).
  */
@@ -34,7 +41,11 @@ export interface TraducaoDaDdm {
    * nomes do playbook, depois do R-104 (D-141, item 5).
    */
   nomesDaEntrada: NomesDaEntradaDdm
-  /** O resultado da engine com as chaves de cada ano pelos nomes do playbook. */
+  /**
+   * O resultado da engine com as chaves de cada ano pelos nomes do playbook. Serve
+   * às duas portas da engine: o da porta com capital disponível tem as chaves do
+   * outro e mais duas.
+   */
   paraOResultado(resultado: ResultadoDdm): Record<string, unknown>
   /** O schema do resultado da engine pelos nomes do playbook. */
   esquemaDoResultado: z.ZodType
@@ -60,6 +71,23 @@ export function traducaoDaDdm(playbook: Playbook): TraducaoDaDdm {
   const nomesDaEntrada: NomesDaEntradaDdm = mapa.entrada
   const nomesDoResultado: NomesDoResultadoDdm = mapa.resultado
 
+  // D-142: o grupo opcional entra inteiro ou não entra. O schema do playbook já
+  // recusa o mapa pela metade; a conferência se repete aqui porque quem monta a
+  // entrada e o resultado é este módulo, e um grupo só de entrada calcularia com o
+  // capital disponível e esconderia as duas chaves dele no resultado
+  const doGrupo = [
+    ...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM.map((papel) => [`entrada.${papel}`, nomesDaEntrada[papel]] as const),
+    ...PAPEIS_OPCIONAIS_DE_RESULTADO_DDM.map((papel) => [`resultado.${papel}`, nomesDoResultado[papel]] as const),
+  ]
+  const presentes = doGrupo.filter(([, nome]) => nome !== undefined).map(([papel]) => papel)
+  if (presentes.length > 0 && presentes.length < doGrupo.length) {
+    throw problemaDoPlaybook(
+      playbook,
+      'D-142: o grupo opcional da engine ddm entra inteiro ou não entra no mapa. São ' +
+        `${doGrupo.map(([papel]) => papel).join(', ')}, e o mapa traz só ${presentes.join(', ')}`,
+    )
+  }
+
   let esquemaDeEntrada: ReturnType<typeof esquemaDeEntradaDdm>
   let chavesDoAno: [string, string][]
   let esquemaDoResultado: z.ZodType
@@ -76,6 +104,11 @@ export function traducaoDaDdm(playbook: Playbook): TraducaoDaDdm {
   const papelDoNome = new Map<string, string>(
     PAPEIS_DE_ENTRADA_DDM.map((papel) => [nomesDaEntrada[papel] ?? papel, papel]),
   )
+  // papel opcional só entra na tradução quando o mapa lhe dá nome (D-142)
+  for (const papel of PAPEIS_OPCIONAIS_DE_ENTRADA_DDM) {
+    const nome = nomesDaEntrada[papel]
+    if (nome !== undefined) papelDoNome.set(nome, papel)
+  }
 
   return {
     formaDaEntrada: esquemaDeEntrada.shape as Record<string, z.ZodType>,
