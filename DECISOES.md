@@ -4386,8 +4386,9 @@ grupo opcional deixa bancos como está e põe os nomes da Susep no resultado de 
 - Recusar ajuste negativo: a norma permite PLA maior que PL, e a conta é a mesma.
 - Calcular com PL do fim menor ou igual a zero: o lucro do ano seguinte sairia de um PL que não é
   positivo, o que a engine já recusa na entrada.
-- Exigir capital disponível inicial positivo ou acima do CMR na data-base: a D-140 não pede, e o
-  aporte implícito do ano 1 já mostra a falta.
+- Exigir capital disponível inicial positivo ou acima do CMR na data-base: a D-140 não pede, e a
+  falta aparece na retenção do ano 1, que repõe o capital. O ano só sai marcado como aporte implícito
+  quando ela passa do lucro.
 - Um ponto único que recebe o id do playbook: muda a assinatura de bancos, e o id errado pularia o
   art. 75.
 - Seguradoras rodando R-102 a R-104 com os ids de bancos: regra que roda sem estar no playbook, e a
@@ -4433,7 +4434,8 @@ o curador ver:
   não calcula seguradoras. Quem escrever esse caminho leva os limites junto do dividendo (RF-509), com
   teste. Questão aberta, mesmo prazo.
 - PLA da data-base abaixo do CMR, zero ou negativo passa pelo ponto único, como o item 2 decidiu: a
-  conta supõe aporte no primeiro ano, marcado em `aporte_implicito`, e segue. A inspeção tentou em
+  retenção do primeiro ano repõe o capital, e o ano só sai marcado em `aporte_implicito` quando ela
+  passa do lucro. A inspeção tentou em
   runtime com PLA de 400 contra CMR de 500, com zero e com negativo, e os três calcularam. Não é
   questão aberta: está decidido, e fica dito aqui para quem ler o resultado de uma companhia nessa
   condição.
