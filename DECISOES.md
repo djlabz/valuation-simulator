@@ -4178,3 +4178,68 @@ por companhia, na mesma data-base e no mesmo padrão contábil.
 
 **O que muda.** Nada até a sonda. A sonda cria `seguradoras-b3`, o mapa de campos, as premissas S1 a
 S4, o validador R-3xx e os testes, e sobe a versão dos requisitos.
+
+### D-141. A `ddm` com nomes pelo papel: os seis nomes, o mapa `campos_da_engine` no playbook, a tradução pelo campo no comando e o que "idêntico" quer dizer (aplica o item 1 da D-140)
+
+**Decisão.** Aprovada pelo curador em 20/12/2026, na abertura da PR A da sonda de seguradoras.
+
+1. **Os nomes pelo papel na `ddm`.** Na entrada, `rwa_atual` passa a `base_exigencia_inicial`,
+   `crescimento_rwa` a `crescimento_base_exigencia` e `basileia_alvo` a `alvo_capital`. Em cada ano
+   da saída, `rwa_fim` passa a `base_exigencia_fim`, `crescimento_rwa_aplicado` a
+   `crescimento_base_exigencia_aplicado` e `basileia_alvo_aplicada` a `alvo_capital_aplicado`.
+   `capital_exigido` já era neutro e fica. A conta não muda: capital exigido = alvo de capital do ano
+   × base de exigência do fim do ano. `alvo` está na lista de gatilhos do RP-001; o nome fica porque é
+   o vocabulário da D-140 e do `basileia_alvo` que já existe, nomeia a razão regulatória e não preço,
+   e não aparece no resultado de bancos.
+2. **O mapa mora no playbook, no bloco `campos_da_engine`, por modelo, com duas partes.** Em
+   `entrada`, cada papel da engine aponta o campo do playbook que faz esse papel. Em `resultado`, cada
+   papel da saída aponta o nome com que sai no arquivo de resultado. A parte `resultado` existe porque o
+   nome da saída não se deriva do da entrada: `basileia_alvo_aplicada` não sai de `basileia_alvo` por
+   sufixo. A lista fechada de papéis por modelo mora em `packages/conhecimento`, que não depende do
+   `dominio`, e um teste em `tools/calcular` afirma que ela é igual às chaves da engine.
+3. **O que o schema de playbook recusa.** Modelo do mapa fora de `modelos_habilitados` ou sem papéis
+   na lista; papel fora da lista; chave fora de `entrada` e `resultado`; mapa de um modelo sem todos os
+   papéis, porque o mapa de um modelo está completo ou não existe; valor de `entrada` que não é campo de
+   `inputs_obrigatorios` nem de `premissas_do_usuario`; o mesmo campo do playbook em dois papéis; dois
+   nomes de resultado iguais; nome de resultado que não é identificador em minúsculas, dígitos e
+   sublinhado, ou que não passa pelos filtros de texto, porque é impresso no resultado. Dois campos para
+   o mesmo papel são chave repetida no YAML, e a leitura já recusa. O mapa é opcional no schema:
+   `commodities-b3` não habilita `ddm`, e `transmissao-energia-b3` habilita mas não tem campo que faça
+   o papel de base de exigência nem de alvo de capital, e declarar a correspondência seria inventá-la.
+4. **O que o comando recusa, sem calcular nem gravar.** `ddm` com playbook sem o mapa dela; mapa cuja
+   tradução faria um campo do playbook alimentar dois campos da engine, como apontar um papel para
+   `patrimonio_liquido_inicial`; nome de resultado igual a outra chave do ano.
+5. **A tradução é pelo campo, nunca por troca de texto na mensagem.** O schema de entrada da engine é
+   montado por uma função que recebe o nome de cada campo, e o comando o monta com os nomes do playbook:
+   chave, caminho e mensagem saem com o nome do playbook porque foram gerados com ele. A conversão dos
+   decimais, que a engine faz na ordem dela, é a mesma função exportada pela engine, chamada pelo
+   comando com o rótulo do playbook antes do cálculo, inclusive com o índice da lista, como
+   `crescimento_rwa[0]`. O resultado da engine é renomeado chave por chave pelo mapa, na ordem das
+   chaves. Para `bancos-b3`, as mensagens de erro saem iguais às da main.
+6. **Versões.** `VERSAO_ENGINE_DDM` vai de 0.1.0 a 0.2.0, porque o contrato de entrada e o de saída
+   mudam (RF-505, como na D-078). `bancos-b3` vai de 0.8.0 a 0.9.0, porque ganha um bloco de estrutura.
+   O documento de requisitos vai de 2.9.0 a 2.10.0, minor pelo critério da D-078, porque muda a
+   estrutura do playbook, como na 2.8.0. Só o RF-102 muda de texto, e a seção 9.2 ganha o mapa.
+7. **O que "idêntico" quer dizer na D-140.** O arquivo de resultado do exemplo de bancos, calculado
+   com a mesma entrada na main (`b459541`) e nesta versão, é igual campo a campo, menos `calculado_em`,
+   `data_do_calculo` e `integridade`, que mudam a cada execução, e menos `engine.versao`,
+   `resultado.versao_engine` e `playbook.versao`, que mudam por causa do RF-505 e da versão do
+   playbook. Essas três não são ignoradas: o teste afirma o valor da main e o desta versão em cada uma.
+   O resultado da main é tirado do próprio commit, por `git archive`, sem rede, e fica no repositório
+   como foi gravado, com o comando e o sha256 no topo do teste.
+
+**Motivo.** É o que a D-140 pede com o menor desvio: bancos não muda de nome em lugar nenhum que o
+usuário vê, a `ddm` fica pronta para receber o CMR e o índice de solvência alvo sem ser duplicada, e o
+mapa é declarado pelo playbook, que é quem sabe qual campo seu faz cada papel.
+
+**Descartado.**
+- Derivar o nome da saída por sufixo: `basileia_alvo_aplicada` sairia `basileia_alvo_aplicado`, e o
+  resultado não seria o da main.
+- Deixar a saída com os nomes da engine: a D-140 manda o resultado mostrar os nomes do playbook.
+- Nomes de banco escritos no comando: quem declara o mapa seria o comando, e não o playbook.
+- Trocar o nome da engine pelo do playbook dentro do texto da mensagem: um nome que é prefixo de outro,
+  ou um rótulo com índice, sairia errado sem ninguém ver.
+- Ignorar as três versões no teste: o teste deixaria de dizer que elas mudaram, e por quê.
+- Não subir a versão da engine: fere o RF-505.
+- Mapa obrigatório em todo playbook que habilita `ddm`: obrigaria `transmissao-energia-b3` a inventar
+  a correspondência.
