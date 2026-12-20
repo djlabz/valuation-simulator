@@ -4179,6 +4179,8 @@ por companhia, na mesma data-base e no mesmo padrão contábil.
 **O que muda.** Nada até a sonda. A sonda cria `seguradoras-b3`, o mapa de campos, as premissas S1 a
 S4, o validador R-3xx e os testes, e sobe a versão dos requisitos.
 
+## Sessão de 20/12/2026
+
 ### D-141. A `ddm` com nomes pelo papel: os seis nomes, o mapa `campos_da_engine` no playbook, a tradução pelo campo no comando e o que "idêntico" quer dizer (aplica o item 1 da D-140)
 
 **Decisão.** Aprovada pelo curador em 20/12/2026, na abertura da PR A da sonda de seguradoras.
