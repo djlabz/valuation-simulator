@@ -2970,3 +2970,64 @@ describe('D-142, o grupo opcional do mapa e os múltiplos bloqueados nulos', () 
     expect(Playbook.safeParse(semMotivo).success).toBe(false)
   })
 })
+
+/**
+ * Revisão do PR 41. As listas de papéis são `as const`, que só vale no TypeScript.
+ * Em runtime quem importava a lista conseguia editá-la, em qualquer nível, e a
+ * checagem do grupo opcional lê a lista a cada playbook: com ela vazia, o mapa pela
+ * metade deixava de ser recusado.
+ */
+describe('as listas de papéis do schema de playbook não são editáveis em runtime', () => {
+  type Papeis = Record<string, unknown> & { ddm: { entrada: string[]; resultado: string[] } }
+  const EDICOES: [string, (papeis: Papeis) => void][] = [
+    ['acrescentar uma engine', (papeis) => void (papeis['outra'] = { entrada: [], resultado: [] })],
+    ['tirar a ddm', (papeis) => void delete (papeis as Record<string, unknown>)['ddm']],
+    ['trocar a lista de entrada', (papeis) => void (papeis.ddm.entrada = [])],
+    ['trocar a lista de resultado', (papeis) => void (papeis.ddm.resultado = [])],
+    ['acrescentar um papel de entrada', (papeis) => void papeis.ddm.entrada.push('x')],
+    ['trocar um papel de entrada', (papeis) => void (papeis.ddm.entrada[0] = 'x')],
+    ['tirar um papel de resultado', (papeis) => void papeis.ddm.resultado.pop()],
+    ['esvaziar os papéis de resultado', (papeis) => void (papeis.ddm.resultado.length = 0)],
+  ]
+
+  // contra o código sem o congelamento a edição passa: desfaz, para não contaminar os outros testes
+  function desfazer(editavel: Papeis, original: Papeis): void {
+    if (!Object.isFrozen(editavel)) {
+      for (const chave of Object.keys(editavel)) if (!(chave in original)) delete editavel[chave]
+      if (editavel.ddm === undefined) editavel.ddm = { entrada: [], resultado: [] }
+    }
+    for (const parte of ['entrada', 'resultado'] as const) {
+      if (!Object.isFrozen(editavel.ddm) && !Array.isArray(editavel.ddm[parte])) editavel.ddm[parte] = []
+      const lista = editavel.ddm[parte]
+      if (!Object.isFrozen(lista)) lista.splice(0, lista.length, ...original.ddm[parte])
+    }
+  }
+
+  it.each([
+    [
+      'PAPEIS_OPCIONAIS_DA_ENGINE',
+      PAPEIS_OPCIONAIS_DA_ENGINE,
+      {
+        ddm: {
+          entrada: ['capital_disponivel_inicial'],
+          resultado: ['ajuste_capital_disponivel_aplicado', 'capital_disponivel_fim'],
+        },
+      },
+    ],
+  ])('%s: nenhuma edição passa, em nenhum nível, e a lista fica como era', (_nome, papeis, esperado) => {
+    const editavel = papeis as unknown as Papeis
+    const original = structuredClone(editavel)
+    try {
+      for (const [edicao, editar] of EDICOES) {
+        expect(() => editar(editavel), edicao).toThrow(TypeError)
+        expect(papeis, edicao).toEqual(esperado)
+      }
+      expect(Object.isFrozen(papeis)).toBe(true)
+      expect(Object.isFrozen(papeis.ddm)).toBe(true)
+      expect(Object.isFrozen(papeis.ddm.entrada)).toBe(true)
+      expect(Object.isFrozen(papeis.ddm.resultado)).toBe(true)
+    } finally {
+      desfazer(editavel, original)
+    }
+  })
+})
