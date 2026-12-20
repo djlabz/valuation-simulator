@@ -275,13 +275,16 @@ export const PAPEIS_DA_ENGINE = {
  * um papel do grupo dá nome a todos. Na ddm é o capital disponível, que em
  * seguradoras-b3 é o PLA; bancos-b3 não declara o grupo. O mesmo teste do comando de
  * cálculo afirma que a lista é a da engine.
+ *
+ * Congelada nos três níveis (revisão do PR 41): `as const` só vale no TypeScript, e a
+ * checagem do grupo lê a lista a cada playbook.
  */
-export const PAPEIS_OPCIONAIS_DA_ENGINE = {
-  ddm: {
-    entrada: ['capital_disponivel_inicial'],
-    resultado: ['ajuste_capital_disponivel_aplicado', 'capital_disponivel_fim'],
-  },
-} as const
+export const PAPEIS_OPCIONAIS_DA_ENGINE = Object.freeze({
+  ddm: Object.freeze({
+    entrada: Object.freeze(['capital_disponivel_inicial'] as const),
+    resultado: Object.freeze(['ajuste_capital_disponivel_aplicado', 'capital_disponivel_fim'] as const),
+  }),
+})
 
 const NOME_DE_CAMPO = /^[a-z][a-z0-9_]*$/
 
