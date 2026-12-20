@@ -2531,8 +2531,8 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
         heuristicas: [],
       },
     ],
-    // D-142: seguradoras-b3 nasce só com os itens de escopo geral, pelos quatro
-    // conceitos que declara. Nenhum item de lista o cita ainda
+    // D-142: seguradoras-b3 nasce com os itens de escopo geral, pelos quatro conceitos
+    // que declara, e os itens de lista entram um a um, por aprovação do curador
     'seguradoras-b3': [
       {
         mecanismos: ordenar([
@@ -2543,6 +2543,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
           ['M-008', 'crescimento_perpetuidade', 'conceito'],
           ['M-009', 'crescimento_perpetuidade', 'conceito'],
           ['M-012', 'horizonte_anos', 'conceito'],
+          ['M-005', null, 'lista'],
           ['M-020', 'roe_projetado_por_ano', 'conceito'],
         ]),
         heuristicas: [],
