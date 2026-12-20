@@ -19,7 +19,7 @@
  */
 export const BANCO_TRES_ANOS = {
   patrimonio_liquido_inicial: '100',
-  rwa_atual: '800',
+  base_exigencia_inicial: '800',
   acoes_ex_tesouraria: {
     quantidade_total: '1000',
     quantidade_tesouraria: '40',
@@ -28,8 +28,8 @@ export const BANCO_TRES_ANOS = {
   base_nominal_ou_real: 'nominal',
   horizonte_anos: 3,
   roe_projetado_por_ano: ['0.15', '0.17', '0.12'],
-  crescimento_rwa: ['0.05', '0.08', '0.06'],
-  basileia_alvo: ['0.11', '0.12', '0.12'],
+  crescimento_base_exigencia: ['0.05', '0.08', '0.06'],
+  alvo_capital: ['0.11', '0.12', '0.12'],
   custo_capital_proprio_ke: '0.13',
   crescimento_perpetuidade: '0.04',
   roe_sustentavel_projetado: '0.14',

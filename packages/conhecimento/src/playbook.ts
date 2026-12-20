@@ -257,6 +257,148 @@ function checarConceitoUnico(playbook: { premissas_do_usuario?: unknown }, ctx: 
   }
 }
 
+/**
+ * D-140, D-141: os papéis que cada engine nomeia pelo papel, e não pelo nome do
+ * campo do playbook. A lista é fechada e mora aqui porque este pacote não depende
+ * do dominio; um teste do comando de cálculo afirma que ela é igual às chaves da
+ * engine. Modelo fora daqui não tem mapa.
+ */
+export const PAPEIS_DA_ENGINE = {
+  ddm: {
+    entrada: ['base_exigencia_inicial', 'crescimento_base_exigencia', 'alvo_capital'],
+    resultado: ['base_exigencia_fim', 'crescimento_base_exigencia_aplicado', 'alvo_capital_aplicado'],
+  },
+} as const
+
+const NOME_DE_CAMPO = /^[a-z][a-z0-9_]*$/
+
+/**
+ * Um nome do mapa. Em `entrada` é o campo do playbook que faz o papel; em
+ * `resultado`, o nome com que o papel sai no arquivo de resultado, que é impresso e
+ * por isso passa pelos três filtros de texto, como o campo copiado na cobertura
+ * (RF-126). Papel sem nome reprova com a regra do mapa completo.
+ */
+const nomeDoMapa = (onde: string) =>
+  z
+    .string({
+      error: (issue) =>
+        issue.input === undefined
+          ? `RF-102, D-141: falta ${onde}. O mapa de um modelo diz qual campo faz cada papel ` +
+            'da engine, todos eles, ou não existe'
+          : `RF-102, D-141: ${onde} precisa ser texto`,
+    })
+    .regex(NOME_DE_CAMPO, {
+      error: `RF-102, D-141: ${onde} é nome de campo, com letras minúsculas, dígitos e sublinhado`,
+    })
+    .pipe(textoSemValorNemProbabilidade(onde, 'RF-102, D-141'))
+
+function parteDoMapa(papeis: readonly string[], onde: string) {
+  return z.strictObject(
+    Object.fromEntries(papeis.map((papel) => [papel, nomeDoMapa(`${onde}.${papel}`)])),
+    {
+      error:
+        `RF-102, D-141: ${onde} tem um nome para cada papel da engine, e só eles: ` +
+        `${papeis.join(', ')}`,
+    },
+  )
+}
+
+const MapaDaDdm = z.strictObject(
+  {
+    entrada: parteDoMapa(PAPEIS_DA_ENGINE.ddm.entrada, 'campos_da_engine.ddm.entrada'),
+    resultado: parteDoMapa(PAPEIS_DA_ENGINE.ddm.resultado, 'campos_da_engine.ddm.resultado'),
+  },
+  {
+    error:
+      'RF-102, D-141: o mapa de um modelo tem duas partes, entrada e resultado, as duas ' +
+      'obrigatórias',
+  },
+)
+
+/**
+ * D-140, D-141: o playbook diz, por modelo, qual campo seu faz cada papel da
+ * engine, e com que nome cada papel da saída aparece no resultado.
+ */
+export const CamposDaEngine = z.strictObject(
+  { ddm: MapaDaDdm.optional() },
+  {
+    error:
+      'RF-102, D-141: campos_da_engine aceita só modelo cuja engine nomeia campos pelo ' +
+      `papel: ${Object.keys(PAPEIS_DA_ENGINE).join(', ')}`,
+  },
+)
+
+/**
+ * D-141: o que o mapa diz tem que fechar com o resto do playbook. Regra de um
+ * arquivo só, por isso mora no schema e vale no modo arquivo. Leitura defensiva,
+ * porque roda mesmo com outro campo do playbook quebrado.
+ */
+function checarMapaDaEngine(
+  playbook: {
+    campos_da_engine?: unknown
+    modelos_habilitados?: unknown
+    inputs_obrigatorios?: unknown
+    premissas_do_usuario?: unknown
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const mapa = playbook.campos_da_engine
+  if (typeof mapa !== 'object' || mapa === null) return
+  const lista = (valor: unknown): unknown[] => (Array.isArray(valor) ? valor : [])
+  const habilitados = lista(playbook.modelos_habilitados)
+  const campos = new Set(
+    [...lista(playbook.inputs_obrigatorios), ...lista(playbook.premissas_do_usuario)]
+      .map((item) => (typeof item === 'object' && item !== null ? (item as { campo?: unknown }).campo : undefined))
+      .filter((campo): campo is string => typeof campo === 'string')
+      .map((campo) => campo.trim()),
+  )
+  for (const [modelo, doModelo] of Object.entries(mapa)) {
+    if (!Object.hasOwn(PAPEIS_DA_ENGINE, modelo)) continue
+    if (!habilitados.includes(modelo)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['campos_da_engine', modelo],
+        message:
+          `RF-102, D-141: campos_da_engine tem mapa para ${modelo}, que não está em ` +
+          'modelos_habilitados. Mapa de modelo que o playbook não habilita não é usado por ninguém',
+      })
+    }
+    if (typeof doModelo !== 'object' || doModelo === null) continue
+    for (const parte of ['entrada', 'resultado'] as const) {
+      const nomes = (doModelo as Record<string, unknown>)[parte]
+      if (typeof nomes !== 'object' || nomes === null) continue
+      const papelPorNome = new Map<string, string[]>()
+      for (const [papel, nome] of Object.entries(nomes)) {
+        if (typeof nome !== 'string') continue
+        const chave = nome.trim()
+        papelPorNome.set(chave, [...(papelPorNome.get(chave) ?? []), papel])
+        if (parte === 'entrada' && !campos.has(chave)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['campos_da_engine', modelo, parte, papel],
+            message:
+              `RF-102, D-141: campos_da_engine.${modelo}.entrada.${papel} aponta ${chave}, que não é ` +
+              'campo de inputs_obrigatorios nem de premissas_do_usuario deste playbook',
+          })
+        }
+      }
+      for (const [nome, papeis] of papelPorNome) {
+        if (papeis.length < 2) continue
+        ctx.addIssue({
+          code: 'custom',
+          path: ['campos_da_engine', modelo, parte],
+          message:
+            parte === 'entrada'
+              ? `RF-102, D-141: o campo ${nome} faz mais de um papel da engine ${modelo} ` +
+                `(${papeis.join(', ')}). Cada campo do playbook alimenta um papel só`
+              : `RF-102, D-141: o nome ${nome} sai no resultado para mais de um papel da engine ` +
+                `${modelo} (${papeis.join(', ')}). Cada papel sai com um nome só`,
+        })
+      }
+    }
+  }
+}
+
 /** RF-102: os campos que um playbook setorial precisa declarar. */
 export const Playbook = z.strictObject({
   id: texto('id', 'RF-102'),
@@ -296,11 +438,19 @@ export const Playbook = z.strictObject({
     .array(Heuristica)
     .min(1, { error: 'RF-106: a lista de heurísticas, quando existe, não pode ser vazia' })
     .nullish(),
+  // D-140, D-141: qual campo do playbook faz cada papel da engine. Opcional: só
+  // modelo cuja engine nomeia campos pelo papel tem mapa, e o comando de cálculo
+  // recusa a ddm sem ele
+  campos_da_engine: CamposDaEngine.optional(),
   fonte: texto('fonte', 'RF-102'),
   confianca: Confianca.optional(),
 }).superRefine(checarConceitoUnico, {
   // roda mesmo com outro campo quebrado, porque lê só os pares campo e conceito
   // e não depende do resto do playbook (o limite da D-073 não vale aqui)
+  when: (payload) => typeof payload.value === 'object' && payload.value !== null,
+}).superRefine(checarMapaDaEngine, {
+  // roda mesmo com outro campo quebrado, pelo mesmo motivo: lê só o mapa, os
+  // modelos e os nomes dos campos
   when: (payload) => typeof payload.value === 'object' && payload.value !== null,
 }).superRefine((playbook, ctx) => {
   // D-116: lista por ano tem o tamanho do horizonte, e o horizonte é premissa do

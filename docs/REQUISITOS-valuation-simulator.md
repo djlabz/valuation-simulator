@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.9.0
-**Data:** 15 de dezembro de 2026
+**Versão:** 2.10.0
+**Data:** 20 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.9.0:** a engine `ddm` passa a chamar a base da exigência de capital e o alvo de capital pelo papel, e o playbook declara, no bloco `campos_da_engine`, qual campo seu faz cada papel da engine e com que nome cada papel da saída aparece no resultado (D-140, D-141). O RF-102 ganha a frase do mapa, e a seção 9.2 ganha o bloco: `bancos-b3` vai para 0.9.0, sem mudar o nome de nenhum campo. O resultado do comando de cálculo continua com os nomes do playbook. Minor pelo critério da D-078: muda a estrutura do playbook. Nenhum outro item de conhecimento muda.
 
 **Alterações desde 2.8.0:** o resultado do cálculo passa a dizer o que cada camada de conhecimento trouxe, pelo RF-126, novo, e o arquivo de entrada do comando pode informar o `ativo` (D-139). O RF-203 ganha o texto da D-136: ativo sem playbook continua sem cálculo e recebe o levantamento geral, que tem comando próprio. O RF-102 passa a exigir que o `conceito` declarado em premissa de playbook seja apontado por pelo menos um item de escopo geral. Minor pelo critério da D-078: requisito novo e mudança na estrutura da entrada e do resultado do comando. Os playbooks e os demais itens de conhecimento não mudam de conteúdo.
 
@@ -210,7 +212,7 @@ O conhecimento vive em YAML versionado no repositório e é carregado no boot. O
 | ID | Requisito |
 |---|---|
 | RF-101 | Todo conhecimento é carregado e validado no boot. Arquivo malformado impede a inicialização com erro explícito |
-| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Conceito declarado tem que ser apontado por pelo menos um mecanismo de cálculo ou heurística de escopo geral, em `conceito_relacionado` (D-139). Horizonte de projeção é declarado quando o setor o deriva de fato. Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
+| RF-102 | Playbook setorial define detecção, múltiplos bloqueados, modelos habilitados, regras duras, inputs obrigatórios e premissas. Premissa pode declarar o `conceito` que representa, como taxa de desconto ou crescimento na perpetuidade, e um conceito aparece em no máximo uma premissa do playbook (D-135, D-138). Conceito declarado tem que ser apontado por pelo menos um mecanismo de cálculo ou heurística de escopo geral, em `conceito_relacionado` (D-139). Horizonte de projeção é declarado quando o setor o deriva de fato. Para modelo cuja engine nomeia campos pelo papel, o playbook declara, em `campos_da_engine`, qual campo seu faz cada papel da engine e com que nome cada papel da saída aparece no resultado (D-140, D-141). Modos de granularidade e heurísticas de leitura são opcionais e são autorados na Etapa do Conhecimento (D-071) |
 | RF-103 | Todo input obrigatório declara `onde_encontrar`, com instrução de localização na documentação da companhia. Pode declarar `ajuda`, que diz o que o campo é, com as restrições da `ajuda` de premissa (RF-112, D-131) |
 | RF-104 | Múltiplo bloqueado declara severidade (`bloqueio_total` ou `alerta`) e motivo exibível. Múltiplo bloqueado não é exibido; em seu lugar aparece o motivo |
 | RF-105 | Modo de granularidade reduzida exige aviso obrigatório exibido antes da seleção |
@@ -699,7 +701,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.8.0
+versao: 0.9.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -856,6 +858,19 @@ premissas_do_usuario:
 
 # ausência temporária: conteúdo expurgado por D-067, volta na Etapa do Conhecimento
 heuristicas_de_leitura: null
+
+# qual campo deste playbook faz cada papel da engine ddm, e com que nome cada papel
+# da saída aparece no resultado (D-140, D-141)
+campos_da_engine:
+  ddm:
+    entrada:
+      base_exigencia_inicial: rwa_atual
+      crescimento_base_exigencia: crescimento_rwa
+      alvo_capital: basileia_alvo
+    resultado:
+      base_exigencia_fim: rwa_fim
+      crescimento_base_exigencia_aplicado: crescimento_rwa_aplicado
+      alvo_capital_aplicado: basileia_alvo_aplicada
 
 fonte: "Guia de Valuation Setorial, seção 1"
 ```

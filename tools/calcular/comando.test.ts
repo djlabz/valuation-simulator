@@ -6,9 +6,16 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { executarDdm } from '../../packages/dominio/src/validadores/executar-ddm'
 import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
 import { executarComando } from './index'
-import { NATUREZA, ResultadoDoComando } from './resultado'
+import { carregarConhecimento } from './cobertura'
+import { carregarPlaybook } from './entrada'
+import { NATUREZA, esquemaDoResultadoPara } from './resultado'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
+
+// D-141: o schema do arquivo de resultado é montado pelo mapa do playbook real
+const ESQUEMA_DO_RESULTADO = esquemaDoResultadoPara(
+  carregarPlaybook(carregarConhecimento(resolve(import.meta.dirname, '..', '..')).playbooks, 'bancos-b3'),
+)
 const EXEMPLO = join(import.meta.dirname, 'exemplo-ddm-sintetico.json')
 const AGORA = new Date('2026-11-28T12:00:00Z')
 
@@ -49,16 +56,36 @@ function resultadosEm(raiz: string): string[] {
 }
 
 describe('o comando no exemplo', () => {
-  it('grava um resultado que passa pelo próprio schema e traz o resultado da engine sem alteração', () => {
+  it('grava um resultado que passa pelo próprio schema e traz o resultado da engine, só com os nomes do playbook', () => {
     const raiz = raizTemporaria()
     const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
     if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
     expect(saida.arquivo).toMatch(/^analises\/20261128-120000-bancos-b3-ddm-[0-9a-f]{8}\.resultado\.json$/)
-    const gravado = ResultadoDoComando.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
-    expect(gravado.resultado).toEqual(executarDdm(BANCO_TRES_ANOS))
+    const gravado = ESQUEMA_DO_RESULTADO.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
+    // D-141: o resultado da engine, com as três chaves de cada ano pelo nome do
+    // playbook e nada mais mudado
+    const daEngine = executarDdm(BANCO_TRES_ANOS)
+    const { anos: anosGravados, ...restoGravado } = gravado.resultado as typeof daEngine
+    const { anos: anosDaEngine, ...restoDaEngine } = daEngine
+    expect(restoGravado).toEqual(restoDaEngine)
+    expect(anosGravados.length).toBe(3)
+    anosDaEngine.forEach((ano, i) => {
+      const {
+        base_exigencia_fim,
+        crescimento_base_exigencia_aplicado,
+        alvo_capital_aplicado,
+        ...restoDoAno
+      } = ano
+      expect(anosGravados[i]).toEqual({
+        ...restoDoAno,
+        rwa_fim: base_exigencia_fim,
+        crescimento_rwa_aplicado: crescimento_base_exigencia_aplicado,
+        basileia_alvo_aplicada: alvo_capital_aplicado,
+      })
+    })
     expect(gravado.natureza).toBe(NATUREZA)
-    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.8.0' })
-    expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.1.0' })
+    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.9.0' })
+    expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.2.0' })
     expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-102', 'R-103'])
     expect(gravado.premissas_do_usuario.origem).toBe('informado pelo usuário')
   })

@@ -2576,3 +2576,152 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
     ]).toEqual([20, 10, 8, 17])
   })
 })
+
+describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
+  type Mapa = { entrada: Record<string, unknown>; resultado: Record<string, unknown> }
+  /** O bancos-b3 real, para cada caso mexer numa coisa só. */
+  const bancos = () =>
+    carregar(join(CONHECIMENTO, 'playbooks', 'bancos-b3.yaml')) as Record<string, unknown> & {
+      campos_da_engine: Record<string, unknown> & { ddm: Mapa }
+      modelos_habilitados: string[]
+    }
+  const erros = (pb: unknown) => mensagensDe(Playbook.safeParse(pb))
+
+  it('prova B: o bancos-b3 real passa, e playbook sem o mapa também', () => {
+    expect(erros(bancos())).toEqual([])
+    const { campos_da_engine: _, ...semMapa } = bancos()
+    expect(erros(semMapa)).toEqual([])
+    expect(erros(carregar(join(CONHECIMENTO, 'playbooks', 'commodities-b3.yaml')))).toEqual([])
+  })
+
+  it('mapa para modelo que o playbook não habilita', () => {
+    const pb = bancos()
+    pb.modelos_habilitados = ['excess_return']
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: campos_da_engine tem mapa para ddm, que não está em modelos_habilitados. ' +
+        'Mapa de modelo que o playbook não habilita não é usado por ninguém',
+    ])
+  })
+
+  it('mapa para modelo cuja engine não nomeia campos pelo papel', () => {
+    const pb = bancos()
+    pb.campos_da_engine['fcff_por_concessao'] = { entrada: {}, resultado: {} }
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: campos_da_engine aceita só modelo cuja engine nomeia campos pelo papel: ddm',
+    ])
+  })
+
+  it('papel a mais, na entrada e no resultado', () => {
+    for (const parte of ['entrada', 'resultado'] as const) {
+      const pb = bancos()
+      pb.campos_da_engine.ddm[parte]['rwa_medio'] = 'rwa_atual'
+      const papeis =
+        parte === 'entrada'
+          ? 'base_exigencia_inicial, crescimento_base_exigencia, alvo_capital'
+          : 'base_exigencia_fim, crescimento_base_exigencia_aplicado, alvo_capital_aplicado'
+      expect(erros(pb), parte).toEqual([
+        `RF-102, D-141: campos_da_engine.ddm.${parte} tem um nome para cada papel da engine, e só ` +
+          `eles: ${papeis}`,
+      ])
+    }
+  })
+
+  it('papel faltando: o mapa de um modelo está completo ou não existe', () => {
+    const pb = bancos()
+    delete pb.campos_da_engine.ddm.entrada['alvo_capital']
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: falta campos_da_engine.ddm.entrada.alvo_capital. O mapa de um modelo diz qual ' +
+        'campo faz cada papel da engine, todos eles, ou não existe',
+    ])
+    const semNome = bancos()
+    delete semNome.campos_da_engine.ddm.resultado['alvo_capital_aplicado']
+    expect(erros(semNome)[0]).toContain('falta campos_da_engine.ddm.resultado.alvo_capital_aplicado')
+  })
+
+  it('parte faltando, e chave fora de entrada e resultado', () => {
+    const semResultado = bancos()
+    delete (semResultado.campos_da_engine.ddm as Partial<Mapa>).resultado
+    expect(erros(semResultado)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.resultado tem um nome para cada papel da engine, e só ' +
+        'eles: base_exigencia_fim, crescimento_base_exigencia_aplicado, alvo_capital_aplicado',
+    ])
+    const comOutra = bancos()
+    ;(comOutra.campos_da_engine.ddm as Record<string, unknown>)['saida'] = {}
+    expect(erros(comOutra)).toEqual([
+      'RF-102, D-141: o mapa de um modelo tem duas partes, entrada e resultado, as duas obrigatórias',
+    ])
+  })
+
+  it('entrada que aponta campo que o playbook não tem', () => {
+    const pb = bancos()
+    pb.campos_da_engine.ddm.entrada['base_exigencia_inicial'] = 'rwa_medio'
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.entrada.base_exigencia_inicial aponta rwa_medio, que não é ' +
+        'campo de inputs_obrigatorios nem de premissas_do_usuario deste playbook',
+    ])
+  })
+
+  it('o mesmo campo do playbook em dois papéis', () => {
+    const pb = bancos()
+    pb.campos_da_engine.ddm.entrada['alvo_capital'] = 'crescimento_rwa'
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: o campo crescimento_rwa faz mais de um papel da engine ddm ' +
+        '(crescimento_base_exigencia, alvo_capital). Cada campo do playbook alimenta um papel só',
+    ])
+  })
+
+  it('o mesmo nome de resultado para dois papéis', () => {
+    const pb = bancos()
+    pb.campos_da_engine.ddm.resultado['alvo_capital_aplicado'] = 'rwa_fim'
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: o nome rwa_fim sai no resultado para mais de um papel da engine ddm ' +
+        '(base_exigencia_fim, alvo_capital_aplicado). Cada papel sai com um nome só',
+    ])
+  })
+
+  it('nome que não é identificador, ou que não passa pelos filtros de texto', () => {
+    for (const nome of ['Basileia_Alvo', 'basileia alvo', ' rwa_fim', '1_rwa', '']) {
+      const pb = bancos()
+      pb.campos_da_engine.ddm.resultado['base_exigencia_fim'] = nome
+      expect(erros(pb), JSON.stringify(nome)).toEqual([
+        'RF-102, D-141: campos_da_engine.ddm.resultado.base_exigencia_fim é nome de campo, com ' +
+          'letras minúsculas, dígitos e sublinhado',
+      ])
+    }
+    const naoTexto = bancos()
+    naoTexto.campos_da_engine.ddm.resultado['base_exigencia_fim'] = 7
+    expect(erros(naoTexto)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.resultado.base_exigencia_fim precisa ser texto',
+    ])
+    // o nome sai impresso no resultado, e passa pelo filtro valorativo (RP-004)
+    const valorativo = bancos()
+    valorativo.campos_da_engine.ddm.resultado['base_exigencia_fim'] = 'barato'
+    const achados = erros(valorativo)
+    expect(achados.length).toBe(1)
+    expect(achados[0]).toContain('RF-102, D-141, RP-004, D-061')
+    expect(achados[0]).toContain('campos_da_engine.ddm.resultado.base_exigencia_fim')
+  })
+
+  it('roda mesmo com outro campo do playbook quebrado', () => {
+    // erro de tipo, que aborta o parse: sem o when, a checagem do mapa não rodaria aqui
+    const pb = { ...bancos(), versao: 7 }
+    pb.campos_da_engine.ddm.entrada['base_exigencia_inicial'] = 'rwa_medio'
+    const achados = erros(pb)
+    expect(achados.length).toBe(2)
+    expect(achados).toContain(
+      'RF-102, D-141: campos_da_engine.ddm.entrada.base_exigencia_inicial aponta rwa_medio, que não é ' +
+        'campo de inputs_obrigatorios nem de premissas_do_usuario deste playbook',
+    )
+  })
+
+  it('dois campos para o mesmo papel são chave repetida, e a leitura do arquivo recusa', () => {
+    const arquivo = join(FIXTURES, 'playbooks', 'mapa-papel-repetido.yaml')
+    const achados = mensagens(arquivo, 'playbooks')
+    expect(achados.length).toBe(1)
+    expect(achados[0]).toContain('RF-101: YAML malformado, Map keys must be unique')
+    expect(achados[0]).toContain('alvo_capital: premissa_c')
+    // prova B: sem a linha repetida, a fixture passa
+    const semRepetida = readFileSync(arquivo, 'utf8').replace('      alvo_capital: premissa_c\n', '')
+    expect(mensagensDe(Playbook.safeParse(parseYaml(semRepetida)))).toEqual([])
+  })
+})

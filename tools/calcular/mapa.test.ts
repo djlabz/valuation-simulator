@@ -1,0 +1,322 @@
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { PAPEIS_DA_ENGINE } from '@valuation/conhecimento'
+import {
+  AnoDoResultado,
+  EntradaDdm,
+  PAPEIS_DE_ENTRADA_DDM,
+  PAPEIS_DE_RESULTADO_DDM,
+  executarDdm,
+} from '@valuation/dominio'
+import { afterEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
+import { carregarConhecimento } from './cobertura'
+import { ErroDeEntrada, type Playbook, carregarPlaybook } from './entrada'
+import { executarComando } from './index'
+import { traducaoDaDdm } from './mapa'
+
+const RAIZ = resolve(import.meta.dirname, '..', '..')
+const EXEMPLO = join(import.meta.dirname, 'exemplo-ddm-sintetico.json')
+const AGORA = new Date('2026-12-20T12:00:00Z')
+const bancos = (): Playbook => carregarPlaybook(carregarConhecimento(RAIZ).playbooks, 'bancos-b3')
+
+const pastas: string[] = []
+afterEach(() => {
+  for (const pasta of pastas.splice(0)) rmSync(pasta, { recursive: true, force: true })
+})
+
+function raizTemporaria(): string {
+  const raiz = mkdtempSync(join(tmpdir(), 'mapa-'))
+  pastas.push(raiz)
+  cpSync(join(RAIZ, 'conhecimento'), join(raiz, 'conhecimento'), { recursive: true })
+  const premissas = 'docs/premissas-de-interpretacao-ddm.md'
+  mkdirSync(dirname(join(raiz, premissas)), { recursive: true })
+  copyFileSync(join(RAIZ, premissas), join(raiz, premissas))
+  return raiz
+}
+
+function exemplo(): Record<string, any> {
+  return JSON.parse(readFileSync(EXEMPLO, 'utf8'))
+}
+
+/** O erro que a tradução lança, como o comando o reportaria: ErroDeEntrada ou ZodError. */
+function erroDe(acao: () => unknown): { caminho: string; mensagem: string }[] {
+  try {
+    acao()
+  } catch (erro) {
+    if (erro instanceof ErroDeEntrada) return erro.problemas
+    if (erro instanceof z.ZodError) {
+      return erro.issues.map((i) => ({ caminho: i.path.map(String).join('.'), mensagem: i.message }))
+    }
+    if (erro instanceof TypeError || erro instanceof RangeError) return [{ caminho: '(calculo)', mensagem: erro.message }]
+    throw erro
+  }
+  throw new Error('esperava erro, e passou')
+}
+
+describe('D-141, a lista fechada de papéis do conhecimento é a da engine', () => {
+  it('os mesmos papéis, na mesma ordem, e só a ddm tem mapa', () => {
+    expect(Object.keys(PAPEIS_DA_ENGINE)).toEqual(['ddm'])
+    expect([...PAPEIS_DA_ENGINE.ddm.entrada]).toEqual([...PAPEIS_DE_ENTRADA_DDM])
+    expect([...PAPEIS_DA_ENGINE.ddm.resultado]).toEqual([...PAPEIS_DE_RESULTADO_DDM])
+  })
+
+  it('cada papel é chave da engine: os de entrada na entrada, os de resultado em cada ano', () => {
+    for (const papel of PAPEIS_DE_ENTRADA_DDM) expect(Object.keys(EntradaDdm.shape)).toContain(papel)
+    for (const papel of PAPEIS_DE_RESULTADO_DDM) expect(Object.keys(AnoDoResultado.shape)).toContain(papel)
+  })
+})
+
+/**
+ * As mensagens de erro de bancos-b3 saem iguais às da main (D-141, item 5). Os
+ * valores esperados foram copiados da saída do comando da main, no commit b459541,
+ * rodado sobre estas mesmas variações do exemplo, em 20/12/2026.
+ */
+describe('D-141, os erros de bancos-b3 saem com os nomes do playbook, iguais aos da main', () => {
+  const ondeEncontrar = (campo: string) =>
+    bancos().inputs_obrigatorios.find((i) => i.campo === campo)?.onde_encontrar as string
+  const premissaAusente =
+    'RF-401: premissa obrigatória não preenchida. O cálculo fica bloqueado, e o comando não preenche premissa (RP-003)'
+  const CASOS: [string, (e: Record<string, any>) => void, () => unknown][] = [
+    ['rwa_atual zero', (e) => (e.fatos.rwa_atual.valor = '0'), () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'rwa_atual', mensagem: 'rwa_atual: esperava valor maior que zero, recebi "0"' }],
+    })],
+    ['rwa_atual que não é decimal', (e) => (e.fatos.rwa_atual.valor = 'abc'), () => ({
+      erro: 'calculo',
+      mensagem:
+        'campo "rwa_atual (Money<\'BRL\'>)": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
+    })],
+    ['rwa_atual em number', (e) => (e.fatos.rwa_atual.valor = 800), () => ({
+      erro: 'entrada',
+      problemas: [
+        { caminho: 'fatos.rwa_atual.valor', mensagem: 'rwa_atual: esperava texto decimal entre aspas, nunca number (D-045)' },
+      ],
+    })],
+    ['rwa_atual ausente', (e) => delete e.fatos.rwa_atual, () => ({
+      erro: 'entrada',
+      problemas: [
+        { caminho: 'fatos.rwa_atual', mensagem: `RF-302, RF-304: fato ausente. Onde encontrar: ${ondeEncontrar('rwa_atual')}` },
+      ],
+    })],
+    ['crescimento_rwa com tamanho errado', (e) => (e.premissas_do_usuario.crescimento_rwa = ['0.05', '0.08']), () => ({
+      erro: 'entrada',
+      problemas: [
+        {
+          caminho: 'crescimento_rwa',
+          mensagem:
+            'D-114, D-116: crescimento_rwa tem 2 valores e o horizonte tem 3 anos. É um valor por ano, e a engine não completa nem corta a lista',
+        },
+      ],
+    })],
+    ['crescimento_rwa com índice que não é decimal', (e) => (e.premissas_do_usuario.crescimento_rwa = ['0.05', 'x', '0.06']), () => ({
+      erro: 'calculo',
+      mensagem: 'campo "crescimento_rwa[1]": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "x"',
+    })],
+    ['crescimento_rwa com number', (e) => (e.premissas_do_usuario.crescimento_rwa = ['0.05', 0.08, '0.06']), () => ({
+      erro: 'entrada',
+      problemas: [
+        {
+          caminho: 'premissas_do_usuario.crescimento_rwa.1',
+          mensagem: 'crescimento_rwa: esperava texto decimal entre aspas, nunca number (D-045)',
+        },
+      ],
+    })],
+    ['basileia_alvo com índice que não é decimal', (e) => (e.premissas_do_usuario.basileia_alvo = ['0.11', '0.12', '1,2']), () => ({
+      erro: 'calculo',
+      mensagem: 'campo "basileia_alvo[2]": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "1,2"',
+    })],
+    ['basileia_alvo com tamanho errado', (e) => (e.premissas_do_usuario.basileia_alvo = ['0.11']), () => ({
+      erro: 'entrada',
+      problemas: [
+        {
+          caminho: 'basileia_alvo',
+          mensagem:
+            'D-114, D-116: basileia_alvo tem 1 valores e o horizonte tem 3 anos. É um valor por ano, e a engine não completa nem corta a lista',
+        },
+      ],
+    })],
+    ['basileia_alvo ausente', (e) => delete e.premissas_do_usuario.basileia_alvo, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'premissas_do_usuario.basileia_alvo', mensagem: premissaAusente }],
+    })],
+    ['basileia_alvo no grupo errado', (e) => {
+      e.fatos.basileia_alvo = e.premissas_do_usuario.basileia_alvo
+      delete e.premissas_do_usuario.basileia_alvo
+    }, () => ({
+      erro: 'entrada',
+      problemas: [
+        { caminho: 'fatos.basileia_alvo', mensagem: 'D-123: o campo está no grupo errado, ele vai em premissas_do_usuario' },
+        { caminho: 'premissas_do_usuario.basileia_alvo', mensagem: premissaAusente },
+      ],
+    })],
+  ]
+
+  for (const [nome, alterar, esperado] of CASOS) {
+    it(nome, () => {
+      const raiz = raizTemporaria()
+      const e = exemplo()
+      alterar(e)
+      const arquivo = join(raiz, 'entrada.json')
+      writeFileSync(arquivo, JSON.stringify(e))
+      const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+      expect(saida.ok).toBe(false)
+      if (saida.ok) return
+      expect(saida.erro).toEqual(esperado())
+      // e nenhum nome da engine vaza para quem informou os nomes do playbook
+      const texto = JSON.stringify(saida.erro)
+      for (const papel of [...PAPEIS_DE_ENTRADA_DDM, ...PAPEIS_DE_RESULTADO_DDM]) expect(texto).not.toContain(papel)
+      expect(readdirSync(raiz)).not.toContain('analises')
+    })
+  }
+})
+
+describe('D-141, o resultado sai com os nomes do playbook, chave por chave', () => {
+  const doAno = () => {
+    const r = traducaoDaDdm(bancos()).paraOResultado(executarDdm(BANCO_TRES_ANOS))
+    return Object.keys((r['anos'] as object[])[0] as object)
+  }
+
+  it('basileia_alvo_aplicada, no feminino, e não basileia_alvo_aplicado, que o prefixo comum daria', () => {
+    expect(doAno()).toContain('basileia_alvo_aplicada')
+    expect(doAno()).not.toContain('basileia_alvo_aplicado')
+  })
+
+  it('as chaves de cada ano são as da main, na ordem da main', () => {
+    const daMain = JSON.parse(
+      readFileSync(join(import.meta.dirname, 'equivalencia', 'resultado-main-b459541.json'), 'utf8'),
+    ) as { resultado: { anos: object[] } }
+    expect(doAno()).toEqual(Object.keys(daMain.resultado.anos[0] as object))
+  })
+
+  it('nenhum papel da engine sobra no resultado traduzido', () => {
+    const texto = JSON.stringify(traducaoDaDdm(bancos()).paraOResultado(executarDdm(BANCO_TRES_ANOS)))
+    for (const papel of [...PAPEIS_DE_ENTRADA_DDM, ...PAPEIS_DE_RESULTADO_DDM]) expect(texto).not.toContain(papel)
+  })
+})
+
+/**
+ * Um playbook sintético com outros nomes, só em memória e sem conteúdo de
+ * conhecimento: os campos do bancos-b3 trocados por nomes de teste, que são
+ * prefixo uns dos outros de propósito. Uma tradução por troca de texto confundiria
+ * `alvo` com `alvo_aplicada`, e `cresc` com `cresc_base`.
+ */
+function sintetico(): Playbook {
+  const pb = structuredClone(bancos())
+  const troca: Record<string, string> = { rwa_atual: 'base', crescimento_rwa: 'cresc', basileia_alvo: 'alvo' }
+  for (const i of pb.inputs_obrigatorios) i.campo = troca[i.campo] ?? i.campo
+  for (const p of pb.premissas_do_usuario) p.campo = troca[p.campo] ?? p.campo
+  pb.campos_da_engine = {
+    ddm: {
+      entrada: { base_exigencia_inicial: 'base', crescimento_base_exigencia: 'cresc', alvo_capital: 'alvo' },
+      resultado: {
+        base_exigencia_fim: 'base_fim',
+        crescimento_base_exigencia_aplicado: 'cresc_base',
+        alvo_capital_aplicado: 'alvo_aplicada',
+      },
+    },
+  }
+  return pb
+}
+
+function entradaSintetica(): Record<string, unknown> {
+  const { base_exigencia_inicial, crescimento_base_exigencia, alvo_capital, ...resto } = structuredClone(
+    BANCO_TRES_ANOS,
+  ) as unknown as Record<string, unknown>
+  return { ...resto, base: base_exigencia_inicial, cresc: crescimento_base_exigencia, alvo: alvo_capital }
+}
+
+describe('D-141, a tradução vale para qualquer mapa, pelo campo', () => {
+  it('a entrada com os outros nomes chega à engine igual à fixture', () => {
+    expect(traducaoDaDdm(sintetico()).paraAEngine(entradaSintetica())).toEqual(BANCO_TRES_ANOS)
+  })
+
+  it('o resultado sai com os outros nomes, na ordem da engine', () => {
+    const r = traducaoDaDdm(sintetico()).paraOResultado(executarDdm(BANCO_TRES_ANOS))
+    const ano = (r['anos'] as Record<string, unknown>[])[0] as Record<string, unknown>
+    expect(Object.keys(ano).slice(0, 6)).toEqual(['ano', 'roe_aplicado', 'cresc_base', 'alvo_aplicada', 'pl_inicio', 'base_fim'])
+    expect(ano['alvo_aplicada']).toBe('0.11')
+    expect(ano['base_fim']).toBe('840')
+  })
+
+  it('o erro da lista sai com o nome do mapa, e o rótulo com índice também', () => {
+    const t = traducaoDaDdm(sintetico())
+    const curta = { ...entradaSintetica(), alvo: ['0.11'] }
+    expect(erroDe(() => t.paraAEngine(curta))).toEqual([
+      {
+        caminho: 'alvo',
+        mensagem:
+          'D-114, D-116: alvo tem 1 valores e o horizonte tem 3 anos. É um valor por ano, e a engine não completa nem corta a lista',
+      },
+    ])
+    const comIndice = { ...entradaSintetica(), cresc: ['0.05', 'x', '0.06'] }
+    expect(erroDe(() => t.paraAEngine(comIndice))).toEqual([
+      {
+        caminho: '(calculo)',
+        mensagem: 'campo "cresc[1]": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "x"',
+      },
+    ])
+    const zero = { ...entradaSintetica(), base: '0' }
+    expect(erroDe(() => t.paraAEngine(zero))).toEqual([
+      { caminho: 'base', mensagem: 'base: esperava valor maior que zero, recebi "0"' },
+    ])
+  })
+})
+
+describe('D-141, item 4, o que o comando recusa antes de calcular', () => {
+  it('playbook que habilita a ddm sem o mapa', () => {
+    const pb = bancos()
+    delete pb.campos_da_engine
+    expect(erroDe(() => traducaoDaDdm(pb))).toEqual([
+      {
+        caminho: 'playbook',
+        mensagem:
+          'playbook bancos-b3: D-140, D-141: habilita a ddm e não diz, em campos_da_engine, qual campo seu ' +
+          'faz cada papel da engine. Sem o mapa o comando não calcula',
+      },
+    ])
+  })
+
+  it('pelo comando: playbook sem o mapa passa na validação da base, e o comando não calcula nem grava', () => {
+    const raiz = raizTemporaria()
+    const caminho = join(raiz, 'conhecimento', 'playbooks', 'bancos-b3.yaml')
+    const texto = readFileSync(caminho, 'utf8')
+    const inicio = texto.indexOf('# qual campo deste playbook faz cada papel')
+    const fim = texto.indexOf('fonte: ')
+    expect(inicio).toBeGreaterThan(-1)
+    writeFileSync(caminho, texto.slice(0, inicio) + texto.slice(fim))
+    const saida = executarComando({ raiz, arquivoDeEntrada: EXEMPLO, agora: AGORA })
+    expect(saida.ok).toBe(false)
+    if (saida.ok) return
+    expect(saida.erro.erro).toBe('entrada')
+    expect(JSON.stringify(saida.erro)).toContain('D-140, D-141: habilita a ddm e não diz')
+    expect(readdirSync(raiz)).not.toContain('analises')
+  })
+
+  it('mapa que faz um campo do playbook alimentar dois campos da engine', () => {
+    const pb = bancos()
+    ;(pb.campos_da_engine?.ddm?.entrada as Record<string, string>)['alvo_capital'] = 'patrimonio_liquido_inicial'
+    expect(erroDe(() => traducaoDaDdm(pb))).toEqual([
+      {
+        caminho: 'playbook',
+        mensagem:
+          'playbook bancos-b3: D-141: o nome patrimonio_liquido_inicial seria dado a dois campos da engine ' +
+          'ddm, e cada campo do playbook alimenta um campo só da engine',
+      },
+    ])
+  })
+
+  it('nome de resultado igual a outra chave do ano', () => {
+    const pb = bancos()
+    ;(pb.campos_da_engine?.ddm?.resultado as Record<string, string>)['alvo_capital_aplicado'] = 'lucro'
+    expect(erroDe(() => traducaoDaDdm(pb))).toEqual([
+      {
+        caminho: 'playbook',
+        mensagem:
+          'playbook bancos-b3: D-141: o nome lucro seria dado a duas chaves de cada ano do resultado da engine ddm',
+      },
+    ])
+  })
+})

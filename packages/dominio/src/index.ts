@@ -8,7 +8,9 @@
  * A porta exporta o caminho validado, e não a engine crua (D-124): calcularDdm e
  * calcularFcffPorConcessao ficam de fora, para nenhum consumidor da porta, o
  * comando de cálculo hoje e o servidor MCP depois, ter um caminho que pula regra
- * dura (RF-507, RF-508). A fcff fica sem entrada pública de cálculo até existir o
+ * dura (RF-507, RF-508). Os esquemas com outros nomes e a conferência da
+ * conversão da entrada (D-141) não calculam: servem ao comando para dizer o erro
+ * com o nome do playbook antes do ponto único. A fcff fica sem entrada pública de cálculo até existir o
  * ponto único dela, com R-001, R-002 e R-003. Os testes importam as engines pelo
  * caminho relativo.
  */
@@ -19,9 +21,20 @@ export {
   BaseNominalOuReal,
   ComposicaoDaUnit,
   EntradaDdm,
+  ErroDeNomesDaDdm,
+  type NomesDaEntradaDdm,
+  type NomesDoResultadoDdm,
+  PAPEIS_DE_ENTRADA_DDM,
+  PAPEIS_DE_RESULTADO_DDM,
+  type PapelDeEntradaDdm,
+  type PapelDeResultadoDdm,
   PerpetuidadeDoResultado,
   ResultadoDdm,
   VERSAO_ENGINE_DDM,
+  chavesDoAnoDdm,
+  conferirConversaoDaEntradaDdm,
+  esquemaDeEntradaDdm,
+  esquemaDeResultadoDdm,
 } from './engines/ddm'
 export { executarDdm } from './validadores/executar-ddm'
 export { R_104, validarCrescimentoMenorQueKe } from './validadores/crescimento-menor-que-ke'

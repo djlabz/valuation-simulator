@@ -81,6 +81,13 @@ describe('o CLI sai com exit code, que é o contrato da etapa', () => {
     expect(real.saida).toContain('nenhum problema encontrado')
   })
 
+  it('recusa, no modo arquivo, o mapa com dois campos para o mesmo papel (D-141)', () => {
+    const repetido = rodar([join('conhecimento', 'fixtures-invalidas', 'playbooks', 'mapa-papel-repetido.yaml')])
+    expect(repetido.codigo).toBe(1)
+    expect(repetido.saida).toContain('Map keys must be unique')
+    expect(repetido.saida).toContain('problemas encontrados: 1')
+  })
+
   it('recusa arquivo cuja pasta não diz o tipo do item', () => {
     const { saida, codigo } = rodar([join('package.json')])
     expect(codigo).toBe(1)

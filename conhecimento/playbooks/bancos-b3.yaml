@@ -1,5 +1,5 @@
 id: bancos-b3
-versao: 0.8.0
+versao: 0.9.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -156,5 +156,18 @@ premissas_do_usuario:
 
 # ausência temporária: conteúdo expurgado por D-067, volta na Etapa do Conhecimento
 heuristicas_de_leitura: null
+
+# qual campo deste playbook faz cada papel da engine ddm, e com que nome cada papel
+# da saída aparece no resultado (D-140, D-141)
+campos_da_engine:
+  ddm:
+    entrada:
+      base_exigencia_inicial: rwa_atual
+      crescimento_base_exigencia: crescimento_rwa
+      alvo_capital: basileia_alvo
+    resultado:
+      base_exigencia_fim: rwa_fim
+      crescimento_base_exigencia_aplicado: crescimento_rwa_aplicado
+      alvo_capital_aplicado: basileia_alvo_aplicada
 
 fonte: "Guia de Valuation Setorial, seção 1"

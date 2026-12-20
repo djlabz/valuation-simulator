@@ -122,29 +122,18 @@ export interface EntradaMontada {
   premissas_do_usuario: Record<string, unknown>
 }
 
-function ehObjeto(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
-
-function caminhoDe(issue: z.core.$ZodIssue): string {
-  const caminho = issue.path.map(String).join('.')
-  return caminho === '' ? '(arquivo)' : caminho
-}
-
 /**
- * Separa os campos do playbook em fato e premissa, só os que a engine consome, e
- * monta a entrada da engine. `esquemaDaEngine` é o shape do schema de entrada da
- * engine; a função exige que cada chave dele esteja em exatamente um dos grupos do
- * playbook, senão engine e playbook descasaram e o comando para.
+ * Os campos que a engine consome, divididos pelo playbook entre fato e premissa,
+ * nos nomes do playbook. Cada campo tem que estar em exatamente um dos grupos, senão
+ * engine e playbook descasaram e o comando para. Serve à montagem da entrada e ao
+ * schema do arquivo de resultado, para os dois dividirem do mesmo jeito.
  */
-export function montarEntrada(
-  bruto: unknown,
+export function gruposDoPlaybook(
   playbook: Playbook,
-  esquemaDaEngine: Record<string, z.ZodType>,
-): EntradaMontada {
-  const consumidos = Object.keys(esquemaDaEngine)
-  const ondeEncontrar = new Map(playbook.inputs_obrigatorios.map((i) => [i.campo, i.onde_encontrar]))
-  const camposDeFato = consumidos.filter((c) => ondeEncontrar.has(c))
+  consumidos: readonly string[],
+): { camposDeFato: string[]; camposDePremissa: string[] } {
+  const deFato = new Set(playbook.inputs_obrigatorios.map((i) => i.campo))
+  const camposDeFato = consumidos.filter((c) => deFato.has(c))
   const camposDePremissa = consumidos.filter((c) =>
     playbook.premissas_do_usuario.some((p) => p.campo === c),
   )
@@ -156,6 +145,32 @@ export function montarEntrada(
         `nos dois grupos [${nosDois.join(', ')}]`,
     )
   }
+  return { camposDeFato, camposDePremissa }
+}
+
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+}
+
+function caminhoDe(issue: z.core.$ZodIssue): string {
+  const caminho = issue.path.map(String).join('.')
+  return caminho === '' ? '(arquivo)' : caminho
+}
+
+/**
+ * Separa os campos do playbook em fato e premissa, só os que a engine consome, e
+ * monta a entrada nos nomes do playbook. `esquemaDaEngine` é a forma do schema de
+ * entrada da engine já com os nomes do playbook (D-141); a função exige que cada
+ * chave dela esteja em exatamente um dos grupos do playbook, senão engine e
+ * playbook descasaram e o comando para.
+ */
+export function montarEntrada(
+  bruto: unknown,
+  playbook: Playbook,
+  esquemaDaEngine: Record<string, z.ZodType>,
+): EntradaMontada {
+  const ondeEncontrar = new Map(playbook.inputs_obrigatorios.map((i) => [i.campo, i.onde_encontrar]))
+  const { camposDeFato, camposDePremissa } = gruposDoPlaybook(playbook, Object.keys(esquemaDaEngine))
 
   if (!ehObjeto(bruto)) {
     throw new ErroDeEntrada([{ caminho: '(arquivo)', mensagem: 'esperava um objeto JSON' }])

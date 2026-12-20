@@ -1,0 +1,350 @@
+{
+  "formato": "resultado-modo-repositorio/2",
+  "natureza": "Número que a engine calculou a partir dos fatos com procedência e das premissas informadas pelo usuário. Muda quando qualquer premissa muda, e não indica ação sobre o ativo.",
+  "calculado_em": "2026-12-20T13:55:31.428Z",
+  "data_do_calculo": {
+    "data": "2026-12-20",
+    "fuso": "America/Sao_Paulo"
+  },
+  "entrada": {
+    "arquivo": "tools/calcular/exemplo-ddm-sintetico.json",
+    "sha256": "6dccb002a6e00a4752152f6701a761faff4fe76e3d83c3fff986b7088adcdbdd"
+  },
+  "integridade": {
+    "repositorio_git": false,
+    "commit": null,
+    "commit_em_branch_remota": null,
+    "codigo_ou_conhecimento_modificado": null,
+    "arquivos_modificados": [],
+    "arquivos_com_alteracao_escondida": [],
+    "arquivos_com_conteudo_diferente_do_commit": [],
+    "marcacoes": [
+      "INTEGRIDADE NÃO VERIFICÁVEL: o comando não está rodando dentro de um repositório git, ou o git não está instalado (D-122)"
+    ]
+  },
+  "ativo": null,
+  "playbook": {
+    "id": "bancos-b3",
+    "versao": "0.8.0"
+  },
+  "modelo": "ddm",
+  "cobertura_por_camada": [
+    {
+      "camada": "geral",
+      "consultada": true,
+      "situacao": "Consultada. Os itens listados são os mecanismos de cálculo e as heurísticas de escopo geral que se aplicam ao playbook e ao modelo deste cálculo.",
+      "itens": [
+        {
+          "tipo": "mecanismo",
+          "id": "M-001",
+          "campo": null
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-002",
+          "campo": null
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-003",
+          "campo": "custo_capital_proprio_ke"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-004",
+          "campo": null
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-006",
+          "campo": "horizonte_anos"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-007",
+          "campo": "horizonte_anos"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-008",
+          "campo": "crescimento_perpetuidade"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-009",
+          "campo": "crescimento_perpetuidade"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-011",
+          "campo": null
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-012",
+          "campo": "horizonte_anos"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-013",
+          "campo": "custo_capital_proprio_ke"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-014",
+          "campo": "custo_capital_proprio_ke"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-018",
+          "campo": "custo_capital_proprio_ke"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-020",
+          "campo": "roe_projetado_por_ano"
+        }
+      ]
+    },
+    {
+      "camada": "playbook",
+      "consultada": true,
+      "situacao": "Consultada. Os itens listados são os mecanismos de cálculo e as heurísticas que a base liga a este playbook pelo nome, e as heurísticas escritas dentro do playbook.",
+      "itens": [
+        {
+          "tipo": "heuristica",
+          "id": "H-001",
+          "campo": "roe_projetado_por_ano"
+        },
+        {
+          "tipo": "heuristica",
+          "id": "H-002",
+          "campo": "crescimento_rwa"
+        },
+        {
+          "tipo": "heuristica",
+          "id": "H-003",
+          "campo": "roe_projetado_por_ano"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-005",
+          "campo": null
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-010",
+          "campo": "crescimento_perpetuidade"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-015",
+          "campo": "crescimento_rwa"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-016",
+          "campo": "basileia_alvo"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-017",
+          "campo": "custo_capital_proprio_ke"
+        },
+        {
+          "tipo": "mecanismo",
+          "id": "M-019",
+          "campo": "crescimento_rwa"
+        }
+      ]
+    },
+    {
+      "camada": "nota_de_ativo",
+      "consultada": false,
+      "situacao": "Não consultada: o arquivo de entrada não informou o ativo. Sem o ativo o comando não procura registro por ticker, e isso não diz se a base tem ou não tem registro.",
+      "itens": []
+    },
+    {
+      "camada": "evento",
+      "consultada": false,
+      "situacao": "Não consultada: o arquivo de entrada não informou o ativo. Sem o ativo o comando não procura registro por ticker, e isso não diz se a base tem ou não tem registro.",
+      "itens": []
+    }
+  ],
+  "engine": {
+    "nome": "ddm",
+    "versao": "0.1.0"
+  },
+  "regras_duras_executadas": [
+    "R-104",
+    "R-102",
+    "R-103"
+  ],
+  "premissas_de_interpretacao": {
+    "arquivo": "docs/premissas-de-interpretacao-ddm.md",
+    "aviso": "O resultado não é confiável enquanto houver premissa BLOQUEANTE aberta (D-105).",
+    "bloqueantes_abertas": [
+      {
+        "id": "A1",
+        "titulo": "O PL faz o papel do capital regulatório",
+        "estado": "ABERTA."
+      },
+      {
+        "id": "A3",
+        "titulo": "O capital exigido incide sobre o RWA do fim do ano",
+        "estado": "ABERTA. A norma e os documentos foram abertos (D-129), e a pergunta sobre a conta da engine continua sem resposta. Mesma questão da N11 do arquivo da fcff (consolidação, contradição 7), que fala em RWA médio do período."
+      },
+      {
+        "id": "A4",
+        "titulo": "As faixas de retenção da Res. CMN 4.958 não são modeladas",
+        "estado": "ABERTA. A norma foi lida (D-129), e a pergunta sobre a engine continua sem resposta. Mesma questão da N12 do arquivo da fcff (consolidação, seção 10)."
+      },
+      {
+        "id": "A5",
+        "titulo": "Capital Complementar e Nível II aliviam a retenção, e não estão no modelo",
+        "estado": "ABERTA. Os documentos foram abertos (D-129), e a pergunta sobre a engine continua sem resposta. Mesma questão da N10 do arquivo da fcff (consolidação, contradição 6, Res. CMN 5.007/2022)."
+      }
+    ]
+  },
+  "fatos": {
+    "patrimonio_liquido_inicial": {
+      "valor": "100",
+      "procedencia": {
+        "documento": "exemplo sintético do repositório, não é documento de companhia",
+        "pagina": "não se aplica, exemplo sintético",
+        "trecho_original": "não se aplica, valor sintético igual ao da fixture BANCO_TRES_ANOS"
+      }
+    },
+    "rwa_atual": {
+      "valor": "800",
+      "procedencia": {
+        "documento": "exemplo sintético do repositório, não é documento de companhia",
+        "pagina": "não se aplica, exemplo sintético",
+        "trecho_original": "não se aplica, valor sintético igual ao da fixture BANCO_TRES_ANOS"
+      }
+    },
+    "acoes_ex_tesouraria": {
+      "valor": {
+        "quantidade_total": "1000",
+        "quantidade_tesouraria": "40",
+        "composicao_unit": {
+          "acoes_on": 1,
+          "acoes_pn": 2
+        }
+      },
+      "procedencia": {
+        "documento": "exemplo sintético do repositório, não é documento de companhia",
+        "pagina": "não se aplica, exemplo sintético",
+        "trecho_original": "não se aplica, valor sintético igual ao da fixture BANCO_TRES_ANOS"
+      }
+    }
+  },
+  "premissas_do_usuario": {
+    "origem": "informado pelo usuário",
+    "valores": {
+      "base_nominal_ou_real": "nominal",
+      "horizonte_anos": 3,
+      "roe_projetado_por_ano": [
+        "0.15",
+        "0.17",
+        "0.12"
+      ],
+      "crescimento_rwa": [
+        "0.05",
+        "0.08",
+        "0.06"
+      ],
+      "basileia_alvo": [
+        "0.11",
+        "0.12",
+        "0.12"
+      ],
+      "custo_capital_proprio_ke": "0.13",
+      "crescimento_perpetuidade": "0.04",
+      "roe_sustentavel_projetado": "0.14"
+    }
+  },
+  "resultado": {
+    "engine": "ddm",
+    "versao_engine": "0.1.0",
+    "base_nominal_ou_real": "nominal",
+    "custo_capital_proprio_ke": "0.13",
+    "horizonte_anos": 3,
+    "anos": [
+      {
+        "ano": 1,
+        "roe_aplicado": "0.15",
+        "crescimento_rwa_aplicado": "0.05",
+        "basileia_alvo_aplicada": "0.11",
+        "pl_inicio": "100",
+        "rwa_fim": "840",
+        "lucro": "15",
+        "capital_exigido": "92.4",
+        "retencao": "-7.6",
+        "dividendo": "22.6",
+        "aporte_implicito": false,
+        "payout": "1.506666666666666666666666666666667",
+        "payout_indefinido_porque": null,
+        "pl_fim": "92.4",
+        "fator_desconto": "0.8849557522123893805309734513274336",
+        "dividendo_descontado": "20"
+      },
+      {
+        "ano": 2,
+        "roe_aplicado": "0.17",
+        "crescimento_rwa_aplicado": "0.08",
+        "basileia_alvo_aplicada": "0.12",
+        "pl_inicio": "92.4",
+        "rwa_fim": "907.2",
+        "lucro": "15.708",
+        "capital_exigido": "108.864",
+        "retencao": "16.464",
+        "dividendo": "-0.756",
+        "aporte_implicito": true,
+        "payout": "-0.04812834224598930481283422459893048",
+        "payout_indefinido_porque": null,
+        "pl_fim": "108.864",
+        "fator_desconto": "0.7831466833737959119743127887853395",
+        "dividendo_descontado": "-0.5920588926305897094525804683217167"
+      },
+      {
+        "ano": 3,
+        "roe_aplicado": "0.12",
+        "crescimento_rwa_aplicado": "0.06",
+        "basileia_alvo_aplicada": "0.12",
+        "pl_inicio": "108.864",
+        "rwa_fim": "961.632",
+        "lucro": "13.06368",
+        "capital_exigido": "115.39584",
+        "retencao": "6.53184",
+        "dividendo": "6.53184",
+        "aporte_implicito": false,
+        "payout": "0.5",
+        "payout_indefinido_porque": null,
+        "pl_fim": "115.39584",
+        "fator_desconto": "0.6930501622776954973224006980401235",
+        "dividendo_descontado": "4.5268927719719425572303497754864"
+      }
+    ],
+    "perpetuidade": {
+      "roe_aplicado": "0.14",
+      "crescimento_aplicado": "0.04",
+      "pl_base": "115.39584",
+      "lucro_primeiro_ano": "16.1554176",
+      "retencao_primeiro_ano": "4.6158336",
+      "dividendo_primeiro_ano": "11.539584",
+      "aporte_implicito": false,
+      "payout": "0.7142857142857142857142857142857143",
+      "payout_indefinido_porque": null,
+      "valor_terminal_no_horizonte": "128.2176",
+      "fator_desconto": "0.6930501622776954973224006980401235",
+      "valor_terminal_descontado": "88.86122848685665019748464374102934"
+    },
+    "valor_presente_dividendos": "23.93483387934135284777776930716468",
+    "valor_do_patrimonio": "112.796062366198003045262413048194",
+    "acoes_em_circulacao": "960",
+    "valor_por_acao": "0.1174958982981229198388150135918688",
+    "acoes_por_unit": 3,
+    "valor_por_unit": "0.3524876948943687595164450407756064"
+  }
+}

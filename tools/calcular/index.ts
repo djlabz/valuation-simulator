@@ -20,7 +20,6 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import {
-  EntradaDdm,
   ErroDePremissa,
   ErroDeRegraDura,
   R_102,
@@ -43,19 +42,22 @@ import {
 } from './cobertura'
 import { Cabecalho, ErroDeEntrada, type Problema, carregarPlaybook, montarEntrada } from './entrada'
 import { verificarIntegridade } from './integridade'
+import { traducaoDaDdm } from './mapa'
 import {
   AVISO_BLOQUEANTES,
   ErroDeGravacao,
   FORMATO,
   NATUREZA,
-  ResultadoDoComando,
+  type ResultadoDoComando,
+  esquemaDoResultadoPara,
   gravarResultado,
   nomeDoArquivo,
 } from './resultado'
 
 /**
  * Pares playbook e modelo que o comando sabe rodar. A ddm de bancos roda por
- * executarDdm, e só por ele (D-121, D-124). A fcff_por_concessao fica fora até
+ * executarDdm, e só por ele (D-121, D-124), com a tradução pelo mapa
+ * campos_da_engine do playbook (D-140, D-141). A fcff_por_concessao fica fora até
  * existir regra de tradução entre o playbook de transmissão e a entrada da engine,
  * e o ponto único dela (D-123).
  */
@@ -64,7 +66,7 @@ const IMPLEMENTACOES = {
     ddm: {
       engine: 'ddm' as const,
       versao_engine: VERSAO_ENGINE_DDM,
-      esquema: EntradaDdm.shape as unknown as Record<string, z.ZodType>,
+      traduzir: traducaoDaDdm,
       executar: executarDdm,
       // a ordem em que executarDdm roda: R-104 antes da engine, R-102 e R-103 depois
       regras_duras_executadas: [R_104, R_102, R_103],
@@ -178,7 +180,10 @@ export function executarComando(parametros: {
       })
     }
 
-    const montada = montarEntrada(bruto, playbook, implementacao.esquema)
+    // D-141: a forma da entrada da engine com os nomes do playbook. Playbook sem
+    // o mapa, ou com mapa que não serve à engine, para aqui
+    const traducao = implementacao.traduzir(playbook)
+    const montada = montarEntrada(bruto, playbook, traducao.formaDaEntrada)
 
     // As BLOQUEANTES antes do cálculo: se o arquivo de premissas não puder ser
     // lido, nada é calculado e nada é gravado (falha fechada, D-123)
@@ -193,10 +198,12 @@ export function executarComando(parametros: {
     }
     const abertas = bloqueantesAbertas(textoPremissas, implementacao.arquivo_premissas)
 
-    const resultadoDaEngine = implementacao.executar(montada.entrada)
+    const resultadoDaEngine = traducao.paraOResultado(
+      implementacao.executar(traducao.paraAEngine(montada.entrada)),
+    )
     const integridade = verificarIntegridade(raiz)
 
-    const resultado = ResultadoDoComando.parse({
+    const resultado = esquemaDoResultadoPara(playbook).parse({
       formato: FORMATO,
       natureza: NATUREZA,
       calculado_em: agora.toISOString(),

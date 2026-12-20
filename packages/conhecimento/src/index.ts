@@ -18,10 +18,12 @@ export { Heuristica, HeuristicaEmArquivo, SeveridadeHeuristica } from './heurist
 export { Mecanismo } from './mecanismo'
 export { Nota } from './nota'
 export {
+  CamposDaEngine,
   HorizonteProjecao,
   InputObrigatorio,
   ModoGranularidade,
   MultiploBloqueado,
+  PAPEIS_DA_ENGINE,
   Playbook,
   PremissaDoUsuario,
   TIPOS_DE_PREMISSA,
