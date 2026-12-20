@@ -4417,3 +4417,36 @@ decisão do curador, o texto desse campo é o do `onde_encontrar` de `acoes_ex_t
 Capital foi conferido em ITR e DFP de banco, e não de seguradora, e que investida de holding que não é
 companhia aberta não aparece com quantidade de ações nos documentos da controladora. A `ajuda` de
 `acoes_ex_tesouraria` de `bancos-b3` não entra em `seguradoras-b3`.
+
+**Acrescentado no fechamento, pela inspeção de conformidade.** Fora do texto aprovado na abertura, para
+o curador ver:
+- O ponto único de bancos, `executarDdm`, aceita os números de uma seguradora quando alguém tira o PLA
+  e a cobertura da entrada e põe o CMR e o índice de solvência nos papéis da base e do alvo: calcula com
+  a retenção medida contra o PL e sem R-301, R-302 e R-303. A entrada de seguradora inteira ele recusa,
+  por chave desconhecida, e o comando só roda `bancos-b3` (D-123). Nada no código liga o playbook ao
+  ponto único dele. Fica como questão aberta no `AGENTS.md`, com prazo na etapa que ligar o comando para
+  `seguradoras-b3`.
+- A cobertura das provisões técnicas chega ao ponto único como um de dois valores, sem a procedência. A
+  procedência de fato é exigida pelo arquivo de entrada do comando, que ainda não aceita
+  `seguradoras-b3`. Nos testes, a fonte está escrita ao lado do valor. Questão aberta, mesmo prazo.
+- Os três limites declarados saem do ponto único, e nada ainda os grava num resultado, porque o comando
+  não calcula seguradoras. Quem escrever esse caminho leva os limites junto do dividendo (RF-509), com
+  teste. Questão aberta, mesmo prazo.
+- PLA da data-base abaixo do CMR, zero ou negativo passa: a conta supõe aporte no primeiro ano, marcado
+  em `aporte_implicito`, e segue. O item 5 da D-140 não lista essa condição, e a etapa não a criou por
+  conta própria. Questão aberta, à espera de decisão do curador.
+- O sinal de detecção `regulador: SUSEP` vale também para ressegurador local, que a D-140 deixou fora, e
+  o playbook não tem `nao_confundir_com`. O texto do critério é do curador. Questão aberta.
+- Chamado sem os nomes do mapa, o ponto único rotula o erro de conversão com o nome do papel, como
+  `alvo_capital[0]`. Pela tradução do comando o rótulo é o nome do playbook. O ponto único de bancos
+  tem o mesmo padrão desde a D-141.
+- O texto do art. 75 da Resolução CNSP 432/2021 e o do art. 5º da Resolução CNSP 444/2022, citados nos
+  motivos das regras e nos limites, vieram da D-133, da D-140 e do estudo de 12/2026. A norma em si não
+  foi aberta nesta etapa.
+- O motivo das regras R-301, R-302, R-303 e R-306 passou a ser afirmado inteiro em teste, depois da
+  reaplicação à mão dos sobreviventes do Stryker.
+- O helper `mensagemDoPlaybook`, de `mensagens-do-playbook.test.ts`, achava a mensagem em bloco dobrado
+  pela primeira linha igual do arquivo. Com duas mensagens assim no mesmo playbook, devolvia a primeira.
+  Corrigido na etapa, porque o teste das regras de `seguradoras-b3` depende dele.
+- As seções 2.1 e 8 dos requisitos continuam falando em três setores e em três playbooks. A etapa não
+  mexeu nelas: a aprovação cobria o RF-102, o RF-509, a tabela de validadores e a seção 9.
