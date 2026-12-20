@@ -270,6 +270,19 @@ export const PAPEIS_DA_ENGINE = {
   },
 } as const
 
+/**
+ * D-142: o grupo opcional de cada engine. Entra inteiro ou não entra: quem dá nome a
+ * um papel do grupo dá nome a todos. Na ddm é o capital disponível, que em
+ * seguradoras-b3 é o PLA; bancos-b3 não declara o grupo. O mesmo teste do comando de
+ * cálculo afirma que a lista é a da engine.
+ */
+export const PAPEIS_OPCIONAIS_DA_ENGINE = {
+  ddm: {
+    entrada: ['capital_disponivel_inicial'],
+    resultado: ['ajuste_capital_disponivel_aplicado', 'capital_disponivel_fim'],
+  },
+} as const
+
 const NOME_DE_CAMPO = /^[a-z][a-z0-9_]*$/
 
 /**
@@ -292,21 +305,33 @@ const nomeDoMapa = (onde: string) =>
     })
     .pipe(textoSemValorNemProbabilidade(onde, 'RF-102, D-141'))
 
-function parteDoMapa(papeis: readonly string[], onde: string) {
+function parteDoMapa(papeis: readonly string[], opcionais: readonly string[], onde: string) {
   return z.strictObject(
-    Object.fromEntries(papeis.map((papel) => [papel, nomeDoMapa(`${onde}.${papel}`)])),
+    {
+      ...Object.fromEntries(papeis.map((papel) => [papel, nomeDoMapa(`${onde}.${papel}`)])),
+      // D-142: papel do grupo opcional pode faltar; se vem, passa pelas mesmas regras
+      ...Object.fromEntries(opcionais.map((papel) => [papel, nomeDoMapa(`${onde}.${papel}`).optional()])),
+    },
     {
       error:
         `RF-102, D-141: ${onde} tem um nome para cada papel da engine, e só eles: ` +
-        `${papeis.join(', ')}`,
+        `${papeis.join(', ')}; o grupo opcional da D-142 acrescenta ${opcionais.join(', ')}`,
     },
   )
 }
 
 const MapaDaDdm = z.strictObject(
   {
-    entrada: parteDoMapa(PAPEIS_DA_ENGINE.ddm.entrada, 'campos_da_engine.ddm.entrada'),
-    resultado: parteDoMapa(PAPEIS_DA_ENGINE.ddm.resultado, 'campos_da_engine.ddm.resultado'),
+    entrada: parteDoMapa(
+      PAPEIS_DA_ENGINE.ddm.entrada,
+      PAPEIS_OPCIONAIS_DA_ENGINE.ddm.entrada,
+      'campos_da_engine.ddm.entrada',
+    ),
+    resultado: parteDoMapa(
+      PAPEIS_DA_ENGINE.ddm.resultado,
+      PAPEIS_OPCIONAIS_DA_ENGINE.ddm.resultado,
+      'campos_da_engine.ddm.resultado',
+    ),
   },
   {
     error:
@@ -364,6 +389,28 @@ function checarMapaDaEngine(
       })
     }
     if (typeof doModelo !== 'object' || doModelo === null) continue
+    // D-142: o grupo opcional entra inteiro ou não entra. Papel conta como presente
+    // quando a chave está no mapa, com qualquer valor: valor quebrado é erro do campo
+    const opcionais = PAPEIS_OPCIONAIS_DA_ENGINE[modelo as keyof typeof PAPEIS_OPCIONAIS_DA_ENGINE]
+    const doGrupo: string[] = []
+    const presentes: string[] = []
+    for (const parte of ['entrada', 'resultado'] as const) {
+      const nomes = (doModelo as Record<string, unknown>)[parte]
+      for (const papel of opcionais[parte]) {
+        doGrupo.push(`${parte}.${papel}`)
+        if (typeof nomes !== 'object' || nomes === null) continue
+        if ((nomes as Record<string, unknown>)[papel] !== undefined) presentes.push(`${parte}.${papel}`)
+      }
+    }
+    if (presentes.length > 0 && presentes.length < doGrupo.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['campos_da_engine', modelo],
+        message:
+          `RF-102, D-142: o grupo opcional da engine ${modelo} entra inteiro ou não entra no mapa. ` +
+          `São ${doGrupo.join(', ')}, e o mapa traz só ${presentes.join(', ')}`,
+      })
+    }
     for (const parte of ['entrada', 'resultado'] as const) {
       const nomes = (doModelo as Record<string, unknown>)[parte]
       if (typeof nomes !== 'object' || nomes === null) continue
@@ -406,9 +453,15 @@ export const Playbook = z.strictObject({
   mercado: texto('mercado', 'RF-102'),
   nome_exibicao: texto('nome_exibicao', 'RF-102'),
   deteccao: Deteccao,
-  multiplos_bloqueados: z.array(MultiploBloqueado).min(1, {
-    error: 'RF-102, RF-104: playbook declara os múltiplos bloqueados do setor',
-  }),
+  // D-142: null explícito declara que o conteúdo ainda não existe, como em modos
+  // (D-071). Múltiplo bloqueado e motivo são conhecimento analítico e não são
+  // escritos por agente para satisfazer o mínimo (RNF-013). A chave continua
+  // obrigatória, porque omitir seria indistinguível de esquecer (D-059), e lista
+  // vazia continua recusada
+  multiplos_bloqueados: z
+    .array(MultiploBloqueado)
+    .min(1, { error: 'RF-102, RF-104: playbook declara os múltiplos bloqueados do setor' })
+    .nullable(),
   modelos_habilitados: z.array(texto('modelos_habilitados', 'RF-102')).min(1, {
     error: 'RF-102: playbook declara pelo menos um modelo habilitado',
   }),

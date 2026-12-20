@@ -85,7 +85,7 @@ describe('o comando no exemplo', () => {
     })
     expect(gravado.natureza).toBe(NATUREZA)
     expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.9.0' })
-    expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.2.0' })
+    expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.3.0' })
     expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-102', 'R-103'])
     expect(gravado.premissas_do_usuario.origem).toBe('informado pelo usuário')
   })
@@ -198,14 +198,14 @@ describe('revisão da PR #19, erro de disco e de YAML sai estruturado', () => {
   it('playbook que não existe na base vira erro de entrada', () => {
     const raiz = raizTemporaria()
     const arquivo = entradaCom(raiz, (e) => {
-      e.playbook = 'seguradoras-b3'
+      e.playbook = 'setor-sem-playbook'
     })
     const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
     expect(saida).toEqual({
       ok: false,
       erro: {
         erro: 'entrada',
-        problemas: [{ caminho: 'playbook', mensagem: 'playbook "seguradoras-b3" não existe em conhecimento/playbooks/' }],
+        problemas: [{ caminho: 'playbook', mensagem: 'playbook "setor-sem-playbook" não existe em conhecimento/playbooks/' }],
       },
     })
     expect(resultadosEm(raiz)).toEqual([])
@@ -343,8 +343,11 @@ describe('D-124, a porta pública do dominio não exporta a engine crua', () => 
   it('calcularDdm e calcularFcffPorConcessao não estão no index', async () => {
     const porta = await import('@valuation/dominio')
     expect(porta).not.toHaveProperty('calcularDdm')
+    expect(porta).not.toHaveProperty('calcularDdmComCapitalDisponivel')
     expect(porta).not.toHaveProperty('calcularFcffPorConcessao')
     expect(porta).toHaveProperty('executarDdm')
+    // D-142: a porta com capital disponível sai só pelo ponto único de seguradoras
+    expect(porta).toHaveProperty('executarDdmSeguradoras')
   })
 })
 

@@ -1,17 +1,23 @@
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { PAPEIS_DA_ENGINE } from '@valuation/conhecimento'
+import { PAPEIS_DA_ENGINE, PAPEIS_OPCIONAIS_DA_ENGINE } from '@valuation/conhecimento'
 import {
   AnoDoResultado,
   EntradaDdm,
+  AnoDoResultadoComCapitalDisponivel,
+  EntradaDdmComCapitalDisponivel,
   PAPEIS_DE_ENTRADA_DDM,
   PAPEIS_DE_RESULTADO_DDM,
+  PAPEIS_OPCIONAIS_DE_ENTRADA_DDM,
+  PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
   executarDdm,
+  executarDdmSeguradoras,
 } from '@valuation/dominio'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
+import { SEGURADORA_SINTETICA } from '../../packages/dominio/src/engines/ddm-seguradoras.fixtures'
 import { carregarConhecimento } from './cobertura'
 import { ErroDeEntrada, type Playbook, carregarPlaybook } from './entrada'
 import { executarComando } from './index'
@@ -371,5 +377,171 @@ describe('D-141, item 4, o que o comando recusa antes de calcular', () => {
           'playbook bancos-b3: D-141: o nome lucro seria dado a duas chaves de cada ano do resultado da engine ddm',
       },
     ])
+  })
+})
+
+describe('D-142, a lista do grupo opcional do conhecimento é a da engine', () => {
+  it('os mesmos papéis opcionais, na mesma ordem', () => {
+    expect(Object.keys(PAPEIS_OPCIONAIS_DA_ENGINE)).toEqual(['ddm'])
+    expect([...PAPEIS_OPCIONAIS_DA_ENGINE.ddm.entrada]).toEqual([...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM])
+    expect([...PAPEIS_OPCIONAIS_DA_ENGINE.ddm.resultado]).toEqual([...PAPEIS_OPCIONAIS_DE_RESULTADO_DDM])
+  })
+
+  it('cada papel opcional é chave da porta com capital disponível, e não é chave da porta de bancos', () => {
+    for (const papel of PAPEIS_OPCIONAIS_DE_ENTRADA_DDM) {
+      expect(Object.keys(EntradaDdmComCapitalDisponivel.shape)).toContain(papel)
+      expect(Object.keys(EntradaDdm.shape)).not.toContain(papel)
+    }
+    for (const papel of PAPEIS_OPCIONAIS_DE_RESULTADO_DDM) {
+      expect(Object.keys(AnoDoResultadoComCapitalDisponivel.shape)).toContain(papel)
+      expect(Object.keys(AnoDoResultado.shape)).not.toContain(papel)
+    }
+  })
+})
+
+/**
+ * O playbook sintético de cima com o grupo opcional, só em memória: um input a mais,
+ * `cap`, que faz o papel do capital disponível, e dois nomes de resultado. `cap` é
+ * prefixo de `cap_fim` de propósito, como os outros nomes daqui.
+ */
+function sinteticoComCapital(): Playbook {
+  const pb = sintetico()
+  pb.inputs_obrigatorios.push({ campo: 'cap', onde_encontrar: 'texto de teste' })
+  const mapa = pb.campos_da_engine?.ddm as {
+    entrada: Record<string, string>
+    resultado: Record<string, string>
+  }
+  mapa.entrada['capital_disponivel_inicial'] = 'cap'
+  mapa.resultado['ajuste_capital_disponivel_aplicado'] = 'ajuste_cap'
+  mapa.resultado['capital_disponivel_fim'] = 'cap_fim'
+  return pb
+}
+
+/** A fixture sintética de seguradoras (conta de cabeça no arquivo dela) pelos nomes do mapa de cima. */
+function entradaSinteticaComCapital(): Record<string, unknown> {
+  const { base_exigencia_inicial, crescimento_base_exigencia, alvo_capital, capital_disponivel_inicial, ...resto } =
+    structuredClone(SEGURADORA_SINTETICA) as unknown as Record<string, unknown>
+  return {
+    ...resto,
+    base: base_exigencia_inicial,
+    cresc: crescimento_base_exigencia,
+    alvo: alvo_capital,
+    cap: capital_disponivel_inicial,
+  }
+}
+
+describe('D-142, a tradução com o grupo opcional do capital disponível', () => {
+  it('a entrada com os nomes do mapa chega à engine igual à fixture, com o papel opcional', () => {
+    const pelosPapeis = traducaoDaDdm(sinteticoComCapital()).paraAEngine(entradaSinteticaComCapital())
+    expect(pelosPapeis).toEqual(SEGURADORA_SINTETICA)
+    expect(pelosPapeis['capital_disponivel_inicial']).toBe('900')
+  })
+
+  it('a forma da entrada ganha o campo do playbook que faz o papel, e só com o grupo', () => {
+    expect(Object.keys(traducaoDaDdm(sinteticoComCapital()).formaDaEntrada)).toContain('cap')
+    expect(Object.keys(traducaoDaDdm(sintetico()).formaDaEntrada)).not.toContain('cap')
+    expect(Object.keys(traducaoDaDdm(sintetico()).formaDaEntrada)).not.toContain('capital_disponivel_inicial')
+  })
+
+  it('sem o campo do capital disponível a entrada reprova, e com ele num mapa sem o grupo também', () => {
+    const t = traducaoDaDdm(sinteticoComCapital())
+    const { cap: _, ...semCap } = entradaSinteticaComCapital()
+    expect(erroDe(() => t.paraAEngine(semCap)).map((e) => e.caminho)).toEqual(['cap'])
+    // o mapa sem o grupo monta a entrada estrita de bancos, que não conhece a chave
+    const semGrupo = traducaoDaDdm(sintetico())
+    expect(erroDe(() => semGrupo.paraAEngine(entradaSinteticaComCapital())).length).toBeGreaterThan(0)
+  })
+
+  it('o resultado sai com os dois nomes do grupo, na ordem da engine, e sem papel sobrando', () => {
+    const t = traducaoDaDdm(sinteticoComCapital())
+    const { resultado } = executarDdmSeguradoras(
+      { ...t.paraAEngine(entradaSinteticaComCapital()), cobertura_provisoes_tecnicas: 'suficiente' },
+      t.nomesDaEntrada,
+    )
+    const traduzido = t.paraOResultado(resultado)
+    const ano = (traduzido['anos'] as Record<string, unknown>[])[0] as Record<string, unknown>
+    expect(Object.keys(ano)).toEqual([
+      'ano',
+      'roe_aplicado',
+      'cresc_base',
+      'alvo_aplicada',
+      'ajuste_cap',
+      'pl_inicio',
+      'base_fim',
+      'lucro',
+      'capital_exigido',
+      'retencao',
+      'dividendo',
+      'aporte_implicito',
+      'payout',
+      'payout_indefinido_porque',
+      'pl_fim',
+      'cap_fim',
+      'fator_desconto',
+      'dividendo_descontado',
+    ])
+    // a conta de cabeça da fixture, ano 1: CMR 550, ajuste 100, PLA do fim 825
+    expect(ano['base_fim']).toBe('550')
+    expect(ano['ajuste_cap']).toBe('100')
+    expect(ano['cap_fim']).toBe('825')
+    expect(t.esquemaDoResultado.safeParse(traduzido).success).toBe(true)
+    const texto = JSON.stringify(traduzido)
+    for (const papel of [
+      ...PAPEIS_DE_ENTRADA_DDM,
+      ...PAPEIS_DE_RESULTADO_DDM,
+      ...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM,
+      ...PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
+    ]) {
+      expect(texto, papel).not.toContain(papel)
+    }
+  })
+
+  it('o erro de decimal do capital disponível sai com o nome do mapa', () => {
+    const t = traducaoDaDdm(sinteticoComCapital())
+    const quebrada = { ...entradaSinteticaComCapital(), cap: 'abc' }
+    expect(
+      erroDe(() =>
+        executarDdmSeguradoras(
+          { ...t.paraAEngine(quebrada), cobertura_provisoes_tecnicas: 'suficiente' },
+          t.nomesDaEntrada,
+        ),
+      ),
+    ).toEqual([
+      {
+        caminho: '(calculo)',
+        mensagem: 'campo "cap (Money<\'BRL\'>)": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
+      },
+    ])
+  })
+
+  it('mapa com parte do grupo é recusado pela tradução, qualquer que seja a parte', () => {
+    const GRUPO =
+      'entrada.capital_disponivel_inicial, resultado.ajuste_capital_disponivel_aplicado, ' +
+      'resultado.capital_disponivel_fim'
+    const casos: ['entrada' | 'resultado', string, string][] = [
+      ['entrada', 'capital_disponivel_inicial', 'resultado.ajuste_capital_disponivel_aplicado, resultado.capital_disponivel_fim'],
+      ['resultado', 'ajuste_capital_disponivel_aplicado', 'entrada.capital_disponivel_inicial, resultado.capital_disponivel_fim'],
+      ['resultado', 'capital_disponivel_fim', 'entrada.capital_disponivel_inicial, resultado.ajuste_capital_disponivel_aplicado'],
+    ]
+    for (const [parte, papel, presentes] of casos) {
+      const pb = sinteticoComCapital()
+      delete (pb.campos_da_engine?.ddm?.[parte] as Record<string, string>)[papel]
+      expect(erroDe(() => traducaoDaDdm(pb)), papel).toEqual([
+        {
+          caminho: 'playbook',
+          mensagem:
+            'playbook bancos-b3: D-142: o grupo opcional da engine ddm entra inteiro ou não entra no mapa. ' +
+            `São ${GRUPO}, e o mapa traz só ${presentes}`,
+        },
+      ])
+    }
+  })
+
+  it('bancos-b3 não tem o grupo: a entrada não aceita capital disponível e o ano não ganha chave', () => {
+    const t = traducaoDaDdm(bancos())
+    expect(Object.keys(t.formaDaEntrada)).not.toContain('capital_disponivel_inicial')
+    const ano = (t.paraOResultado(executarDdm(BANCO_TRES_ANOS))['anos'] as object[])[0] as object
+    expect(Object.keys(ano)).not.toContain('capital_disponivel_fim')
+    expect(Object.keys(ano)).not.toContain('ajuste_capital_disponivel_aplicado')
   })
 })

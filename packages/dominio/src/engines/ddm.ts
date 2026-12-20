@@ -26,6 +26,19 @@ import { z } from 'zod'
  * Nenhum valor é escolhido aqui. Dividendo negativo é mantido e marcado como
  * aporte implícito (D-121); payout sem lucro positivo sai nulo com o motivo.
  *
+ * Capital disponível (D-142). A conta acima supõe que o capital que cobre a exigência
+ * é o PL. Onde não é, a entrada traz o papel opcional `capital_disponivel_inicial`,
+ * e a engine deriva uma vez o ajuste, que é o PL inicial menos o capital disponível
+ * inicial, e o mantém constante em reais no horizonte:
+ *
+ *   retenção               = capital exigido − (PL do início do ano − ajuste)
+ *   capital disponível fim = PL do fim do ano − ajuste, que é o capital exigido
+ *
+ * O ajuste pode ser negativo, e a conta é a mesma. O que a engine recusa, só nessa
+ * porta, é PL do fim de um ano menor ou igual a zero, porque o lucro do ano seguinte
+ * sairia dele. A perpetuidade não usa o capital e não muda. Em seguradoras-b3 o
+ * capital disponível é o PLA e a base de exigência é o CMR.
+ *
  * Toda grandeza financeira entra e sai como texto decimal (RF-503, RNF-001, D-045).
  * `number` só em contagem: ano, horizonte e quantidade de ações por unit.
  *
@@ -34,7 +47,8 @@ import { z } from 'zod'
  */
 
 // 0.2.0: nomes pelo papel na entrada e na saída (D-141, RF-505)
-export const VERSAO_ENGINE_DDM = '0.2.0'
+// 0.3.0: papel opcional de capital disponível, na entrada e em cada ano da saída (D-142, RF-505)
+export const VERSAO_ENGINE_DDM = '0.3.0'
 const MOEDA = 'BRL' as const
 
 const textoDecimal = (campo: string) =>
@@ -100,10 +114,31 @@ export const PAPEIS_DE_RESULTADO_DDM = [
   'alvo_capital_aplicado',
 ] as const
 
-export type PapelDeEntradaDdm = (typeof PAPEIS_DE_ENTRADA_DDM)[number]
-export type PapelDeResultadoDdm = (typeof PAPEIS_DE_RESULTADO_DDM)[number]
+/**
+ * O grupo opcional do capital disponível (D-142). Entra inteiro ou não entra: quem
+ * dá nome ao papel de entrada dá nome aos dois de resultado. Sem o grupo, a entrada
+ * e a saída são as da D-141, sem chave a mais.
+ */
+export const PAPEIS_OPCIONAIS_DE_ENTRADA_DDM = ['capital_disponivel_inicial'] as const
+export const PAPEIS_OPCIONAIS_DE_RESULTADO_DDM = [
+  'ajuste_capital_disponivel_aplicado',
+  'capital_disponivel_fim',
+] as const
 
-/** O nome com que cada papel aparece para quem informa o valor. Papel ausente fica com o nome dele. */
+const TODOS_OS_PAPEIS_DE_ENTRADA = [...PAPEIS_DE_ENTRADA_DDM, ...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM] as const
+const TODOS_OS_PAPEIS_DE_RESULTADO = [
+  ...PAPEIS_DE_RESULTADO_DDM,
+  ...PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
+] as const
+
+export type PapelDeEntradaDdm = (typeof TODOS_OS_PAPEIS_DE_ENTRADA)[number]
+export type PapelDeResultadoDdm = (typeof TODOS_OS_PAPEIS_DE_RESULTADO)[number]
+
+/**
+ * O nome com que cada papel aparece para quem informa o valor. Papel obrigatório
+ * ausente fica com o nome dele. Papel opcional ausente quer dizer que o grupo do
+ * capital disponível não está em uso: é a presença do nome que liga o grupo.
+ */
 export type NomesDaEntradaDdm = Readonly<Partial<Record<PapelDeEntradaDdm, string>>>
 export type NomesDoResultadoDdm = Readonly<Partial<Record<PapelDeResultadoDdm, string>>>
 
@@ -198,10 +233,34 @@ function conferirEntrada(nome: (campo: string) => string) {
   }
 }
 
-const semNomes = nomeador(PAPEIS_DE_ENTRADA_DDM, {})
+/**
+ * A forma da entrada com o capital disponível, que vem logo depois do PL, na ordem
+ * em que a engine lê os dois. Não há conferência de sinal para ele: capital
+ * disponível abaixo da exigência, inclusive zero ou negativo, é calculado, e o que
+ * faltar aparece na retenção do ano 1 (D-142, item 2).
+ */
+function formaDaEntradaComCapitalDisponivel(nome: (campo: string) => string) {
+  const { patrimonio_liquido_inicial, ...resto } = formaDaEntrada(nome)
+  return {
+    patrimonio_liquido_inicial,
+    capital_disponivel_inicial: textoDecimal(nome('capital_disponivel_inicial')),
+    ...resto,
+  }
+}
+
+const semNomes = nomeador(TODOS_OS_PAPEIS_DE_ENTRADA, {})
 
 /** RF-502, schema de entrada, com os nomes pelo papel. */
 export const EntradaDdm = z.strictObject(formaDaEntrada(semNomes)).superRefine(conferirEntrada(semNomes))
+
+/**
+ * RF-502, schema de entrada da porta com capital disponível (D-142). É outro
+ * objeto estrito: a entrada sem a chave não passa aqui, e a entrada com a chave não
+ * passa no `EntradaDdm`. É isso que amarra cada ponto único ao seu caminho (RF-508).
+ */
+export const EntradaDdmComCapitalDisponivel = z
+  .strictObject(formaDaEntradaComCapitalDisponivel(semNomes))
+  .superRefine(conferirEntrada(semNomes))
 
 /**
  * O mesmo schema de entrada com os papéis chamados por outros nomes (D-141): chave,
@@ -209,9 +268,13 @@ export const EntradaDdm = z.strictObject(formaDaEntrada(semNomes)).superRefine(c
  * dois campos da engine a mesma chave.
  */
 export function esquemaDeEntradaDdm(nomes: NomesDaEntradaDdm) {
-  const nome = nomeador(PAPEIS_DE_ENTRADA_DDM, nomes)
+  const nome = nomeador(TODOS_OS_PAPEIS_DE_ENTRADA, nomes)
   const forma: Record<string, z.ZodType> = {}
-  for (const [campo, esquema] of Object.entries(formaDaEntrada(nome))) {
+  const campos =
+    nomes.capital_disponivel_inicial === undefined
+      ? formaDaEntrada(nome)
+      : formaDaEntradaComCapitalDisponivel(nome)
+  for (const [campo, esquema] of Object.entries(campos)) {
     const chave = nome(campo)
     if (Object.hasOwn(forma, chave)) {
       throw new ErroDeNomesDaDdm(
@@ -225,6 +288,7 @@ export function esquemaDeEntradaDdm(nomes: NomesDaEntradaDdm) {
 }
 
 export type EntradaDdm = z.infer<typeof EntradaDdm>
+export type EntradaDdmComCapitalDisponivel = z.infer<typeof EntradaDdmComCapitalDisponivel>
 
 export const MotivoPayoutIndefinido = z.enum(['lucro_zero', 'lucro_negativo'])
 
@@ -250,6 +314,26 @@ const FORMA_DO_ANO = {
 }
 
 export const AnoDoResultado = z.strictObject(FORMA_DO_ANO)
+
+/**
+ * O ano com o capital disponível (D-142). As duas chaves entram na ordem de leitura:
+ * o ajuste junto do que foi aplicado, e o capital disponível do fim logo depois do
+ * PL do fim.
+ */
+const FORMA_DO_ANO_COM_CAPITAL_DISPONIVEL = Object.fromEntries(
+  Object.entries(FORMA_DO_ANO).flatMap(([campo, esquema]): [string, z.ZodType][] => {
+    if (campo === 'alvo_capital_aplicado') {
+      return [[campo, esquema], ['ajuste_capital_disponivel_aplicado', z.string()]]
+    }
+    if (campo === 'pl_fim') return [[campo, esquema], ['capital_disponivel_fim', z.string()]]
+    return [[campo, esquema]]
+  }),
+) as typeof FORMA_DO_ANO & {
+  ajuste_capital_disponivel_aplicado: z.ZodString
+  capital_disponivel_fim: z.ZodString
+}
+
+export const AnoDoResultadoComCapitalDisponivel = z.strictObject(FORMA_DO_ANO_COM_CAPITAL_DISPONIVEL)
 
 export const PerpetuidadeDoResultado = z.strictObject({
   roe_aplicado: z.string(),
@@ -289,14 +373,37 @@ export const ResultadoDdm = z.strictObject(formaDoResultado(AnoDoResultado))
 
 export type ResultadoDdm = z.infer<typeof ResultadoDdm>
 
+/** RF-502, schema de saída da porta com capital disponível (D-142). */
+export const ResultadoDdmComCapitalDisponivel = z.strictObject(
+  formaDoResultado(AnoDoResultadoComCapitalDisponivel),
+)
+
+export type ResultadoDdmComCapitalDisponivel = z.infer<typeof ResultadoDdmComCapitalDisponivel>
+
+/**
+ * Qual forma do ano os nomes pedem. Os dois papéis opcionais de resultado vêm
+ * juntos ou não vêm: um só é mapa que não serve para esta engine (D-142, item 3).
+ */
+function formaDoAnoPelos(nomes: NomesDoResultadoDdm): Record<string, z.ZodType> {
+  const presentes = PAPEIS_OPCIONAIS_DE_RESULTADO_DDM.filter((papel) => nomes[papel] !== undefined)
+  if (presentes.length === 0) return FORMA_DO_ANO
+  if (presentes.length === PAPEIS_OPCIONAIS_DE_RESULTADO_DDM.length) {
+    return FORMA_DO_ANO_COM_CAPITAL_DISPONIVEL
+  }
+  throw new ErroDeNomesDaDdm(
+    `D-142: o grupo do capital disponível entra inteiro ou não entra, e o resultado veio só com ` +
+      `${presentes.join(', ')}`,
+  )
+}
+
 /**
  * As chaves de cada ano com os papéis chamados por outros nomes, na ordem da engine
  * (D-141). Recusa nome que dê a duas chaves do ano o mesmo nome.
  */
 export function chavesDoAnoDdm(nomes: NomesDoResultadoDdm): [string, string][] {
-  const nome = nomeador(PAPEIS_DE_RESULTADO_DDM, nomes)
+  const nome = nomeador(TODOS_OS_PAPEIS_DE_RESULTADO, nomes)
   const vistas = new Set<string>()
-  return Object.keys(FORMA_DO_ANO).map((campo) => {
+  return Object.keys(formaDoAnoPelos(nomes)).map((campo) => {
     const chave = nome(campo)
     if (vistas.has(chave)) {
       throw new ErroDeNomesDaDdm(
@@ -310,7 +417,7 @@ export function chavesDoAnoDdm(nomes: NomesDoResultadoDdm): [string, string][] {
 
 /** O schema de saída com os papéis de cada ano chamados por outros nomes (D-141). */
 export function esquemaDeResultadoDdm(nomes: NomesDoResultadoDdm) {
-  const forma = FORMA_DO_ANO as Record<string, z.ZodType>
+  const forma = formaDoAnoPelos(nomes)
   const ano = z.strictObject(
     Object.fromEntries(chavesDoAnoDdm(nomes).map(([campo, chave]) => [chave, forma[campo] as z.ZodType])),
   )
@@ -337,7 +444,7 @@ function payoutDe(dividendo: Money<'BRL'>, lucro: Money<'BRL'>, campo: string) {
 export type RotuloDdm = (campo: string, indice?: number) => string
 
 function rotuladorPelos(nomes: NomesDaEntradaDdm): RotuloDdm {
-  const nome = nomeador(PAPEIS_DE_ENTRADA_DDM, nomes)
+  const nome = nomeador(TODOS_OS_PAPEIS_DE_ENTRADA, nomes)
   return (campo, indice) => (indice === undefined ? nome(campo) : `${nome(campo)}[${indice}]`)
 }
 
@@ -346,13 +453,18 @@ function rotuladorPelos(nomes: NomesDaEntradaDdm): RotuloDdm {
  * rótulo de cada um. Texto que não é decimal lança aqui, com o rótulo, pelos tipos
  * de dinheiro (RNF-001).
  */
-function lerValores(entrada: EntradaDdm, rotulo: RotuloDdm) {
+function lerValores(entrada: EntradaDdm | EntradaDdmComCapitalDisponivel, rotulo: RotuloDdm) {
   const um = Rate.de('1', 'um')
   const ke = Rate.de(entrada.custo_capital_proprio_ke, rotulo('custo_capital_proprio_ke'))
   const umMaisKe = exigirPositivo(um.soma(ke), `um mais ${rotulo('custo_capital_proprio_ke')}`)
   const g = Rate.de(entrada.crescimento_perpetuidade, rotulo('crescimento_perpetuidade'))
   const roePerpetuidade = Rate.de(entrada.roe_sustentavel_projetado, rotulo('roe_sustentavel_projetado'))
   const pl = brl(entrada.patrimonio_liquido_inicial, rotulo('patrimonio_liquido_inicial'))
+  // nulo é a porta sem capital disponível, e nunca um valor assumido (RP-003)
+  const capitalDisponivel =
+    'capital_disponivel_inicial' in entrada
+      ? brl(entrada.capital_disponivel_inicial, rotulo('capital_disponivel_inicial'))
+      : null
   const base = brl(entrada.base_exigencia_inicial, rotulo('base_exigencia_inicial'))
   const porAno: { roe: Rate; crescimentoBase: Rate; alvo: Rate }[] = []
   for (let i = 0; i < entrada.horizonte_anos; i += 1) {
@@ -365,7 +477,7 @@ function lerValores(entrada: EntradaDdm, rotulo: RotuloDdm) {
       alvo: Rate.de(entrada.alvo_capital[i] as string, rotulo('alvo_capital', i)),
     })
   }
-  return { um, ke, umMaisKe, g, roePerpetuidade, pl, base, porAno }
+  return { um, ke, umMaisKe, g, roePerpetuidade, pl, capitalDisponivel, base, porAno }
 }
 
 /**
@@ -379,12 +491,47 @@ export function conferirConversaoDaEntradaDdm(entradaPeloPapel: unknown, nomes: 
   lerValores(EntradaDdm.parse(entradaPeloPapel), rotuladorPelos(nomes))
 }
 
+/** A mesma conferência, para a porta com capital disponível (D-142). */
+export function conferirConversaoDaEntradaDdmComCapitalDisponivel(
+  entradaPeloPapel: unknown,
+  nomes: NomesDaEntradaDdm,
+): void {
+  lerValores(EntradaDdmComCapitalDisponivel.parse(entradaPeloPapel), rotuladorPelos(nomes))
+}
+
 export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
-  const entrada = EntradaDdm.parse(entradaBruta)
-  const { um, ke, umMaisKe, g, roePerpetuidade, pl: plInicial, base: baseInicial, porAno } = lerValores(
-    entrada,
-    rotuladorPelos({}),
-  )
+  return calcular(EntradaDdm.parse(entradaBruta))
+}
+
+/**
+ * A porta com capital disponível (D-142): a mesma conta, com a retenção medida
+ * contra o capital disponível e não contra o PL, e duas chaves a mais em cada ano.
+ */
+export function calcularDdmComCapitalDisponivel(entradaBruta: unknown): ResultadoDdmComCapitalDisponivel {
+  return calcular(
+    EntradaDdmComCapitalDisponivel.parse(entradaBruta),
+  ) as ResultadoDdmComCapitalDisponivel
+}
+
+// O tipo de dentro é o do resultado sem capital disponível, que é o que as duas
+// portas têm em comum; as duas chaves a mais existem em tempo de execução na porta
+// do capital disponível, e é ela que afirma o tipo com elas
+function calcular(entrada: EntradaDdm | EntradaDdmComCapitalDisponivel): ResultadoDdm {
+  const {
+    um,
+    ke,
+    umMaisKe,
+    g,
+    roePerpetuidade,
+    pl: plInicial,
+    capitalDisponivel: capitalDisponivelInicial,
+    base: baseInicial,
+    porAno,
+  } = lerValores(entrada, rotuladorPelos({}))
+
+  // S1 da D-140: o ajuste é fato derivado de dois fatos da data-base e fica
+  // constante em reais. Nulo é a porta sem capital disponível
+  const ajuste = capitalDisponivelInicial === null ? null : plInicial.subtrai(capitalDisponivelInicial)
 
   let pl = plInicial
   let base = baseInicial
@@ -400,12 +547,25 @@ export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
     const baseFim = base.multiplicaPor(um.soma(crescimentoBase))
     const lucro = plInicio.multiplicaPor(roe)
     const capitalExigido = baseFim.multiplicaPor(alvo)
-    const retencao = capitalExigido.subtrai(plInicio)
+    // o capital que cobre a exigência: o PL, ou o PL menos o ajuste (D-142)
+    const capitalDisponivelInicio = ajuste === null ? plInicio : plInicio.subtrai(ajuste)
+    const retencao = capitalExigido.subtrai(capitalDisponivelInicio)
     const dividendo = lucro.subtrai(retencao)
     // PL do fim = PL do início + lucro − dividendo, que é o capital exigido. Escrito
     // pela soma, e não copiado do capital exigido, para a identidade ser conferível
     // pela guarda e pelo teste, e não verdadeira por atribuição
     const plFim = plInicio.soma(lucro).subtrai(dividendo)
+    // D-142, item 2: com ajuste negativo maior, em módulo, que o capital exigido, o
+    // PL do fim não é positivo, e o lucro do ano seguinte sairia dele. A engine já
+    // recusa PL inicial assim; aqui recusa dizendo o ano e os dois números
+    if (ajuste !== null && !plFim.ehPositivo()) {
+      throw new RangeError(
+        `ano ${ano}: o PL do fim do ano ficou em ${plFim.paraArmazenamento()} e precisa ser maior ` +
+          `que zero, porque o lucro do ano seguinte sai dele; capital exigido ` +
+          `${capitalExigido.paraArmazenamento()}, ajuste entre o PL e o capital disponível ` +
+          `${ajuste.paraArmazenamento()}`,
+      )
+    }
     fatorDesconto = fatorDesconto.divididoPor(umMaisKe, 'fator de desconto')
     const dividendoDescontado = dividendo.multiplicaPor(fatorDesconto)
     valorPresenteDividendos = valorPresenteDividendos.soma(dividendoDescontado)
@@ -415,6 +575,7 @@ export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
       roe_aplicado: roe.paraArmazenamento(),
       crescimento_base_exigencia_aplicado: crescimentoBase.paraArmazenamento(),
       alvo_capital_aplicado: alvo.paraArmazenamento(),
+      ...(ajuste === null ? {} : { ajuste_capital_disponivel_aplicado: ajuste.paraArmazenamento() }),
       pl_inicio: plInicio.paraArmazenamento(),
       base_exigencia_fim: baseFim.paraArmazenamento(),
       lucro: lucro.paraArmazenamento(),
@@ -424,6 +585,7 @@ export function calcularDdm(entradaBruta: unknown): ResultadoDdm {
       aporte_implicito: dividendo.ehNegativo(),
       ...payoutDe(dividendo, lucro, `payout do ano ${ano}`),
       pl_fim: plFim.paraArmazenamento(),
+      ...(ajuste === null ? {} : { capital_disponivel_fim: plFim.subtrai(ajuste).paraArmazenamento() }),
       fator_desconto: fatorDesconto.paraArmazenamento(),
       dividendo_descontado: dividendoDescontado.paraArmazenamento(),
     })

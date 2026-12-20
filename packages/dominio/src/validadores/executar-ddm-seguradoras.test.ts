@@ -1,0 +1,208 @@
+import { Money } from '@valuation/shared'
+import { describe, expect, it } from 'vitest'
+import { calcularDdmComCapitalDisponivel } from '../engines/ddm'
+import { BANCO_TRES_ANOS } from '../engines/ddm.fixtures'
+import {
+  BRASILPREV_30_09_2026,
+  BRASILSEG_30_09_2026,
+  COBERTURA_NA_DATA_BASE,
+  SEGURADORA_SINTETICA,
+  entradaDaInvestida,
+  seguradoraSintetica,
+} from '../engines/ddm-seguradoras.fixtures'
+import { ErroDeRegraDura } from '../erros'
+import { executarDdm } from './executar-ddm'
+import {
+  EntradaDdmSeguradoras,
+  LIMITES_DECLARADOS_DE_SEGURADORAS,
+  ResultadoDdmSeguradoras,
+  executarDdmSeguradoras,
+} from './executar-ddm-seguradoras'
+
+function regraDe(fn: () => unknown): string | undefined {
+  try {
+    fn()
+  } catch (erro) {
+    return erro instanceof ErroDeRegraDura ? erro.regra : `outro: ${(erro as Error).name}`
+  }
+  return undefined
+}
+
+const comCobertura = (entrada: Record<string, unknown>, cobertura: unknown = 'suficiente') => ({
+  ...entrada,
+  cobertura_provisoes_tecnicas: cobertura,
+})
+const SINTETICA = comCobertura(SEGURADORA_SINTETICA)
+
+describe('D-142, executarDdmSeguradoras roda os validadores de entrada, a engine e as guardas', () => {
+  it('com tudo válido devolve o resultado da engine com capital disponível e os limites', () => {
+    const saida = executarDdmSeguradoras(SINTETICA)
+    expect(saida.resultado).toEqual(calcularDdmComCapitalDisponivel(SEGURADORA_SINTETICA))
+    expect(Object.keys(saida)).toEqual(['resultado', 'limites_declarados'])
+    expect(ResultadoDdmSeguradoras.safeParse(saida).success).toBe(true)
+  })
+
+  it('a cobertura das provisões não entra na engine nem sai no resultado dela', () => {
+    expect(JSON.stringify(executarDdmSeguradoras(SINTETICA).resultado)).not.toContain('cobertura')
+  })
+
+  it('as duas investidas de teste passam por todas as regras, com a cobertura da nota b.1', () => {
+    for (const fatos of [BRASILPREV_30_09_2026, BRASILSEG_30_09_2026]) {
+      const entrada = comCobertura(entradaDaInvestida(fatos), COBERTURA_NA_DATA_BASE.valor)
+      const saida = executarDdmSeguradoras(entrada)
+      const brl = (t: string) => Money.de(t, 'BRL', 'teste')
+      for (const a of saida.resultado.anos) {
+        expect(
+          brl(a.capital_disponivel_fim).menorQue(brl(a.base_exigencia_fim)),
+          `${fatos.companhia}, ano ${a.ano}`,
+        ).toBe(false)
+      }
+      expect(saida.limites_declarados).toHaveLength(3)
+    }
+  })
+})
+
+describe('RF-509, os limites declarados saem junto do resultado, com texto fixo', () => {
+  it('são três, com estes ids, nesta ordem', () => {
+    expect(executarDdmSeguradoras(SINTETICA).limites_declarados.map((l) => l.id)).toEqual([
+      'cobertura_depois_do_dividendo',
+      'medida_preventiva_da_susep',
+      'perpetuidade_sem_cmr',
+    ])
+  })
+
+  it('o texto de cada um diz o que não foi conferido ou não é modelado, e cita a norma', () => {
+    const [cobertura, medida, perpetuidade] = executarDdmSeguradoras(SINTETICA).limites_declarados
+    expect(cobertura?.texto).toBe(
+      'A cobertura das provisões técnicas depois do dividendo, nos anos do horizonte, não foi ' +
+        'conferida. Ela depende dos ativos garantidores e das provisões técnicas de cada ano, que ' +
+        'o cálculo não projeta (Resolução CNSP 432/2021, art. 75).',
+    )
+    expect(medida?.texto).toBe(
+      'A Susep pode exigir capital acima do capital mínimo requerido e limitar dividendo por ' +
+        'medida preventiva (Resolução CNSP 444/2022, art. 5º). É decisão caso a caso, e o cálculo ' +
+        'não a modela.',
+    )
+    expect(perpetuidade?.texto).toBe(
+      'Depois do horizonte não há capital mínimo requerido projetado. A condição de patrimônio ' +
+        'líquido ajustado de pelo menos o capital mínimo requerido foi conferida em cada ano do ' +
+        'horizonte e não foi conferida na perpetuidade.',
+    )
+  })
+
+  it('não dependem da entrada, e mexer no que foi devolvido não muda a lista fixa', () => {
+    const a = executarDdmSeguradoras(SINTETICA)
+    const b = executarDdmSeguradoras(comCobertura(entradaDaInvestida(BRASILPREV_30_09_2026)))
+    expect(a.limites_declarados).toEqual(b.limites_declarados)
+    a.limites_declarados[0]!.texto = 'adulterado'
+    a.limites_declarados.pop()
+    expect(executarDdmSeguradoras(SINTETICA).limites_declarados).toEqual(b.limites_declarados)
+    expect(LIMITES_DECLARADOS_DE_SEGURADORAS).toEqual(b.limites_declarados)
+  })
+})
+
+describe('D-140 item 5, as regras de entrada de seguradoras param antes da engine', () => {
+  it('índice de solvência abaixo de 1 em qualquer ano para no R-301', () => {
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['0.9', '1.6'] }))).toBe('R-301')
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['1.5', '0.9'] }))).toBe('R-301')
+  })
+
+  it('cobertura insuficiente para no R-302', () => {
+    expect(regraDe(() => executarDdmSeguradoras(comCobertura(seguradoraSintetica(), 'insuficiente')))).toBe(
+      'R-302',
+    )
+  })
+
+  it('g igual ou maior que Ke para no R-304, com a mensagem do R-104 e o id de seguradoras', () => {
+    for (const g of ['0.25', '0.3']) {
+      expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, crescimento_perpetuidade: g })), g).toBe(
+        'R-304',
+      )
+    }
+    expect(() => executarDdmSeguradoras({ ...SINTETICA, crescimento_perpetuidade: '0.25' })).toThrow(
+      'R-304: Crescimento da perpetuidade precisa ser menor que o custo de capital próprio: ' +
+        'crescimento 0.25, custo de capital próprio 0.25',
+    )
+  })
+
+  it('com as três falhando, a primeira a parar é o R-301, depois o R-302, depois o R-304', () => {
+    const tudo = {
+      ...comCobertura(seguradoraSintetica(), 'insuficiente'),
+      alvo_capital: ['0.9', '1.6'],
+      crescimento_perpetuidade: '0.3',
+    }
+    expect(regraDe(() => executarDdmSeguradoras(tudo))).toBe('R-301')
+    expect(regraDe(() => executarDdmSeguradoras({ ...tudo, alvo_capital: ['1.5', '1.6'] }))).toBe('R-302')
+    expect(
+      regraDe(() =>
+        executarDdmSeguradoras({ ...tudo, alvo_capital: ['1.5', '1.6'], cobertura_provisoes_tecnicas: 'suficiente' }),
+      ),
+    ).toBe('R-304')
+  })
+})
+
+describe('RF-508, a forma da entrada amarra cada ponto único ao seu caminho', () => {
+  it('sem a cobertura das provisões a entrada não passa, e nenhum valor é assumido (RP-003)', () => {
+    const r = EntradaDdmSeguradoras.safeParse(SEGURADORA_SINTETICA)
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['cobertura_provisoes_tecnicas'])
+    expect(regraDe(() => executarDdmSeguradoras(SEGURADORA_SINTETICA))).toBe('outro: ZodError')
+  })
+
+  it('cobertura que não é um dos dois valores é erro de estrutura, e não regra dura', () => {
+    for (const valor of [null, true, 'sim', '']) {
+      expect(regraDe(() => executarDdmSeguradoras(comCobertura(seguradoraSintetica(), valor))), String(valor)).toBe(
+        'outro: ZodError',
+      )
+    }
+  })
+
+  it('sem capital disponível a entrada não passa no ponto único de seguradoras', () => {
+    const { capital_disponivel_inicial: _fora, ...sem } = SINTETICA as Record<string, unknown>
+    expect(EntradaDdmSeguradoras.safeParse(sem).error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'capital_disponivel_inicial',
+    ])
+    expect(regraDe(() => executarDdmSeguradoras(sem))).toBe('outro: ZodError')
+    expect(regraDe(() => executarDdmSeguradoras(comCobertura({ ...BANCO_TRES_ANOS })))).toBe('outro: ZodError')
+  })
+
+  it('a entrada de seguradoras não passa no ponto único de bancos, com ou sem a cobertura', () => {
+    expect(regraDe(() => executarDdm(SINTETICA))).toBe('outro: ZodError')
+    expect(regraDe(() => executarDdm(SEGURADORA_SINTETICA))).toBe('outro: ZodError')
+    expect(() => executarDdm(SEGURADORA_SINTETICA)).toThrow(/capital_disponivel_inicial/)
+  })
+
+  it('chave que nenhuma das duas conhece é recusada: o objeto é estrito', () => {
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, pular_regras: true }))).toBe('outro: ZodError')
+  })
+
+  it('estrutura quebrada falha como estrutura, antes de qualquer regra dura', () => {
+    const entrada = { ...SINTETICA, alvo_capital: ['0.5'], crescimento_perpetuidade: '0.3' }
+    expect(regraDe(() => executarDdmSeguradoras(entrada))).toBe('outro: ZodError')
+  })
+
+  it('as conferências da entrada da engine continuam valendo depois de estender o schema', () => {
+    const r = EntradaDdmSeguradoras.safeParse({ ...SINTETICA, patrimonio_liquido_inicial: '0' })
+    expect(r.error?.issues.map((i) => i.message)).toEqual([
+      'patrimonio_liquido_inicial: esperava valor maior que zero, recebi "0"',
+    ])
+  })
+
+  it('texto que não é decimal para na conversão, com o rótulo do playbook, antes das regras', () => {
+    const nomes = { alvo_capital: 'indice_solvencia_projetado', capital_disponivel_inicial: 'pla_atual' }
+    expect(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['1.5', 'x'] }, nomes)).toThrow(
+      /indice_solvencia_projetado\[1\]/,
+    )
+    expect(() => executarDdmSeguradoras({ ...SINTETICA, capital_disponivel_inicial: 'x' }, nomes)).toThrow(
+      /pla_atual/,
+    )
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['0.5', 'x'] }, nomes))).not.toBe(
+      'R-301',
+    )
+  })
+
+  it('o PL do fim não positivo, com ajuste negativo grande, para na engine com o erro dela', () => {
+    expect(() => executarDdmSeguradoras({ ...SINTETICA, capital_disponivel_inicial: '1900' })).toThrow(
+      /ano 1: o PL do fim do ano ficou em -75/,
+    )
+  })
+})

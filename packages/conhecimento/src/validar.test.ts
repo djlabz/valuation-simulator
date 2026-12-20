@@ -16,7 +16,13 @@ import { describe, expect, it } from 'vitest'
 import { Evento } from './evento'
 import { Heuristica, HeuristicaEmArquivo } from './heuristica'
 import { Mecanismo } from './mecanismo'
-import { InputObrigatorio, Playbook, PremissaDoUsuario } from './playbook'
+import {
+  InputObrigatorio,
+  PAPEIS_DA_ENGINE,
+  PAPEIS_OPCIONAIS_DA_ENGINE,
+  Playbook,
+  PremissaDoUsuario,
+} from './playbook'
 import { PADROES_DE_PROBABILIDADE, paraBuscaGlobal, texto, textoInterno } from './comum'
 import {
   EXCECOES_NA_RAIZ,
@@ -2617,8 +2623,10 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
       pb.campos_da_engine.ddm[parte]['rwa_medio'] = 'rwa_atual'
       const papeis =
         parte === 'entrada'
-          ? 'base_exigencia_inicial, crescimento_base_exigencia, alvo_capital'
-          : 'base_exigencia_fim, crescimento_base_exigencia_aplicado, alvo_capital_aplicado'
+          ? 'base_exigencia_inicial, crescimento_base_exigencia, alvo_capital; o grupo opcional da ' +
+            'D-142 acrescenta capital_disponivel_inicial'
+          : 'base_exigencia_fim, crescimento_base_exigencia_aplicado, alvo_capital_aplicado; o grupo ' +
+            'opcional da D-142 acrescenta ajuste_capital_disponivel_aplicado, capital_disponivel_fim'
       expect(erros(pb), parte).toEqual([
         `RF-102, D-141: campos_da_engine.ddm.${parte} tem um nome para cada papel da engine, e só ` +
           `eles: ${papeis}`,
@@ -2643,7 +2651,8 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
     delete (semResultado.campos_da_engine.ddm as Partial<Mapa>).resultado
     expect(erros(semResultado)).toEqual([
       'RF-102, D-141: campos_da_engine.ddm.resultado tem um nome para cada papel da engine, e só ' +
-        'eles: base_exigencia_fim, crescimento_base_exigencia_aplicado, alvo_capital_aplicado',
+        'eles: base_exigencia_fim, crescimento_base_exigencia_aplicado, alvo_capital_aplicado; o ' +
+        'grupo opcional da D-142 acrescenta ajuste_capital_disponivel_aplicado, capital_disponivel_fim',
     ])
     const comOutra = bancos()
     ;(comOutra.campos_da_engine.ddm as Record<string, unknown>)['saida'] = {}
@@ -2761,7 +2770,8 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
     ])
     expect(erros(comMapa({ ddm: { ...ddm(), entrada: null } }))).toEqual([
       'RF-102, D-141: campos_da_engine.ddm.entrada tem um nome para cada papel da engine, e só ' +
-        'eles: base_exigencia_inicial, crescimento_base_exigencia, alvo_capital',
+        'eles: base_exigencia_inicial, crescimento_base_exigencia, alvo_capital; o grupo opcional ' +
+        'da D-142 acrescenta capital_disponivel_inicial',
     ])
     for (const item of [null, undefined, 7, 'rwa_atual']) {
       const pb = bancos()
@@ -2787,5 +2797,156 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
     // prova B: sem a linha repetida, a fixture passa
     const semRepetida = readFileSync(arquivo, 'utf8').replace('      alvo_capital: premissa_c\n', '')
     expect(mensagensDe(Playbook.safeParse(parseYaml(semRepetida)))).toEqual([])
+  })
+})
+
+describe('D-142, o grupo opcional do mapa e os múltiplos bloqueados nulos', () => {
+  type Mapa = { entrada: Record<string, unknown>; resultado: Record<string, unknown> }
+  const ARQUIVO = join(FIXTURES, 'playbooks', 'mapa-papel-opcional-pela-metade.yaml')
+  /** A fixture com o grupo inteiro, que é a prova B dela, para cada caso tirar uma coisa só. */
+  const inteiro = () => {
+    const texto = readFileSync(ARQUIVO, 'utf8').replace(
+      '      ajuste_capital_disponivel_aplicado: saida_d\n',
+      '      ajuste_capital_disponivel_aplicado: saida_d\n      capital_disponivel_fim: saida_e\n',
+    )
+    return parseYaml(texto) as Record<string, unknown> & { campos_da_engine: { ddm: Mapa } }
+  }
+  const erros = (pb: unknown) => mensagensDe(Playbook.safeParse(pb))
+  const GRUPO =
+    'entrada.capital_disponivel_inicial, resultado.ajuste_capital_disponivel_aplicado, ' +
+    'resultado.capital_disponivel_fim'
+  const mensagem = (presentes: string) =>
+    'RF-102, D-142: o grupo opcional da engine ddm entra inteiro ou não entra no mapa. ' +
+    `São ${GRUPO}, e o mapa traz só ${presentes}`
+
+  it('a lista do grupo opcional é fechada, e não repete papel obrigatório', () => {
+    expect(PAPEIS_OPCIONAIS_DA_ENGINE).toEqual({
+      ddm: {
+        entrada: ['capital_disponivel_inicial'],
+        resultado: ['ajuste_capital_disponivel_aplicado', 'capital_disponivel_fim'],
+      },
+    })
+    for (const parte of ['entrada', 'resultado'] as const) {
+      for (const papel of PAPEIS_OPCIONAIS_DA_ENGINE.ddm[parte]) {
+        expect(PAPEIS_DA_ENGINE.ddm[parte] as readonly string[], papel).not.toContain(papel)
+      }
+    }
+  })
+
+  it('a fixture reprova pela regra do grupo, e só por ela', () => {
+    expect(mensagens(ARQUIVO, 'playbooks')).toEqual([
+      mensagem('entrada.capital_disponivel_inicial, resultado.ajuste_capital_disponivel_aplicado'),
+    ])
+  })
+
+  it('prova B: com o grupo inteiro passa, e sem nenhum papel do grupo também', () => {
+    expect(erros(inteiro())).toEqual([])
+    const sem = inteiro()
+    delete sem.campos_da_engine.ddm.entrada['capital_disponivel_inicial']
+    delete sem.campos_da_engine.ddm.resultado['ajuste_capital_disponivel_aplicado']
+    delete sem.campos_da_engine.ddm.resultado['capital_disponivel_fim']
+    expect(erros(sem)).toEqual([])
+  })
+
+  it('cada um dos três papéis, faltando sozinho, reprova, e a mensagem diz o que veio', () => {
+    const casos: [keyof Mapa, string, string][] = [
+      [
+        'entrada',
+        'capital_disponivel_inicial',
+        'resultado.ajuste_capital_disponivel_aplicado, resultado.capital_disponivel_fim',
+      ],
+      [
+        'resultado',
+        'ajuste_capital_disponivel_aplicado',
+        'entrada.capital_disponivel_inicial, resultado.capital_disponivel_fim',
+      ],
+      [
+        'resultado',
+        'capital_disponivel_fim',
+        'entrada.capital_disponivel_inicial, resultado.ajuste_capital_disponivel_aplicado',
+      ],
+    ]
+    for (const [parte, papel, presentes] of casos) {
+      const pb = inteiro()
+      delete pb.campos_da_engine.ddm[parte][papel]
+      expect(erros(pb), papel).toEqual([mensagem(presentes)])
+    }
+  })
+
+  it('um papel do grupo sozinho também reprova, e o erro aponta o mapa do modelo', () => {
+    const pb = inteiro()
+    delete pb.campos_da_engine.ddm.resultado['ajuste_capital_disponivel_aplicado']
+    delete pb.campos_da_engine.ddm.resultado['capital_disponivel_fim']
+    expect(erros(pb)).toEqual([mensagem('entrada.capital_disponivel_inicial')])
+    const r = Playbook.safeParse(pb)
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['campos_da_engine.ddm'])
+  })
+
+  it('o resto do item 3 da D-141 vale para o papel opcional como vale para o obrigatório', () => {
+    const inexistente = inteiro()
+    inexistente.campos_da_engine.ddm.entrada['capital_disponivel_inicial'] = 'campo_que_nao_existe'
+    expect(erros(inexistente)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.entrada.capital_disponivel_inicial aponta ' +
+        'campo_que_nao_existe, que não é campo de inputs_obrigatorios nem de premissas_do_usuario ' +
+        'deste playbook',
+    ])
+    const doisPapeis = inteiro()
+    doisPapeis.campos_da_engine.ddm.entrada['capital_disponivel_inicial'] = 'entrada'
+    expect(erros(doisPapeis)).toEqual([
+      'RF-102, D-141: o campo entrada faz mais de um papel da engine ddm ' +
+        '(base_exigencia_inicial, capital_disponivel_inicial). Cada campo do playbook alimenta um papel só',
+    ])
+    const nomeRepetido = inteiro()
+    nomeRepetido.campos_da_engine.ddm.resultado['capital_disponivel_fim'] = 'saida_a'
+    expect(erros(nomeRepetido)).toEqual([
+      'RF-102, D-141: o nome saida_a sai no resultado para mais de um papel da engine ddm ' +
+        '(base_exigencia_fim, capital_disponivel_fim). Cada papel sai com um nome só',
+    ])
+    const valorativo = inteiro()
+    valorativo.campos_da_engine.ddm.resultado['capital_disponivel_fim'] = 'barato'
+    expect(erros(valorativo)[0]).toContain('RF-102, D-141, RP-004, D-061')
+    const naoTexto = inteiro()
+    naoTexto.campos_da_engine.ddm.resultado['capital_disponivel_fim'] = 7
+    expect(erros(naoTexto)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.resultado.capital_disponivel_fim precisa ser texto',
+    ])
+  })
+
+  it('papel do grupo com valor nulo conta como presente e reprova pelo campo, sem exceção', () => {
+    const pb = inteiro()
+    pb.campos_da_engine.ddm.resultado['capital_disponivel_fim'] = null
+    expect(() => Playbook.safeParse(pb)).not.toThrow()
+    expect(erros(pb)).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.resultado.capital_disponivel_fim precisa ser texto',
+    ])
+  })
+
+  it('bancos-b3 não declara o grupo, e continua válido', () => {
+    const bancos = carregar(join(CONHECIMENTO, 'playbooks', 'bancos-b3.yaml')) as {
+      campos_da_engine: { ddm: Mapa }
+    }
+    expect(Object.keys(bancos.campos_da_engine.ddm.entrada)).toEqual([...PAPEIS_DA_ENGINE.ddm.entrada])
+    expect(Object.keys(bancos.campos_da_engine.ddm.resultado)).toEqual([...PAPEIS_DA_ENGINE.ddm.resultado])
+    expect(erros(bancos)).toEqual([])
+  })
+
+  it('multiplos_bloqueados nulo passa; lista vazia, chave ausente e outro valor continuam recusados', () => {
+    expect(erros({ ...inteiro(), multiplos_bloqueados: null })).toEqual([])
+    expect(erros({ ...inteiro(), multiplos_bloqueados: [] })).toEqual([
+      'RF-102, RF-104: playbook declara os múltiplos bloqueados do setor',
+    ])
+    const { multiplos_bloqueados: _, ...semChave } = inteiro()
+    expect(Playbook.safeParse(semChave).success).toBe(false)
+    expect(Playbook.safeParse(semChave).error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'multiplos_bloqueados',
+    ])
+    for (const valor of ['', false, 0, {}]) {
+      expect(Playbook.safeParse({ ...inteiro(), multiplos_bloqueados: valor }).success, String(valor)).toBe(false)
+    }
+  })
+
+  it('múltiplo bloqueado, quando existe, continua exigindo severidade e motivo (RF-104)', () => {
+    const semMotivo = { ...inteiro(), multiplos_bloqueados: [{ metrica: 'P/L', severidade: 'alerta' }] }
+    expect(Playbook.safeParse(semMotivo).success).toBe(false)
   })
 })
