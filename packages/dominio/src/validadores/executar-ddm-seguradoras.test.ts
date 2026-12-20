@@ -138,6 +138,60 @@ describe('RF-509, os limites declarados saem junto do resultado, com texto fixo'
     expect(executarDdmSeguradoras(SINTETICA).limites_declarados).toEqual(b.limites_declarados)
     expect(LIMITES_DECLARADOS_DE_SEGURADORAS).toEqual(b.limites_declarados)
   })
+
+  // Revisão do PR 41: a lista exportada é a mesma que o ponto único copia para todo
+  // resultado. Quem a importasse e trocasse o texto de um registro mudava o limite de
+  // todo cálculo seguinte do processo, com as seis regras passando
+  it('a lista exportada e cada registro dela são congelados', () => {
+    expect(Object.isFrozen(LIMITES_DECLARADOS_DE_SEGURADORAS)).toBe(true)
+    expect(LIMITES_DECLARADOS_DE_SEGURADORAS).toHaveLength(3)
+    for (const limite of LIMITES_DECLARADOS_DE_SEGURADORAS) {
+      expect(Object.isFrozen(limite), limite.id).toBe(true)
+    }
+  })
+
+  it.each([
+    ['trocar o texto', (l: { id: string; texto: string }) => void (l.texto = 'adulterado')],
+    ['trocar o id', (l: { id: string; texto: string }) => void (l.id = 'adulterado')],
+    ['apagar o texto', (l: { id: string; texto?: string }) => void delete l.texto],
+  ])('%s de um registro exportado lança, e o resultado seguinte sai com os três limites inteiros', (_nome, editar) => {
+    const antes = structuredClone(executarDdmSeguradoras(SINTETICA).limites_declarados)
+    const registro = LIMITES_DECLARADOS_DE_SEGURADORAS[0] as { id: string; texto: string }
+    const original = { ...registro }
+    try {
+      expect(() => editar(registro)).toThrow(TypeError)
+      expect(executarDdmSeguradoras(SINTETICA).limites_declarados).toEqual(antes)
+    } finally {
+      // contra o código sem o congelamento a edição passa: desfaz, para não contaminar os outros testes
+      if (!Object.isFrozen(registro)) Object.assign(registro, original)
+    }
+  })
+
+  it.each([
+    ['acrescentar um limite', (lista: { id: string; texto: string }[]) => void lista.push({ id: 'x', texto: 'x' })],
+    ['tirar um limite', (lista: { id: string; texto: string }[]) => void lista.pop()],
+    ['trocar um registro', (lista: { id: string; texto: string }[]) => void (lista[1] = { id: 'x', texto: 'x' })],
+  ])('%s na lista exportada lança, e o resultado seguinte sai com os três limites inteiros', (_nome, editar) => {
+    const antes = structuredClone(executarDdmSeguradoras(SINTETICA).limites_declarados)
+    const lista = LIMITES_DECLARADOS_DE_SEGURADORAS as { id: string; texto: string }[]
+    const original = [...lista]
+    try {
+      expect(() => editar(lista)).toThrow(TypeError)
+      expect(executarDdmSeguradoras(SINTETICA).limites_declarados).toEqual(antes)
+    } finally {
+      if (!Object.isFrozen(lista)) lista.splice(0, lista.length, ...original)
+    }
+  })
+
+  it('o resultado continua levando cópias: são objetos de quem chamou, e não os registros congelados', () => {
+    const saida = executarDdmSeguradoras(SINTETICA)
+    expect(Object.isFrozen(saida.limites_declarados)).toBe(false)
+    saida.limites_declarados.forEach((limite, i) => {
+      expect(limite).not.toBe(LIMITES_DECLARADOS_DE_SEGURADORAS[i])
+      expect(limite).toEqual(LIMITES_DECLARADOS_DE_SEGURADORAS[i])
+      expect(Object.isFrozen(limite)).toBe(false)
+    })
+  })
 })
 
 describe('D-140 item 5, as regras de entrada de seguradoras param antes da engine', () => {
