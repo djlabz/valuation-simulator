@@ -33,30 +33,35 @@ export type LimiteDeclarado = z.infer<typeof LimiteDeclarado>
  * D-142 item 7). O texto é fixo e não depende da entrada: não é juízo sobre a
  * companhia, é o que esta conta não faz. O arquivo de premissas de seguradoras
  * lista os mesmos três.
+ *
+ * A lista e cada registro são congelados (revisão do PR 41). `readonly` só vale no
+ * tipo: sem o congelamento, quem importasse a lista trocava o texto de um registro,
+ * e todo resultado seguinte do processo saía com o limite trocado, com as seis regras
+ * passando. O resultado leva cópias, que são de quem chamou.
  */
-export const LIMITES_DECLARADOS_DE_SEGURADORAS: readonly LimiteDeclarado[] = [
-  {
+export const LIMITES_DECLARADOS_DE_SEGURADORAS: readonly Readonly<LimiteDeclarado>[] = Object.freeze([
+  Object.freeze({
     id: 'cobertura_depois_do_dividendo',
     texto:
       'A cobertura das provisões técnicas depois do dividendo, nos anos do horizonte, não foi ' +
       'conferida. Ela depende dos ativos garantidores e das provisões técnicas de cada ano, que ' +
       'o cálculo não projeta (Resolução CNSP 432/2021, art. 75).',
-  },
-  {
+  }),
+  Object.freeze({
     id: 'medida_preventiva_da_susep',
     texto:
       'A Susep pode exigir capital acima do capital mínimo requerido e limitar dividendo por ' +
       'medida preventiva (Resolução CNSP 444/2022, art. 5º). É decisão caso a caso, e o cálculo ' +
       'não a modela.',
-  },
-  {
+  }),
+  Object.freeze({
     id: 'perpetuidade_sem_cmr',
     texto:
       'Depois do horizonte não há capital mínimo requerido projetado. A condição de patrimônio ' +
       'líquido ajustado de pelo menos o capital mínimo requerido foi conferida em cada ano do ' +
       'horizonte e não foi conferida na perpetuidade.',
-  },
-]
+  }),
+])
 
 /** RF-502, a saída do ponto único de seguradoras-b3. */
 export const ResultadoDdmSeguradoras = z.strictObject({
