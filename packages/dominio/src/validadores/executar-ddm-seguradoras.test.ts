@@ -41,6 +41,15 @@ function regraDe(fn: () => unknown): string | undefined {
   return undefined
 }
 
+function erroDe(fn: () => unknown): Error | undefined {
+  try {
+    fn()
+  } catch (erro) {
+    return erro as Error
+  }
+  return undefined
+}
+
 const comCobertura = (entrada: Record<string, unknown>, cobertura: unknown = 'suficiente') => ({
   ...entrada,
   cobertura_provisoes_tecnicas: cobertura,
@@ -194,6 +203,58 @@ describe('RF-509, os limites declarados saem junto do resultado, com texto fixo'
   })
 })
 
+/**
+ * Revisão do PR 41. A conversão dos decimais rodava antes das regras de entrada. Ela
+ * também calcula um mais Ke e exige que seja positivo, então com Ke "-1" a entrada
+ * saía com RangeError da conversão, e não com a recusa da R-304, que é a que diz a
+ * regra, os valores e o motivo (RF-507). É o defeito que a R-104 teve em bancos. A
+ * ordem é a do executarDdm: schema, regras de entrada, conversão, engine, guardas.
+ */
+describe('RF-507, as regras de entrada de seguradoras vêm antes da conversão dos decimais', () => {
+  it('Ke "-1" sai com o erro estruturado da R-304, com id, valores e motivo', () => {
+    const erro = erroDe(() => executarDdmSeguradoras({ ...SINTETICA, custo_capital_proprio_ke: '-1' }))
+    expect(erro).toBeInstanceOf(ErroDeRegraDura)
+    const e = erro as ErroDeRegraDura
+    expect(e.regra).toBe('R-304')
+    expect(e.message).toBe(
+      'R-304: Crescimento da perpetuidade precisa ser menor que o custo de capital próprio: ' +
+        'crescimento 0.05, custo de capital próprio -1',
+    )
+    expect(e.motivo).toBe(
+      'o valor terminal é o dividendo do primeiro ano da perpetuidade dividido por Ke menos g; ' +
+        'com g igual a Ke o denominador é zero, e com g maior o valor terminal troca de sinal',
+    )
+  })
+
+  it.each([
+    ['índice 0.9, que é a R-301', { alvo_capital: ['0.9', '1.6'] }, 'R-301'],
+    ['cobertura insuficiente, que é a R-302', { cobertura_provisoes_tecnicas: 'insuficiente' }, 'R-302'],
+    ['crescimento da perpetuidade igual ao Ke, que é a R-304', { crescimento_perpetuidade: '0.25' }, 'R-304'],
+  ])('com %s, um valor que a conversão recusaria não esconde a regra', (_nome, mudanca, regra) => {
+    // três valores que só a conversão recusa: PLA que não é decimal, que nenhuma regra
+    // de entrada lê; e Ke "-1", que zera um mais Ke, nos dois casos em que a R-304 não
+    // é a regra esperada
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, ...mudanca, capital_disponivel_inicial: 'x' }))).toBe(
+      regra,
+    )
+    if (regra === 'R-304') return
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, ...mudanca, custo_capital_proprio_ke: '-1' }))).toBe(
+      regra,
+    )
+  })
+
+  it('sem regra violada, o valor que a conversão recusa continua recusado, com o erro de valor', () => {
+    // Ke "-1" com crescimento "-2": o crescimento é menor que o Ke, a R-304 passa, e um
+    // mais Ke igual a zero é recusado. A engine recusa com o mesmo texto, então este
+    // teste não diz se foi a conversão: quem diz é o teste do rótulo do playbook, abaixo
+    const erro = erroDe(() =>
+      executarDdmSeguradoras({ ...SINTETICA, custo_capital_proprio_ke: '-1', crescimento_perpetuidade: '-2' }),
+    )
+    expect(erro).toBeInstanceOf(RangeError)
+    expect(erro?.message).toBe('campo "um mais custo_capital_proprio_ke": esperava taxa maior que zero, recebeu 0')
+  })
+})
+
 describe('D-140 item 5, as regras de entrada de seguradoras param antes da engine', () => {
   it('índice de solvência abaixo de 1 em qualquer ano para no R-301', () => {
     expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['0.9', '1.6'] }))).toBe('R-301')
@@ -280,17 +341,26 @@ describe('RF-508, a forma da entrada amarra cada ponto único ao seu caminho', (
     ])
   })
 
-  it('texto que não é decimal para na conversão, com o rótulo do playbook, antes das regras', () => {
+  it('texto que não é decimal sai com o rótulo do playbook, na regra que o lê primeiro ou na conversão', () => {
     const nomes = { alvo_capital: 'indice_solvencia_projetado', capital_disponivel_inicial: 'pla_atual' }
-    expect(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['1.5', 'x'] }, nomes)).toThrow(
-      /indice_solvencia_projetado\[1\]/,
+    // o índice de solvência é lido primeiro pela R-301, e o rótulo é o do playbook: a
+    // palavra "alvo" não chega à mensagem (D-142, item 4)
+    const doIndice = erroDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['1.5', 'x'] }, nomes))
+    expect(doIndice).toBeInstanceOf(TypeError)
+    expect(doIndice?.message).toBe(
+      'campo "indice_solvencia_projetado[1]": esperava texto decimal no formato [sinal]digitos[.digitos], ' +
+        'recebeu texto "x"',
     )
+    // o PLA nenhuma regra de entrada lê: para na conversão, com o rótulo do playbook
     expect(() => executarDdmSeguradoras({ ...SINTETICA, capital_disponivel_inicial: 'x' }, nomes)).toThrow(
-      /pla_atual/,
+      /^campo "pla_atual /,
     )
-    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['0.5', 'x'] }, nomes))).not.toBe(
-      'R-301',
+    // sem os nomes do mapa, o rótulo é o nome do papel
+    expect(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['1.5', 'x'] })).toThrow(
+      /^campo "alvo_capital\[1\]"/,
     )
+    // a R-301 confere ano a ano: o ano 1 abaixo de 1 reprova antes de o ano 2 ser lido
+    expect(regraDe(() => executarDdmSeguradoras({ ...SINTETICA, alvo_capital: ['0.5', 'x'] }, nomes))).toBe('R-301')
   })
 
   it('o PL do fim não positivo, com ajuste negativo grande, para na engine com o erro dela', () => {

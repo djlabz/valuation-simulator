@@ -53,4 +53,30 @@ describe('R-301, validador de entrada: índice de solvência projetado de pelo m
     entrada['alvo_capital'] = ['1.5', '0.7']
     expect(() => validarSolvenciaMinima(entrada as { alvo_capital: string[] })).toThrow(/ano 2/)
   })
+
+  // Revisão do PR 41: a regra roda antes da conversão dos decimais, então é ela que lê
+  // primeiro um índice que não é decimal, e o rótulo do erro é o nome que o playbook dá
+  // ao campo, com a posição do ano
+  it('índice que não é decimal sai com o nome do campo que quem chama informa, e a posição', () => {
+    expect(() => validarSolvenciaMinima({ alvo_capital: ['1.5', 'x'] }, 'indice_solvencia_projetado')).toThrow(
+      new TypeError(
+        'campo "indice_solvencia_projetado[1]": esperava texto decimal no formato [sinal]digitos[.digitos], ' +
+          'recebeu texto "x"',
+      ),
+    )
+    expect(() => validarSolvenciaMinima({ alvo_capital: [''] }, 'indice_solvencia_projetado')).toThrow(
+      /^campo "indice_solvencia_projetado\[0\]"/,
+    )
+  })
+
+  it('sem nome informado, o rótulo é o nome do papel', () => {
+    expect(() => validarSolvenciaMinima({ alvo_capital: ['x'] })).toThrow(/^campo "alvo_capital\[0\]"/)
+  })
+
+  it('o nome informado só muda o rótulo: a recusa da regra é a mesma', () => {
+    expect(() => validarSolvenciaMinima({ alvo_capital: ['0.99'] }, 'indice_solvencia_projetado')).toThrow(
+      `R-301: ${MENSAGEM_R_301}: ano 1, índice 0.99`,
+    )
+    expect(() => validarSolvenciaMinima({ alvo_capital: ['1'] }, 'indice_solvencia_projetado')).not.toThrow()
+  })
 })
