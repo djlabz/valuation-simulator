@@ -68,7 +68,7 @@ const IMPLEMENTACOES = {
       versao_engine: VERSAO_ENGINE_DDM,
       traduzir: traducaoDaDdm,
       executar: executarDdm,
-      // a ordem em que executarDdm roda: R-104 antes da engine, R-102 e R-103 depois
+      // a ordem em que executarDdm roda: R-104 antes da conversão e da engine, R-102 e R-103 depois
       regras_duras_executadas: [R_104, R_102, R_103],
       arquivo_premissas: 'docs/premissas-de-interpretacao-ddm.md',
     },
@@ -199,7 +199,7 @@ export function executarComando(parametros: {
     const abertas = bloqueantesAbertas(textoPremissas, implementacao.arquivo_premissas)
 
     const resultadoDaEngine = traducao.paraOResultado(
-      implementacao.executar(traducao.paraAEngine(montada.entrada)),
+      implementacao.executar(traducao.paraAEngine(montada.entrada), traducao.nomesDaEntrada),
     )
     const integridade = verificarIntegridade(raiz)
 
