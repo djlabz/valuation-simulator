@@ -4228,6 +4228,15 @@ S4, o validador R-3xx e os testes, e sobe a versão dos requisitos.
    O resultado da main é tirado do próprio commit, por `git archive`, sem rede, e fica no repositório
    como foi gravado, com o comando e o sha256 no topo do teste.
 
+**Acrescentado no fechamento, pela inspeção de conformidade.** Fora do texto aprovado na abertura, para
+o curador ver:
+- A cópia da main roda com o `node_modules` copiado por `cp -a`, e não com um link para o daqui. Os
+  pacotes do workspace são links relativos, e com o link a cópia rodaria o `dominio` deste checkout. O
+  arquivo da main foi conferido contra uma cópia isolada assim, e só `calculado_em` mudou.
+- Mapa com dois papéis do mesmo tipo trocados passa na validação e muda o cálculo sem erro. Em
+  `bancos-b3` o teste de equivalência reprova a troca; em playbook novo, nada reprova. Fica como questão
+  aberta no `AGENTS.md`, com prazo na PR B.
+
 **Motivo.** É o que a D-140 pede com o menor desvio: bancos não muda de nome em lugar nenhum que o
 usuário vê, a `ddm` fica pronta para receber o CMR e o índice de solvência alvo sem ser duplicada, e o
 mapa é declarado pelo playbook, que é quem sabe qual campo seu faz cada papel.
