@@ -210,7 +210,7 @@ describe('carregarPlaybook tira o playbook dos documentos que a validação leu 
   it('acha pelo nome do arquivo, e não pela ordem nem pelo id de dentro', () => {
     const reais = playbooksReais()
     expect(reais.length).toBeGreaterThan(1)
-    for (const id of ['bancos-b3', 'commodities-b3', 'transmissao-energia-b3']) {
+    for (const id of ['bancos-b3', 'commodities-b3', 'seguradoras-b3', 'transmissao-energia-b3']) {
       expect(carregarPlaybook(reais, id).id).toBe(id)
       expect(carregarPlaybook([...reais].reverse(), id).id).toBe(id)
     }

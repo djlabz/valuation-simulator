@@ -4404,3 +4404,16 @@ deles. `packages/conhecimento`: o grupo opcional do mapa e `multiplos_bloqueados
 `seguradoras-b3` (D-123). `conhecimento/`: o playbook `seguradoras-b3`, uma fixture inválida e a linha
 `playbooks:` de três mecanismos. Documentos: o arquivo de premissas de seguradoras, os requisitos 2.11.0
 e o `AGENTS.md`.
+
+**Acrescentado na aprovação dos `onde_encontrar`, pelo curador, em 20/12/2026.** O item 9 dizia que os
+cinco `onde_encontrar` seriam redigidos a partir dos documentos conferidos. Quatro foram, e o curador
+aprovou os quatro como estavam: `patrimonio_liquido_inicial`, `pla_atual`, `cmr_atual` e
+`cobertura_provisoes_tecnicas`. O de `acoes_ex_tesouraria` não tinha como: a quantidade de ações da
+Brasilprev e a da Brasilseg Companhia de Seguros não aparecem na Análise do Desempenho nem nas
+demonstrações contábeis intermediárias do 3T26 da BB Seguridade, que trazem só o percentual de
+participação em ações ON, em ações PN e no total (nota 7.a das demonstrações, p. 26 impressa). Por
+decisão do curador, o texto desse campo é o do `onde_encontrar` de `acoes_ex_tesouraria` de
+`bancos-b3`, sem mudar uma palavra, com duas frases dele no fim, que dizem que o quadro Composição do
+Capital foi conferido em ITR e DFP de banco, e não de seguradora, e que investida de holding que não é
+companhia aberta não aparece com quantidade de ações nos documentos da controladora. A `ajuda` de
+`acoes_ex_tesouraria` de `bancos-b3` não entra em `seguradoras-b3`.

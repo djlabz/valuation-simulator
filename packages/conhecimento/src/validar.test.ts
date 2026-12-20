@@ -1479,9 +1479,9 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
   })
 })
 
-/** Os três playbooks do repositório, como a checagem cruzada os recebe. */
+/** Os quatro playbooks do repositório, como a checagem cruzada os recebe. */
 function playbooksDoRepositorio(): { caminho: string; documento: unknown }[] {
-  return ['bancos-b3', 'commodities-b3', 'transmissao-energia-b3'].map((n) => {
+  return ['bancos-b3', 'commodities-b3', 'seguradoras-b3', 'transmissao-energia-b3'].map((n) => {
     const caminho = join(CONHECIMENTO, 'playbooks', `${n}.yaml`)
     return { caminho, documento: carregar(caminho) }
   })
@@ -2350,7 +2350,7 @@ describe('RF-102 e D-139, conceito de playbook é apontado por algum item de esc
     ])
   })
 
-  it('os três playbooks do repositório só declaram conceito que algum item aponta', () => {
+  it('os playbooks do repositório só declaram conceito que algum item aponta', () => {
     expect(
       validarConceitosDePlaybooks(lerPasta('playbooks'), lerPasta('mecanismos'), lerPasta('heuristicas')),
     ).toEqual([])
@@ -2527,6 +2527,23 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
           ...taxa('taxa_desconto'),
           ['M-008', 'crescimento_perpetuidade', 'conceito'],
           ['M-009', 'crescimento_perpetuidade', 'conceito'],
+        ]),
+        heuristicas: [],
+      },
+    ],
+    // D-142: seguradoras-b3 nasce só com os itens de escopo geral, pelos quatro
+    // conceitos que declara. Nenhum item de lista o cita ainda
+    'seguradoras-b3': [
+      {
+        mecanismos: ordenar([
+          ...GERAIS_SEM_CONCEITO,
+          ...taxa('custo_capital_proprio_ke'),
+          ['M-006', 'horizonte_anos', 'conceito'],
+          ['M-007', 'horizonte_anos', 'conceito'],
+          ['M-008', 'crescimento_perpetuidade', 'conceito'],
+          ['M-009', 'crescimento_perpetuidade', 'conceito'],
+          ['M-012', 'horizonte_anos', 'conceito'],
+          ['M-020', 'roe_projetado_por_ano', 'conceito'],
         ]),
         heuristicas: [],
       },

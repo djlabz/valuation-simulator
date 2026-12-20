@@ -1,6 +1,16 @@
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { Money } from '@valuation/shared'
 import { describe, expect, it } from 'vitest'
-import { calcularDdmComCapitalDisponivel } from '../engines/ddm'
+import {
+  PAPEIS_DE_ENTRADA_DDM,
+  PAPEIS_DE_RESULTADO_DDM,
+  PAPEIS_OPCIONAIS_DE_ENTRADA_DDM,
+  PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
+  calcularDdmComCapitalDisponivel,
+  chavesDoAnoDdm,
+  esquemaDeResultadoDdm,
+} from '../engines/ddm'
 import { BANCO_TRES_ANOS } from '../engines/ddm.fixtures'
 import {
   BRASILPREV_30_09_2026,
@@ -204,5 +214,92 @@ describe('RF-508, a forma da entrada amarra cada ponto único ao seu caminho', (
     expect(() => executarDdmSeguradoras({ ...SINTETICA, capital_disponivel_inicial: '1900' })).toThrow(
       /ano 1: o PL do fim do ano ficou em -75/,
     )
+  })
+})
+
+/**
+ * D-084 e D-141 para seguradoras-b3: a entrada do ponto único e o playbook falam dos
+ * mesmos campos, pelo mapa. Leitura por linha de propósito, como no teste de
+ * bancos-b3: o dominio não depende do parser de YAML.
+ */
+describe('D-084, D-142, a entrada do ponto único e o playbook seguradoras-b3 falam dos mesmos campos', () => {
+  const texto = readFileSync(
+    join(resolve(import.meta.dirname, '../../../..'), 'conhecimento', 'playbooks', 'seguradoras-b3.yaml'),
+    'utf8',
+  )
+  const linhas = texto.split('\n')
+  const campos = [...texto.matchAll(/^ {2}- campo: (\w+)$/gm)].map((m) => m[1] as string)
+  const inicioDoMapa = linhas.indexOf('campos_da_engine:')
+  /** As linhas "papel: nome" logo abaixo de `entrada:` ou de `resultado:` no mapa da ddm. */
+  const parte = (nome: 'entrada' | 'resultado'): Record<string, string> => {
+    const mapa: Record<string, string> = {}
+    for (const linha of linhas.slice(linhas.indexOf(`    ${nome}:`, inicioDoMapa) + 1)) {
+      const par = /^ {6}(\w+): (\w+)$/.exec(linha)
+      if (par === null) break
+      mapa[par[1] as string] = par[2] as string
+    }
+    return mapa
+  }
+  const entrada = parte('entrada')
+  const resultado = parte('resultado')
+  const chavesPeloPlaybook = Object.keys(EntradaDdmSeguradoras.shape).map((chave) => entrada[chave] ?? chave)
+
+  it('o mapa declara os papéis obrigatórios e o grupo opcional inteiro, e só eles', () => {
+    expect(inicioDoMapa).toBeGreaterThan(-1)
+    expect(Object.keys(entrada)).toEqual([...PAPEIS_DE_ENTRADA_DDM, ...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM])
+    expect(Object.keys(resultado)).toEqual([...PAPEIS_DE_RESULTADO_DDM, ...PAPEIS_OPCIONAIS_DE_RESULTADO_DDM])
+  })
+
+  it('os nomes de seguradoras-b3 são os da D-142, item 4', () => {
+    expect(entrada).toEqual({
+      base_exigencia_inicial: 'cmr_atual',
+      crescimento_base_exigencia: 'crescimento_cmr',
+      alvo_capital: 'indice_solvencia_projetado',
+      capital_disponivel_inicial: 'pla_atual',
+    })
+    expect(resultado).toEqual({
+      base_exigencia_fim: 'cmr_fim',
+      crescimento_base_exigencia_aplicado: 'crescimento_cmr_aplicado',
+      alvo_capital_aplicado: 'indice_solvencia_aplicado',
+      ajuste_capital_disponivel_aplicado: 'ajuste_pla_aplicado',
+      capital_disponivel_fim: 'pla_fim',
+    })
+  })
+
+  it('toda chave da entrada, pelo mapa, é campo do playbook, e todo campo do playbook é chave da entrada', () => {
+    // seguradoras-b3 não tem input só de diagnóstico: os treze campos entram na conta ou no R-302
+    expect([...campos].sort()).toEqual([...chavesPeloPlaybook].sort())
+    expect(campos).toHaveLength(13)
+  })
+
+  it('a palavra alvo só aparece no playbook como nome de papel da engine, nunca em campo nem em texto (D-142, RP-001)', () => {
+    const comAlvo = linhas.filter((l) => /alvo/i.test(l)).map((l) => l.trim())
+    expect(comAlvo).toEqual([
+      'alvo_capital: indice_solvencia_projetado',
+      'alvo_capital_aplicado: indice_solvencia_aplicado',
+    ])
+    for (const nome of [...campos, ...Object.values(resultado)]) expect(nome, nome).not.toMatch(/alvo/i)
+  })
+
+  it('o resultado pelos nomes do playbook não traz a palavra alvo em chave nenhuma', () => {
+    const esquema = esquemaDeResultadoDdm(resultado)
+    const { resultado: r } = executarDdmSeguradoras(SINTETICA)
+    const chaves = chavesDoAnoDdm(resultado).map(([, chave]) => chave)
+    expect(chaves.filter((c) => /alvo/i.test(c))).toEqual([])
+    const traduzido = {
+      ...r,
+      anos: r.anos.map((ano) =>
+        Object.fromEntries(chavesDoAnoDdm(resultado).map(([campo, chave]) => [chave, (ano as Record<string, unknown>)[campo]])),
+      ),
+    }
+    expect(esquema.safeParse(traduzido).success).toBe(true)
+    expect(JSON.stringify(traduzido)).not.toMatch(/alvo/i)
+  })
+
+  it('os limites declarados e as mensagens das seis regras não trazem a palavra alvo', () => {
+    for (const limite of LIMITES_DECLARADOS_DE_SEGURADORAS) expect(limite.texto, limite.id).not.toMatch(/alvo/i)
+    for (const mensagem of [...texto.matchAll(/^ {4}mensagem: (.+)$/gm)].map((m) => m[1] as string)) {
+      expect(mensagem).not.toMatch(/alvo/i)
+    }
   })
 })
