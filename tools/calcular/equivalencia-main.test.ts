@@ -8,7 +8,7 @@
  *
  *   git archive b459541 | tar -x -C CÓPIA
  *   cp -a node_modules CÓPIA/node_modules
- *   cd CÓPIA && bun run calcular tools/calcular/exemplo-ddm-sintetico.json
+ *   (cd CÓPIA && bun run calcular tools/calcular/exemplo-ddm-sintetico.json)
  *   cp CÓPIA/analises/<o arquivo gravado> tools/calcular/equivalencia/resultado-main-b459541.json
  *
  * O `cp -a` e não um link para o `node_modules` daqui: os pacotes do workspace são

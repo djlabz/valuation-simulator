@@ -194,6 +194,16 @@ describe('D-141, os erros de bancos-b3 saem com os nomes do playbook, iguais aos
       erro: 'calculo',
       mensagem: 'campo "roe_projetado_por_ano[1]": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
     })],
+    // R-104 antes da conversão dos decimais, como na main: com Ke -1, um mais Ke é
+    // zero, e a mensagem tem que ser a da regra dura, com o motivo, e não a da conversão
+    ['custo_capital_proprio_ke -1, que a R-104 recusa antes da conversão', (e) => { e.premissas_do_usuario.custo_capital_proprio_ke = '-1' }, () => ({
+      erro: 'regra_dura',
+      regra: 'R-104',
+      mensagem:
+        'R-104: Crescimento da perpetuidade precisa ser menor que o custo de capital próprio: crescimento 0.04, custo de capital próprio -1',
+      motivo:
+        'o valor terminal é o dividendo do primeiro ano da perpetuidade dividido por Ke menos g; com g igual a Ke o denominador é zero, e com g maior o valor terminal troca de sinal',
+    })],
   ]
 
   for (const [nome, alterar, esperado] of CASOS) {
@@ -293,8 +303,9 @@ describe('D-141, a tradução vale para qualquer mapa, pelo campo', () => {
           'D-114, D-116: alvo tem 1 valores e o horizonte tem 3 anos. É um valor por ano, e a engine não completa nem corta a lista',
       },
     ])
+    // a conversão roda no executarDdm, depois do R-104, com os nomes do mapa
     const comIndice = { ...entradaSintetica(), cresc: ['0.05', 'x', '0.06'] }
-    expect(erroDe(() => t.paraAEngine(comIndice))).toEqual([
+    expect(erroDe(() => executarDdm(t.paraAEngine(comIndice), t.nomesDaEntrada))).toEqual([
       {
         caminho: '(calculo)',
         mensagem: 'campo "cresc[1]": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "x"',

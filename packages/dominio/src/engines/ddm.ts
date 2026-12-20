@@ -372,7 +372,8 @@ function lerValores(entrada: EntradaDdm, rotulo: RotuloDdm) {
  * Confere a entrada com os papéis chamados por outros nomes, como a engine a
  * conferiria, e com as mensagens geradas por esses nomes (D-141, item 5): o schema
  * de entrada e a conversão dos decimais. Não calcula. A entrada vem com os nomes
- * pelo papel; quem chama já a validou pelo schema com os outros nomes.
+ * pelo papel. Quem chama é o executarDdm, depois do R-104, para a regra dura vir
+ * antes da conversão, como na versão 0.1.0.
  */
 export function conferirConversaoDaEntradaDdm(entradaPeloPapel: unknown, nomes: NomesDaEntradaDdm): void {
   lerValores(EntradaDdm.parse(entradaPeloPapel), rotuladorPelos(nomes))

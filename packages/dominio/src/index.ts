@@ -8,9 +8,10 @@
  * A porta exporta o caminho validado, e não a engine crua (D-124): calcularDdm e
  * calcularFcffPorConcessao ficam de fora, para nenhum consumidor da porta, o
  * comando de cálculo hoje e o servidor MCP depois, ter um caminho que pula regra
- * dura (RF-507, RF-508). Os esquemas com outros nomes e a conferência da
- * conversão da entrada (D-141) não calculam: servem ao comando para dizer o erro
- * com o nome do playbook antes do ponto único. A fcff fica sem entrada pública de cálculo até existir o
+ * dura (RF-507, RF-508). Os esquemas com outros nomes (D-141) não calculam:
+ * servem ao comando para dizer o erro de estrutura com o nome do playbook; a
+ * conversão dos decimais com esses nomes roda dentro do executarDdm, depois do
+ * R-104. A fcff fica sem entrada pública de cálculo até existir o
  * ponto único dela, com R-001, R-002 e R-003. Os testes importam as engines pelo
  * caminho relativo.
  */
@@ -32,7 +33,6 @@ export {
   ResultadoDdm,
   VERSAO_ENGINE_DDM,
   chavesDoAnoDdm,
-  conferirConversaoDaEntradaDdm,
   esquemaDeEntradaDdm,
   esquemaDeResultadoDdm,
 } from './engines/ddm'

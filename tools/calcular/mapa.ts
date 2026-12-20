@@ -5,7 +5,6 @@ import {
   PAPEIS_DE_ENTRADA_DDM,
   type ResultadoDdm,
   chavesDoAnoDdm,
-  conferirConversaoDaEntradaDdm,
   esquemaDeEntradaDdm,
   esquemaDeResultadoDdm,
 } from '@valuation/dominio'
@@ -28,8 +27,13 @@ import { ErroDeEntrada, type Playbook } from './entrada'
 export interface TraducaoDaDdm {
   /** A forma da entrada da engine, com as chaves e as mensagens pelos nomes do playbook. */
   formaDaEntrada: Record<string, z.ZodType>
-  /** Valida a entrada pelos nomes do playbook, troca as chaves pelos papéis e confere a conversão dos decimais. */
+  /** Valida a entrada pelos nomes do playbook e troca as chaves pelos papéis. */
   paraAEngine(entradaPeloPlaybook: Record<string, unknown>): Record<string, unknown>
+  /**
+   * O mapa de entrada, para o executarDdm rotular a conversão dos decimais com os
+   * nomes do playbook, depois do R-104 (D-141, item 5).
+   */
+  nomesDaEntrada: NomesDaEntradaDdm
   /** O resultado da engine com as chaves de cada ano pelos nomes do playbook. */
   paraOResultado(resultado: ResultadoDdm): Record<string, unknown>
   /** O schema do resultado da engine pelos nomes do playbook. */
@@ -83,11 +87,11 @@ export function traducaoDaDdm(playbook: Playbook): TraducaoDaDdm {
       for (const [chave, valor] of Object.entries(validada)) {
         pelosPapeis[papelDoNome.get(chave) ?? chave] = valor
       }
-      // os decimais, na ordem da engine e com o rótulo pelo nome do playbook,
-      // inclusive com o índice da lista
-      conferirConversaoDaEntradaDdm(pelosPapeis, nomesDaEntrada)
+      // os decimais são convertidos pelo executarDdm, depois do R-104, com o
+      // rótulo pelo nome do playbook (nomesDaEntrada)
       return pelosPapeis
     },
+    nomesDaEntrada,
     paraOResultado(resultado) {
       return {
         ...resultado,
