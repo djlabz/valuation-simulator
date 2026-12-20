@@ -8,6 +8,7 @@ import {
   EntradaDdmComCapitalDisponivel,
   ErroDeNomesDaDdm,
   PAPEIS_DE_ENTRADA_DDM,
+  PAPEIS_DE_RESULTADO_DDM,
   PAPEIS_OPCIONAIS_DE_ENTRADA_DDM,
   PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
   ResultadoDdm,
@@ -914,7 +915,9 @@ describe('D-140, item 6: as duas investidas de teste, com os fatos do documento 
  * Em runtime quem importava uma lista conseguia editá-la, e o schema e a tradução do
  * comando decidem a forma do ano pelo que está nela: com a lista opcional de
  * resultado vazia, o mapa de seguradoras passava a sair com o ano de bancos, sem as
- * duas chaves do capital disponível.
+ * duas chaves do capital disponível. As duas listas de papéis obrigatórios, que são
+ * da D-141 e já estavam na main, tinham o mesmo defeito: a tradução do comando monta
+ * por elas a troca de nome do playbook para papel da engine.
  */
 describe('as listas de papéis da ddm não são editáveis em runtime', () => {
   const EDICOES: [string, (lista: string[]) => void][] = [
@@ -929,6 +932,16 @@ describe('as listas de papéis da ddm não são editáveis em runtime', () => {
   }
 
   it.each([
+    [
+      'PAPEIS_DE_ENTRADA_DDM',
+      PAPEIS_DE_ENTRADA_DDM,
+      ['base_exigencia_inicial', 'crescimento_base_exigencia', 'alvo_capital'],
+    ],
+    [
+      'PAPEIS_DE_RESULTADO_DDM',
+      PAPEIS_DE_RESULTADO_DDM,
+      ['base_exigencia_fim', 'crescimento_base_exigencia_aplicado', 'alvo_capital_aplicado'],
+    ],
     ['PAPEIS_OPCIONAIS_DE_ENTRADA_DDM', PAPEIS_OPCIONAIS_DE_ENTRADA_DDM, ['capital_disponivel_inicial']],
     [
       'PAPEIS_OPCIONAIS_DE_RESULTADO_DDM',

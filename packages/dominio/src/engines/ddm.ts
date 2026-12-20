@@ -102,17 +102,20 @@ export const BaseNominalOuReal = z.enum(['nominal', 'real'], {
  * Os campos que a engine nomeia pelo papel (D-140, D-141). Os outros campos têm o
  * mesmo nome no playbook e na engine. A lista fechada que o schema de playbook
  * aceita no mapa tem que ser esta, e um teste do comando de cálculo afirma isso.
+ *
+ * As duas listas são congeladas (revisão do PR 41): `as const` só vale no TypeScript,
+ * e a tradução do comando monta por elas a troca de nome do playbook para papel.
  */
-export const PAPEIS_DE_ENTRADA_DDM = [
+export const PAPEIS_DE_ENTRADA_DDM = Object.freeze([
   'base_exigencia_inicial',
   'crescimento_base_exigencia',
   'alvo_capital',
-] as const
-export const PAPEIS_DE_RESULTADO_DDM = [
+] as const)
+export const PAPEIS_DE_RESULTADO_DDM = Object.freeze([
   'base_exigencia_fim',
   'crescimento_base_exigencia_aplicado',
   'alvo_capital_aplicado',
-] as const
+] as const)
 
 /**
  * O grupo opcional do capital disponível (D-142). Entra inteiro ou não entra: quem
