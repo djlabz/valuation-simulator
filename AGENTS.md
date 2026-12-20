@@ -204,7 +204,7 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 Nada desta lista roda sozinho: não há CI no repositório, e cada item roda quando alguém o chama.
 
-- suíte Vitest com **1033 testes**, contados em 20/12/2026, por `bun run test`, e `tsc --noEmit`
+- suíte Vitest com **1041 testes**, contados em 20/12/2026, por `bun run test`, e `tsc --noEmit`
   sobre os três pacotes e `tools`, por `bun run typecheck`
 - CLI de conhecimento saindo zero contra `conhecimento/`, por `bun run validar-conhecimento`
 - Stryker sobre **quatro** áreas, os três pacotes (D-077) e `tools/calcular/` (D-139), por
@@ -227,7 +227,10 @@ Nada desta lista roda sozinho: não há CI no repositório, e cada item roda qua
   reaplicados à mão: 2 morrem, falso sobrevivente, e 12 ficam, classificados na tabela abaixo. Os
   scores das quatro áreas inteiras não foram medidos de novo. Na revisão do PR 41, no mesmo dia, a
   R-303 mudou (D-142) e o Stryker rodou só em `capital-depois-do-dividendo.ts`: 62 mortos e 8
-  sobreviventes em 70 mutantes, 88,57%, com os 8 reaplicados à mão contra a suíte inteira. Em
+  sobreviventes em 70 mutantes, 88,57%, com os 8 reaplicados à mão contra a suíte inteira. Na
+  mesma revisão as regras de entrada passaram a rodar antes da conversão dos decimais, e o Stryker
+  rodou em `executar-ddm-seguradoras.ts`, 30 mortos em 30, e em `solvencia-minima.ts`, 16 mortos e
+  1 sobrevivente em 17, 94,12%. Em
   30/08/2026 o `dominio` tinha saído de 64,57% para 75,38% em três etapas: os testes de direção da
   D-078, a grade temporal da D-081 (`grades.ts` em 100%) e três lacunas reais achadas na
   classificação de sobreviventes
@@ -246,7 +249,7 @@ Estas foram classificadas e deliberadamente não fechadas. Não são pendência 
 | 56 sobreviventes de mutação em texto de mensagem em `tools/calcular/`, medidos em 17/12/2026 | `name` de classe de erro, rótulo e caminho de problema de schema, separador de lista e segunda frase de marcação cuja primeira frase é afirmada. Afirmei as frases que dizem o que o arquivo é (`NATUREZA`, `NATUREZA_DO_LEVANTAMENTO`, `SEM_PLAYBOOK`) e a mensagem de cada recusa que o operador lê |
 | 29 sobreviventes nas `main()` de `index.ts` e `levantamento.ts` | cola de terminal: ler argumento, imprimir e sair com o código. A lógica que ela chama é testada por função, e o CLI é testado por subprocesso, que o Stryker não enxerga |
 | 17 sobreviventes de comportamento de baixo valor em `tools/calcular/` | ordem de listas que nenhum consumidor lê pela ordem (sempre fixa e nunca por mérito, RP-002), fechamento do descritor na falha de escrita, título de BLOQUEANTE com espaço no fim, e variantes de âncora de regex que deixam a leitura do markdown mais estrita ou deixam de abortar em linha que não carrega premissa |
-| 13 sobreviventes de mutação nas linhas da PR B da sonda de seguradoras, reaplicados à mão em 20/12/2026 | 10 são rótulo de conversão que ninguém consegue ver, 8 em `capital-depois-do-dividendo.ts` e 2 em `solvencia-minima.ts`: o texto do resultado da engine e o da entrada já passaram pela conversão antes de o validador ler. Dos 8, 6 são o rótulo de um campo do ano, 1 é o rótulo da meia unidade do limite de arredondamento, que entrou na revisão do PR 41, e 1 é a moeda do `Money`, que não aparece em nada que a guarda devolve. 2 são equivalentes: o separador de uma lista que só tem um item quando o erro sai (`ddm.ts`, `formaDoAnoPelos`) e uma chave `undefined` que nenhuma busca alcança (`mapa.ts`, papel opcional sem nome). 1 é o `code` do problema de schema do grupo opcional, que ninguém lê; a mensagem e o caminho são afirmados |
+| 12 sobreviventes de mutação nas linhas da PR B da sonda de seguradoras, reaplicados à mão em 20/12/2026 | 9 são rótulo de conversão que ninguém consegue ver, 8 em `capital-depois-do-dividendo.ts`, em que o texto do resultado da engine já passou pela conversão antes de a guarda ler, e 1 em `solvencia-minima.ts`, que é o rótulo da constante 1. O rótulo do índice de solvência, que era o outro de `solvencia-minima.ts`, passou a ser afirmado em teste quando a R-301 foi para antes da conversão. Dos 8, 6 são o rótulo de um campo do ano, 1 é o rótulo da meia unidade do limite de arredondamento, que entrou na revisão do PR 41, e 1 é a moeda do `Money`, que não aparece em nada que a guarda devolve. 2 são equivalentes: o separador de uma lista que só tem um item quando o erro sai (`ddm.ts`, `formaDoAnoPelos`) e uma chave `undefined` que nenhuma busca alcança (`mapa.ts`, papel opcional sem nome). 1 é o `code` do problema de schema do grupo opcional, que ninguém lê; a mensagem e o caminho são afirmados |
 | RF-117, RF-416, RF-419, RF-503 e RF-902 saem na varredura de requisitos | todos triados como rótulo de âncora ou citação em comentário, nenhum é regra sem exercício |
 
 ## 2. Mapa de pastas alvo
