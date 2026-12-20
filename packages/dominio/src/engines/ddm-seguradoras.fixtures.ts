@@ -163,3 +163,44 @@ export function entradaDaInvestida(fatos: FatosDaInvestida): Record<string, unkn
     ...structuredClone(PREMISSAS_DE_TESTE),
   }
 }
+
+/**
+ * VALORES DE TESTE. Dois casos em que a conta do ano arredonda na 34ª casa, achados
+ * na revisão do PR 41. O PLA e o CMR são os da Brasilprev em 30/09/2026 (fonte em
+ * BRASILPREV_30_09_2026), e o PL do segundo caso também; o PL do primeiro caso e
+ * todo o resto são valores de teste, repetidos em todo ano. No primeiro, somar o
+ * lucro antes ou depois de tirar o ajuste dá número diferente no ano 5; no segundo,
+ * no ano 17.
+ */
+function casoDeArredondamento(
+  pl: string,
+  anos: number,
+  roe: string,
+  crescimento: string,
+  indice: string,
+): Record<string, unknown> {
+  return {
+    patrimonio_liquido_inicial: pl,
+    capital_disponivel_inicial: BRASILPREV_30_09_2026.pla.valor,
+    base_exigencia_inicial: BRASILPREV_30_09_2026.cmr.valor,
+    acoes_ex_tesouraria: { quantidade_total: '1', quantidade_tesouraria: '0', composicao_unit: null },
+    base_nominal_ou_real: 'nominal',
+    horizonte_anos: anos,
+    roe_projetado_por_ano: Array<string>(anos).fill(roe),
+    crescimento_base_exigencia: Array<string>(anos).fill(crescimento),
+    alvo_capital: Array<string>(anos).fill(indice),
+    custo_capital_proprio_ke: '0.14',
+    crescimento_perpetuidade: '0.04',
+    roe_sustentavel_projetado: '0.16',
+  }
+}
+
+export const ARREDONDAMENTO_NO_ANO_5 = casoDeArredondamento('8000000', 5, '0.17', '0.123456', '1.35')
+
+export const ARREDONDAMENTO_NO_ANO_17 = casoDeArredondamento(
+  BRASILPREV_30_09_2026.patrimonio_liquido.valor,
+  17,
+  '0.17',
+  '0.05',
+  '1.3',
+)

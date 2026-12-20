@@ -1,6 +1,9 @@
+import { Money } from '@valuation/shared'
 import { describe, expect, it } from 'vitest'
 import { calcularDdmComCapitalDisponivel } from '../engines/ddm'
 import {
+  ARREDONDAMENTO_NO_ANO_5,
+  ARREDONDAMENTO_NO_ANO_17,
   BRASILPREV_30_09_2026,
   BRASILSEG_30_09_2026,
   SEGURADORA_SINTETICA,
@@ -111,5 +114,47 @@ describe('R-303, guarda de saída: PLA depois do dividendo de pelo menos o CMR e
     // trocar o sinal do ajuste no resultado desfaz a conta: 1000 − 100 + 200 − 475 = 625
     r.anos[0]!.ajuste_capital_disponivel_aplicado = '100'
     expect(() => validarCapitalDepoisDoDividendo(r)).toThrow(/menos o dividendo é 625/)
+  })
+
+  // Revisão do PR 41: a engine fecha o ano por (PL do início + lucro − dividendo) −
+  // ajuste. Refeita em outra ordem, a conta arredonda diferente na 34ª casa, e a
+  // comparação exata recusava resultado certo. Os dois números de cada caso são o
+  // que a engine declara e o que a ordem antiga dava
+  it.each([
+    {
+      caso: 'ano 5',
+      entrada: ARREDONDAMENTO_NO_ANO_5,
+      ano: 5,
+      declarado: '6929594.03146834854005240896458546',
+      naOrdemAntiga: '6929594.031468348540052408964585462',
+    },
+    {
+      caso: 'ano 17',
+      entrada: ARREDONDAMENTO_NO_ANO_17,
+      ano: 17,
+      declarado: '8545847.13997543077510839905371094',
+      naOrdemAntiga: '8545847.139975430775108399053710938',
+    },
+  ])('refaz a conta na ordem da engine: aprova o resultado que arredonda no $caso', (c) => {
+    const r = calcularDdmComCapitalDisponivel(c.entrada)
+    const ano = r.anos[c.ano - 1]!
+    expect(ano.capital_disponivel_fim).toBe(c.declarado)
+    // a ordem antiga, escrita aqui para o caso continuar sendo um em que as duas diferem
+    const brl = (texto: string) => Money.de(texto, 'BRL', 'teste')
+    const naOrdemAntiga = brl(ano.pl_inicio)
+      .subtrai(brl(ano.ajuste_capital_disponivel_aplicado))
+      .soma(brl(ano.lucro))
+      .subtrai(brl(ano.dividendo))
+    expect(naOrdemAntiga.paraArmazenamento()).toBe(c.naOrdemAntiga)
+    expect(() => validarCapitalDepoisDoDividendo(r)).not.toThrow()
+  })
+
+  it('na ordem da engine a comparação continua exata: uma unidade na última casa reprova', () => {
+    const r = structuredClone(calcularDdmComCapitalDisponivel(ARREDONDAMENTO_NO_ANO_5))
+    // o declarado do ano 5 termina em ...458546; trocar o 6 por 5 é a menor mudança que o texto permite
+    r.anos[4]!.capital_disponivel_fim = '6929594.03146834854005240896458545'
+    expect(() => validarCapitalDepoisDoDividendo(r)).toThrow(
+      /ano 5, o patrimônio líquido ajustado do fim declarado é 6929594.03146834854005240896458545, e o do início mais o lucro menos o dividendo é 6929594.03146834854005240896458546$/,
+    )
   })
 })

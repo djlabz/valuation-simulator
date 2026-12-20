@@ -14,11 +14,16 @@ import { ErroDeRegraDura } from '../erros'
  * Com o dividendo derivado e o R-301 na entrada, isso vale por construção: o PLA do
  * fim é o índice vezes o CMR do fim. A guarda existe para engine com defeito, e por
  * isso não confia no PLA do fim que a engine declara: refaz a conta com as partes
- * do ano, PL do início menos o ajuste, mais o lucro, menos o dividendo, e confere
- * duas coisas, nesta ordem:
+ * do ano e confere duas coisas, nesta ordem:
  *
  * 1. o PLA do fim declarado é o da conta refeita;
  * 2. o PLA da conta refeita é de pelo menos o CMR do fim.
+ *
+ * A conta é refeita na ordem em que a engine fecha o ano: (PL do início + lucro −
+ * dividendo) − ajuste. A ordem importa, porque cada soma arredonda em 34 dígitos:
+ * tirar o ajuste antes de somar o lucro dá outro número na última casa, e a
+ * comparação do item 1, que é exata, recusava resultado certo da engine (revisão do
+ * PR 41).
  *
  * O que ela NÃO confere: a perpetuidade, em que não há CMR projetado, e a cobertura
  * das provisões técnicas depois do dividendo. Os dois são limites declarados.
@@ -45,9 +50,9 @@ export function validarCapitalDepoisDoDividendo(
   for (const ano of resultado.anos) {
     const onde = `ano ${ano.ano}`
     const refeito = brl(ano.pl_inicio, `${onde}, pl_inicio`)
-      .subtrai(brl(ano.ajuste_capital_disponivel_aplicado, `${onde}, ajuste`))
       .soma(brl(ano.lucro, `${onde}, lucro`))
       .subtrai(brl(ano.dividendo, `${onde}, dividendo`))
+      .subtrai(brl(ano.ajuste_capital_disponivel_aplicado, `${onde}, ajuste`))
     const declarado = brl(ano.capital_disponivel_fim, `${onde}, capital_disponivel_fim`)
     if (!declarado.igual(refeito)) {
       throw new ErroDeRegraDura(

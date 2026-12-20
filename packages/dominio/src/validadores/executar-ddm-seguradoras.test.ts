@@ -13,6 +13,8 @@ import {
 } from '../engines/ddm'
 import { BANCO_TRES_ANOS } from '../engines/ddm.fixtures'
 import {
+  ARREDONDAMENTO_NO_ANO_5,
+  ARREDONDAMENTO_NO_ANO_17,
   BRASILPREV_30_09_2026,
   BRASILSEG_30_09_2026,
   COBERTURA_NA_DATA_BASE,
@@ -69,6 +71,17 @@ describe('D-142, executarDdmSeguradoras roda os validadores de entrada, a engine
       }
       expect(saida.limites_declarados).toHaveLength(3)
     }
+  })
+
+  // Revisão do PR 41: com a conta do ano arredondando na 34ª casa, o R-303 refazia
+  // o PLA do fim em ordem diferente da engine e recusava o resultado certo dela
+  it.each([
+    { caso: 'ano 5', entrada: ARREDONDAMENTO_NO_ANO_5, anos: 5 },
+    { caso: 'ano 17', entrada: ARREDONDAMENTO_NO_ANO_17, anos: 17 },
+  ])('o resultado que arredonda no $caso passa pelas guardas, sem mudança', (c) => {
+    const saida = executarDdmSeguradoras(comCobertura(c.entrada))
+    expect(saida.resultado).toEqual(calcularDdmComCapitalDisponivel(c.entrada))
+    expect(saida.resultado.anos).toHaveLength(c.anos)
   })
 })
 
