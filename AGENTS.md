@@ -204,7 +204,7 @@ modos mínimos, e o verbo "determina" que saiu junto com H-044.
 
 Nada desta lista roda sozinho: não há CI no repositório, e cada item roda quando alguém o chama.
 
-- suíte Vitest com **1045 testes**, contados em 20/12/2026, por `bun run test`, e `tsc --noEmit`
+- suíte Vitest com **1047 testes**, contados em 20/12/2026, por `bun run test`, e `tsc --noEmit`
   sobre os três pacotes e `tools`, por `bun run typecheck`
 - CLI de conhecimento saindo zero contra `conhecimento/`, por `bun run validar-conhecimento`
 - Stryker sobre **quatro** áreas, os três pacotes (D-077) e `tools/calcular/` (D-139), por
@@ -230,8 +230,9 @@ Nada desta lista roda sozinho: não há CI no repositório, e cada item roda qua
   sobreviventes em 70 mutantes, 88,57%, com os 8 reaplicados à mão contra a suíte inteira. Na
   mesma revisão as regras de entrada passaram a rodar antes da conversão dos decimais, e o Stryker
   rodou em `executar-ddm-seguradoras.ts`, 30 mortos em 30, e em `solvencia-minima.ts`, 16 mortos e
-  1 sobrevivente em 17, 94,12%. As quatro listas de papéis da `ddm` foram congeladas na mesma
-  revisão, com teste, e o Stryker não rodou de novo em `ddm.ts` por causa delas. Em
+  1 sobrevivente em 17, 94,12%. As quatro listas de papéis da `ddm` e as duas do schema de playbook
+  foram congeladas na mesma revisão, com teste, e o Stryker não rodou de novo em `ddm.ts` nem em
+  `playbook.ts` por causa delas. Em
   30/08/2026 o `dominio` tinha saído de 64,57% para 75,38% em três etapas: os testes de direção da
   D-078, a grade temporal da D-081 (`grades.ts` em 100%) e três lacunas reais achadas na
   classificação de sobreviventes
