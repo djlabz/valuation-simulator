@@ -25,6 +25,15 @@ import { ErroDeRegraDura } from '../erros'
  * comparação do item 1, que é exata, recusava resultado certo da engine (revisão do
  * PR 41).
  *
+ * O item 2 aceita o PLA refeito abaixo do CMR só até o limite de arredondamento do
+ * ano (D-142, revisão do PR 41). Índice de solvência 1 é entrada válida pela R-301,
+ * e com ele o capital exigido é o próprio CMR do fim. O PLA do fim sai do capital
+ * exigido por seis somas ou subtrações, cada uma arredondada em 34 dígitos, e a soma
+ * dos seis arredondamentos deixa o PLA do fim abaixo do CMR na última casa em parte
+ * dos anos. O limite é a soma do erro máximo de cada operação, que é meia unidade
+ * na 34ª casa do resultado dela: sai da precisão e do tamanho dos números do ano, e
+ * nenhum número dele é escolhido. Acima do limite a guarda reprova, como antes.
+ *
  * O que ela NÃO confere: a perpetuidade, em que não há CMR projetado, e a cobertura
  * das provisões técnicas depois do dividendo. Os dois são limites declarados.
  */
@@ -44,15 +53,90 @@ function brl(texto: string, campo: string): Money<'BRL'> {
   return Money.de(texto, 'BRL', campo)
 }
 
+/**
+ * Os dígitos significativos em que a aritmética do projeto arredonda (D-046). A
+ * configuração é do @valuation/shared, que não a exporta; o teste do limite confere,
+ * com uma soma, que o número daqui é o de lá.
+ */
+const DIGITOS_DA_ARITMETICA = 34
+
+/**
+ * A posição da primeira casa significativa: 6 em 8809424.99, 0 em 7, −2 em 0.05.
+ * Em zero não há, e devolve null. Lê o texto de armazenamento, que não tem notação
+ * exponencial. É contagem de casas, e por isso `number` (CLAUDE.md, seção 3).
+ */
+function casaMaisAlta(valor: Money<'BRL'>): number | null {
+  const [inteira = '', fracao = ''] = valor.paraArmazenamento().replace('-', '').split('.')
+  if (inteira !== '0') return inteira.length - 1
+  const primeira = fracao.search(/[1-9]/)
+  return primeira < 0 ? null : -(primeira + 1)
+}
+
+/** Meia unidade na 34ª casa de um número cuja casa mais alta é a dada; zero sem casa. */
+function meiaUnidadeDaCasa(casa: number | null): Money<'BRL'> {
+  return casa === null
+    ? brl('0', 'meia unidade')
+    : brl(`5e${casa - DIGITOS_DA_ARITMETICA}`, 'meia unidade')
+}
+
+/**
+ * O erro máximo do arredondamento de um resultado: meia unidade na 34ª casa dele,
+ * 5 × 10^(e − 34) com a primeira casa significativa em 10^e, e zero para zero.
+ */
+export function meiaUnidadeNaUltimaCasa(valor: Money<'BRL'>): Money<'BRL'> {
+  return meiaUnidadeDaCasa(casaMaisAlta(valor))
+}
+
+type AnoComCapitalDisponivel = ResultadoDdmComCapitalDisponivel['anos'][number]
+
+/**
+ * A conta do ano refeita na ordem da engine, e o limite de arredondamento dela.
+ *
+ * Entre o capital exigido e o PLA do fim a engine faz seis somas ou subtrações:
+ * 1. PL do início − ajuste;
+ * 2. a retenção, capital exigido − (1);
+ * 3. o dividendo, lucro − retenção;
+ * 4. PL do início + lucro;
+ * 5. o PL do fim, (4) − dividendo;
+ * 6. o PLA do fim, (5) − ajuste.
+ * O limite é a soma da meia unidade de cada resultado. A 1, a 4, a 5 e a 6 são
+ * refeitas aqui, e o dividendo é o do ano. A retenção não é refeita, porque sai do
+ * capital exigido, que é o que está em conferência, e a declarada não serve: é
+ * número de fora da conta, e engine com defeito aumentaria o limite por ela. Entra
+ * o teto do tamanho dela: é o lucro menos o dividendo, a menos do arredondamento,
+ * então a casa mais alta dela fica no máximo uma acima da maior entre as dos dois.
+ */
+function contaDoAno(ano: AnoComCapitalDisponivel): { refeito: Money<'BRL'>; limite: Money<'BRL'> } {
+  const onde = `ano ${ano.ano}`
+  const plInicio = brl(ano.pl_inicio, `${onde}, pl_inicio`)
+  const lucro = brl(ano.lucro, `${onde}, lucro`)
+  const dividendo = brl(ano.dividendo, `${onde}, dividendo`)
+  const ajuste = brl(ano.ajuste_capital_disponivel_aplicado, `${onde}, ajuste`)
+  const plMaisLucro = plInicio.soma(lucro)
+  const plFim = plMaisLucro.subtrai(dividendo)
+  const refeito = plFim.subtrai(ajuste)
+  const casasDaRetencao = [casaMaisAlta(lucro), casaMaisAlta(dividendo)].filter((casa) => casa !== null)
+  const tetoDaRetencao = casasDaRetencao.length === 0 ? null : Math.max(...casasDaRetencao) + 1
+  const limite = meiaUnidadeNaUltimaCasa(plInicio.subtrai(ajuste))
+    .soma(meiaUnidadeDaCasa(tetoDaRetencao))
+    .soma(meiaUnidadeNaUltimaCasa(dividendo))
+    .soma(meiaUnidadeNaUltimaCasa(plMaisLucro))
+    .soma(meiaUnidadeNaUltimaCasa(plFim))
+    .soma(meiaUnidadeNaUltimaCasa(refeito))
+  return { refeito, limite }
+}
+
+/** O limite de arredondamento do ano, para o teste conferir a conta dele à mão. */
+export function limiteDeArredondamentoDoAno(ano: AnoComCapitalDisponivel): Money<'BRL'> {
+  return contaDoAno(ano).limite
+}
+
 export function validarCapitalDepoisDoDividendo(
   resultado: Pick<ResultadoDdmComCapitalDisponivel, 'anos'>,
 ): void {
   for (const ano of resultado.anos) {
     const onde = `ano ${ano.ano}`
-    const refeito = brl(ano.pl_inicio, `${onde}, pl_inicio`)
-      .soma(brl(ano.lucro, `${onde}, lucro`))
-      .subtrai(brl(ano.dividendo, `${onde}, dividendo`))
-      .subtrai(brl(ano.ajuste_capital_disponivel_aplicado, `${onde}, ajuste`))
+    const { refeito, limite } = contaDoAno(ano)
     const declarado = brl(ano.capital_disponivel_fim, `${onde}, capital_disponivel_fim`)
     if (!declarado.igual(refeito)) {
       throw new ErroDeRegraDura(
@@ -64,11 +148,18 @@ export function validarCapitalDepoisDoDividendo(
       )
     }
     const cmr = brl(ano.base_exigencia_fim, `${onde}, base_exigencia_fim`)
-    if (refeito.menorQue(cmr)) {
+    if (!refeito.menorQue(cmr)) continue
+    // a falta é comparada com o limite, e não o PLA mais o limite com o CMR: somado a
+    // um número de 34 dígitos, o limite sumiria no arredondamento. Perto do limite os
+    // dois números têm o mesmo tamanho e a subtração deles é exata
+    const falta = cmr.subtrai(refeito)
+    if (falta.maiorQue(limite)) {
       throw new ErroDeRegraDura(
         R_303,
         `${MENSAGEM_R_303}: ${onde}, patrimônio líquido ajustado depois do dividendo ` +
-          `${refeito.paraArmazenamento()}, capital mínimo requerido ${ano.base_exigencia_fim}`,
+          `${refeito.paraArmazenamento()}, capital mínimo requerido ${ano.base_exigencia_fim}, ` +
+          `falta ${falta.paraArmazenamento()}, e o arredondamento da conta do ano explica até ` +
+          `${limite.paraArmazenamento()}`,
         MOTIVO_R_303,
       )
     }

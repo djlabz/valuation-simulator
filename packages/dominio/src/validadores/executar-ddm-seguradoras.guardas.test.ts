@@ -1,6 +1,7 @@
+import { Money } from '@valuation/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ResultadoDdmComCapitalDisponivel } from '../engines/ddm'
-import { SEGURADORA_SINTETICA } from '../engines/ddm-seguradoras.fixtures'
+import { BRASILPREV_COM_INDICE_1, SEGURADORA_SINTETICA } from '../engines/ddm-seguradoras.fixtures'
 import { ErroDeRegraDura } from '../erros'
 
 /**
@@ -54,6 +55,57 @@ describe('D-142, o executarDdmSeguradoras passa o resultado da engine pelas trê
       return c
     }
     expect(erroDe(() => executarDdmSeguradoras(ENTRADA))?.regra).toBe('R-303')
+  })
+
+  // Revisão do PR 41: o limite de arredondamento da R-303 fica na 26ª casa neste caso, e
+  // um centavo, que em R$ mil é 0.00001, passa dele em 21 casas
+  describe('com índice 1, em que o PLA do fim já sai abaixo do CMR do fim na última casa', () => {
+    const ENTRADA_COM_INDICE_1 = { ...BRASILPREV_COM_INDICE_1, cobertura_provisoes_tecnicas: 'suficiente' }
+    const menosUmCentavo = (texto: string) =>
+      Money.de(texto, 'BRL', 'teste').subtrai(Money.de('0.00001', 'BRL', 'teste')).paraArmazenamento()
+    const maisUmCentavo = (texto: string) =>
+      Money.de(texto, 'BRL', 'teste').soma(Money.de('0.00001', 'BRL', 'teste')).paraArmazenamento()
+
+    it('sem adulteração, o ano 23 fica 5e-27 abaixo do CMR e nenhuma guarda dispara', () => {
+      const saida = executarDdmSeguradoras(ENTRADA_COM_INDICE_1)
+      expect(saida.resultado.anos[22]?.capital_disponivel_fim).toBe('8809424.998252845347176331025923766')
+      expect(saida.resultado.anos[22]?.base_exigencia_fim).toBe('8809424.998252845347176331025923771')
+    })
+
+    it('engine que tira um centavo só do PLA do fim declarado para no R-303, pela conta refeita', () => {
+      adulterar.fn = (r) => {
+        const c = structuredClone(r) as ResultadoDdmComCapitalDisponivel
+        c.anos[22]!.capital_disponivel_fim = menosUmCentavo(c.anos[22]!.capital_disponivel_fim)
+        return c
+      }
+      const erro = erroDe(() => executarDdmSeguradoras(ENTRADA_COM_INDICE_1))
+      expect(erro?.regra).toBe('R-303')
+      expect(erro?.message).toContain(
+        'ano 23, o patrimônio líquido ajustado do fim declarado é 8809424.998242845347176331025923766, ' +
+          'e o do início mais o lucro menos o dividendo é 8809424.998252845347176331025923766',
+      )
+    })
+
+    it('engine que paga um centavo a mais de dividendo e tira o centavo do PL e do PLA do fim para no R-303, pelo CMR', () => {
+      adulterar.fn = (r) => {
+        const c = structuredClone(r) as ResultadoDdmComCapitalDisponivel
+        const ano = c.anos[22]!
+        ano.dividendo = maisUmCentavo(ano.dividendo)
+        ano.pl_fim = menosUmCentavo(ano.pl_fim)
+        ano.capital_disponivel_fim = menosUmCentavo(ano.capital_disponivel_fim)
+        return c
+      }
+      const erro = erroDe(() => executarDdmSeguradoras(ENTRADA_COM_INDICE_1))
+      expect(erro?.regra).toBe('R-303')
+      // a falta é o centavo, 0.00001 em R$ mil, mais os 5e-27 que o ano já tinha
+      expect(erro?.message).toBe(
+        'R-303: Patrimônio líquido ajustado depois do dividendo precisa ser de pelo menos o capital ' +
+          'mínimo requerido em todo ano: ano 23, patrimônio líquido ajustado depois do dividendo ' +
+          '8809424.998242845347176331025923766, capital mínimo requerido ' +
+          '8809424.998252845347176331025923771, falta 0.000010000000000000000000005, e o ' +
+          'arredondamento da conta do ano explica até 0.000000000000000000000000012',
+      )
+    })
   })
 
   it('engine que paga dividendo acima do lucro menos a retenção, sem furar o CMR, para no R-306', () => {

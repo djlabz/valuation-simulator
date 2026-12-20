@@ -19,6 +19,7 @@ import {
   BRASILSEG_30_09_2026,
   COBERTURA_NA_DATA_BASE,
   SEGURADORA_SINTETICA,
+  casosComIndice1,
   entradaDaInvestida,
   seguradoraSintetica,
 } from '../engines/ddm-seguradoras.fixtures'
@@ -82,6 +83,21 @@ describe('D-142, executarDdmSeguradoras roda os validadores de entrada, a engine
     const saida = executarDdmSeguradoras(comCobertura(c.entrada))
     expect(saida.resultado).toEqual(calcularDdmComCapitalDisponivel(c.entrada))
     expect(saida.resultado.anos).toHaveLength(c.anos)
+  })
+
+  // Revisão do PR 41: índice 1 é entrada válida pela R-301, e o arredondamento da conta
+  // deixa o PLA do fim abaixo do CMR do fim na última casa em parte dos anos
+  it('índice de solvência 1 em todo ano passa pelo ponto único nos 30 casos da grade', () => {
+    const brl = (t: string) => Money.de(t, 'BRL', 'teste')
+    let abaixo = 0
+    for (const caso of casosComIndice1()) {
+      const saida = executarDdmSeguradoras(comCobertura(caso.entrada))
+      expect(saida.resultado, caso.nome).toEqual(calcularDdmComCapitalDisponivel(caso.entrada))
+      abaixo += saida.resultado.anos.filter((a) =>
+        brl(a.capital_disponivel_fim).menorQue(brl(a.base_exigencia_fim)),
+      ).length
+    }
+    expect(abaixo).toBe(37)
   })
 })
 
