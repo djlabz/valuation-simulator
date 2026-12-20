@@ -2714,6 +2714,64 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
     )
   })
 
+  it('o erro aponta o lugar do mapa, que é o campo que o validador imprime', () => {
+    const caminhos = (pb: unknown) => {
+      const r = Playbook.safeParse(pb)
+      return r.success ? [] : r.error.issues.map((i) => i.path.join('.'))
+    }
+    const naoHabilitado = bancos()
+    naoHabilitado.modelos_habilitados = ['excess_return']
+    expect(caminhos(naoHabilitado)).toEqual(['campos_da_engine.ddm'])
+    const inexistente = bancos()
+    inexistente.campos_da_engine.ddm.entrada['base_exigencia_inicial'] = 'rwa_medio'
+    expect(caminhos(inexistente)).toEqual(['campos_da_engine.ddm.entrada.base_exigencia_inicial'])
+    const repetido = bancos()
+    repetido.campos_da_engine.ddm.resultado['alvo_capital_aplicado'] = 'rwa_fim'
+    expect(caminhos(repetido)).toEqual(['campos_da_engine.ddm.resultado'])
+  })
+
+  it('o campo com espaço em volta chega aparado ao mapa, como chega ao comando', () => {
+    // o texto() do schema apara o campo, e o mapa compara com o campo já aparado
+    const pb = bancos()
+    const input = (pb['inputs_obrigatorios'] as { campo: string }[]).find((i) => i.campo === 'rwa_atual')
+    if (input === undefined) throw new Error('bancos-b3 sem rwa_atual')
+    input.campo = ' rwa_atual '
+    expect(erros(pb)).toEqual([])
+    const lido = Playbook.parse(pb) as { inputs_obrigatorios: { campo: string }[] }
+    expect(lido.inputs_obrigatorios.map((i) => i.campo)).toContain('rwa_atual')
+  })
+
+  it('valor vazio ou quebrado em volta do mapa vira erro, nunca exceção', () => {
+    // `campos_da_engine:` sem nada embaixo, no YAML, chega como null, e o mesmo vale para
+    // `ddm:` e `entrada:`; a checagem do mapa roda mesmo com outro campo quebrado, e por isso
+    // tem que aguentar qualquer forma
+    const comMapa = (mapa: unknown) => ({ ...bancos(), campos_da_engine: mapa })
+    const ddm = () => bancos().campos_da_engine.ddm
+    expect(erros(comMapa(null))).toEqual([
+      'RF-102, D-141: campos_da_engine aceita só modelo cuja engine nomeia campos pelo papel: ddm',
+    ])
+    expect(erros(comMapa({ ddm: null }))).toEqual([
+      'RF-102, D-141: o mapa de um modelo tem duas partes, entrada e resultado, as duas obrigatórias',
+    ])
+    expect(erros(comMapa({ ddm: { ...ddm(), entrada: null } }))).toEqual([
+      'RF-102, D-141: campos_da_engine.ddm.entrada tem um nome para cada papel da engine, e só ' +
+        'eles: base_exigencia_inicial, crescimento_base_exigencia, alvo_capital',
+    ])
+    for (const item of [null, undefined, 7, 'rwa_atual']) {
+      const pb = bancos()
+      ;(pb['inputs_obrigatorios'] as unknown[]).push(item)
+      expect(() => Playbook.safeParse(pb), String(item)).not.toThrow()
+      expect(Playbook.safeParse(pb).success, String(item)).toBe(false)
+    }
+    const campoNumero = bancos()
+    ;(campoNumero['inputs_obrigatorios'] as { campo: unknown }[])[0]!.campo = 7
+    expect(() => Playbook.safeParse(campoNumero)).not.toThrow()
+    for (const documento of [null, undefined, 'texto', 7, []]) {
+      expect(() => Playbook.safeParse(documento), String(documento)).not.toThrow()
+      expect(Playbook.safeParse(documento).success, String(documento)).toBe(false)
+    }
+  })
+
   it('dois campos para o mesmo papel são chave repetida, e a leitura do arquivo recusa', () => {
     const arquivo = join(FIXTURES, 'playbooks', 'mapa-papel-repetido.yaml')
     const achados = mensagens(arquivo, 'playbooks')

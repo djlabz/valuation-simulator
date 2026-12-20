@@ -72,7 +72,9 @@ describe('D-141, a lista fechada de papéis do conhecimento é a da engine', () 
 /**
  * As mensagens de erro de bancos-b3 saem iguais às da main (D-141, item 5). Os
  * valores esperados foram copiados da saída do comando da main, no commit b459541,
- * rodado sobre estas mesmas variações do exemplo, em 20/12/2026.
+ * rodado numa cópia isolada (ver equivalencia-main.test.ts) sobre estas mesmas
+ * variações do exemplo, em 20/12/2026. As dez últimas são de campo que não é papel:
+ * o rótulo dele também passa pela tradução, e não pode sair vazio nem trocado.
  */
 describe('D-141, os erros de bancos-b3 saem com os nomes do playbook, iguais aos da main', () => {
   const ondeEncontrar = (campo: string) =>
@@ -151,6 +153,46 @@ describe('D-141, os erros de bancos-b3 saem com os nomes do playbook, iguais aos
         { caminho: 'fatos.basileia_alvo', mensagem: 'D-123: o campo está no grupo errado, ele vai em premissas_do_usuario' },
         { caminho: 'premissas_do_usuario.basileia_alvo', mensagem: premissaAusente },
       ],
+    })],
+    ['patrimonio_liquido_inicial em number', (e) => { e.fatos.patrimonio_liquido_inicial.valor = 100 }, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'fatos.patrimonio_liquido_inicial.valor', mensagem: 'patrimonio_liquido_inicial: esperava texto decimal entre aspas, nunca number (D-045)' }],
+    })],
+    ['roe_projetado_por_ano com number', (e) => { e.premissas_do_usuario.roe_projetado_por_ano = [0.15, '0.17', '0.12'] }, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'premissas_do_usuario.roe_projetado_por_ano.0', mensagem: 'roe_projetado_por_ano: esperava texto decimal entre aspas, nunca number (D-045)' }],
+    })],
+    ['basileia_alvo com number', (e) => { e.premissas_do_usuario.basileia_alvo = ['0.11', 0.12, '0.12'] }, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'premissas_do_usuario.basileia_alvo.1', mensagem: 'basileia_alvo: esperava texto decimal entre aspas, nunca number (D-045)' }],
+    })],
+    ['custo_capital_proprio_ke em number', (e) => { e.premissas_do_usuario.custo_capital_proprio_ke = 0.13 }, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'premissas_do_usuario.custo_capital_proprio_ke', mensagem: 'custo_capital_proprio_ke: esperava texto decimal entre aspas, nunca number (D-045)' }],
+    })],
+    ['crescimento_perpetuidade em number', (e) => { e.premissas_do_usuario.crescimento_perpetuidade = 0.04 }, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'premissas_do_usuario.crescimento_perpetuidade', mensagem: 'crescimento_perpetuidade: esperava texto decimal entre aspas, nunca number (D-045)' }],
+    })],
+    ['roe_sustentavel_projetado em number', (e) => { e.premissas_do_usuario.roe_sustentavel_projetado = 0.14 }, () => ({
+      erro: 'entrada',
+      problemas: [{ caminho: 'premissas_do_usuario.roe_sustentavel_projetado', mensagem: 'roe_sustentavel_projetado: esperava texto decimal entre aspas, nunca number (D-045)' }],
+    })],
+    ['custo_capital_proprio_ke que não é decimal', (e) => { e.premissas_do_usuario.custo_capital_proprio_ke = 'abc' }, () => ({
+      erro: 'calculo',
+      mensagem: 'campo "custo_capital_proprio_ke": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
+    })],
+    ['crescimento_perpetuidade que não é decimal', (e) => { e.premissas_do_usuario.crescimento_perpetuidade = 'abc' }, () => ({
+      erro: 'calculo',
+      mensagem: 'campo "crescimento_perpetuidade": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
+    })],
+    ['roe_sustentavel_projetado que não é decimal', (e) => { e.premissas_do_usuario.roe_sustentavel_projetado = 'abc' }, () => ({
+      erro: 'calculo',
+      mensagem: 'campo "roe_sustentavel_projetado": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
+    })],
+    ['roe_projetado_por_ano com índice que não é decimal', (e) => { e.premissas_do_usuario.roe_projetado_por_ano = ['0.15', 'abc', '0.12'] }, () => ({
+      erro: 'calculo',
+      mensagem: 'campo "roe_projetado_por_ano[1]": esperava texto decimal no formato [sinal]digitos[.digitos], recebeu texto "abc"',
     })],
   ]
 
