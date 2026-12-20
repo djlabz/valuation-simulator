@@ -908,3 +908,49 @@ describe('D-140, item 6: as duas investidas de teste, com os fatos do documento 
     igual(r.valor_do_patrimonio, '3060345.982041842834232395392914419')
   })
 })
+
+/**
+ * Revisão do PR 41. As listas de papéis são `as const`, que só vale no TypeScript.
+ * Em runtime quem importava uma lista conseguia editá-la, e o schema e a tradução do
+ * comando decidem a forma do ano pelo que está nela: com a lista opcional de
+ * resultado vazia, o mapa de seguradoras passava a sair com o ano de bancos, sem as
+ * duas chaves do capital disponível.
+ */
+describe('as listas de papéis da ddm não são editáveis em runtime', () => {
+  const EDICOES: [string, (lista: string[]) => void][] = [
+    ['acrescentar um papel', (lista) => void lista.push('x')],
+    ['tirar um papel', (lista) => void lista.pop()],
+    ['trocar um papel', (lista) => void (lista[0] = 'x')],
+    ['esvaziar a lista', (lista) => void (lista.length = 0)],
+  ]
+  const NOMES_DO_GRUPO = {
+    ajuste_capital_disponivel_aplicado: 'ajuste_pla_aplicado',
+    capital_disponivel_fim: 'pla_fim',
+  }
+
+  it.each([
+    ['PAPEIS_OPCIONAIS_DE_ENTRADA_DDM', PAPEIS_OPCIONAIS_DE_ENTRADA_DDM, ['capital_disponivel_inicial']],
+    [
+      'PAPEIS_OPCIONAIS_DE_RESULTADO_DDM',
+      PAPEIS_OPCIONAIS_DE_RESULTADO_DDM,
+      ['ajuste_capital_disponivel_aplicado', 'capital_disponivel_fim'],
+    ],
+  ])('%s: nenhuma edição passa, e a lista fica como era', (_nome, lista, esperado) => {
+    const editavel = lista as unknown as string[]
+    const original = [...editavel]
+    try {
+      for (const [edicao, editar] of EDICOES) {
+        expect(() => editar(editavel), edicao).toThrow(TypeError)
+        expect([...lista], edicao).toEqual(esperado)
+      }
+      expect(Object.isFrozen(lista)).toBe(true)
+      // o que a edição mudava: o ano com o grupo continua saindo com as duas chaves dele
+      const chaves = chavesDoAnoDdm(NOMES_DO_GRUPO).map(([, nome]) => nome)
+      expect(chaves).toContain('ajuste_pla_aplicado')
+      expect(chaves).toContain('pla_fim')
+    } finally {
+      // contra o código sem o congelamento a edição passa: desfaz, para não contaminar os outros testes
+      if (!Object.isFrozen(lista)) editavel.splice(0, editavel.length, ...original)
+    }
+  })
+})
