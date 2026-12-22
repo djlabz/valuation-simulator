@@ -1,0 +1,4 @@
+id: M-024
+playbooks: [seguradoras-b3]
+campo_relacionado: roe_projetado_por_ano
+texto: "A sinistralidade depende do ramo do seguro: o sinistro no seguro de automóvel é muito mais frequente do que no seguro agrícola ou no residencial. Por isso a sinistralidade de uma seguradora só se compara com a de outra do mesmo ramo, ou com a média do mercado naquele ramo."
