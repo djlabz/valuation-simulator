@@ -595,7 +595,7 @@ describe('RF-101, D-139, base que reprova não é usada', () => {
   it('carregarConhecimento lança ErroDeConhecimento e, com a base real, entrega os cinco tipos', () => {
     const c = carregarConhecimento(RAIZ)
     expect(c.playbooks).toHaveLength(4)
-    expect(c.mecanismos).toHaveLength(21)
+    expect(c.mecanismos).toHaveLength(22)
     expect(c.heuristicas).toHaveLength(3)
     expect(c.notas).toHaveLength(1)
     expect(c.eventos).toHaveLength(0)
