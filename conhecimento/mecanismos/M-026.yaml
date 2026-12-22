@@ -1,0 +1,4 @@
+id: M-026
+playbooks: [seguradoras-b3]
+campo_relacionado: roe_projetado_por_ano
+texto: "Para o resultado de uma seguradora, pesa menos quanto prêmio ela emite e mais quanto ela cobra de cada perfil de cliente segundo o risco: quem tem mais risco paga mais, e quem tem menos risco paga menos."
