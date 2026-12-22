@@ -1,0 +1,4 @@
+id: M-023
+playbooks: [seguradoras-b3]
+campo_relacionado: roe_projetado_por_ano
+texto: "Uma empresa de previdência ganha pela taxa de gestão cobrada sobre o dinheiro aplicado pelos participantes. Como esse dinheiro rende de um ano para o outro, a taxa passa a incidir sobre um valor maior, e a receita cresce de forma composta mesmo sem entrar participante novo, desde que os atuais não saiam."
