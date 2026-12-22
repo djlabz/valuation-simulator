@@ -4527,3 +4527,47 @@ achou um defeito na R-303, e a conferência dele achou outro ao lado.
   ligada à R1 da `ddm` (a escala das frações não é conferida,
   `docs/premissas-de-interpretacao-ddm.md`), para decidir quando o comando rodar seguradoras (D-123,
   D-140 item 7). O código da R-303 não mudou por causa dela.
+
+### D-143. Os três `onde_encontrar` de seguradoras viram heurísticas de leitura, sem aviso de companhia, e os dez itens de conhecimento da D-140 entram com texto aprovado (revisa o item 8 da D-140)
+
+**Decisão.** Aprovada pelo curador em 22/12/2026, junto com os dez textos, item por item (D-112).
+
+1. **`onde_encontrar` vira heurística de leitura.** Os índices da seguradora, a DRE e o balanço por
+   braço e as aplicações por indexador, que o item 8 da D-140 listava como `onde_encontrar`, entram
+   como H-004, H-005 e H-006, em `conhecimento/heuristicas/`, com `playbooks: [seguradoras-b3]` e
+   `campo_relacionado: roe_projetado_por_ano`.
+2. **O aviso da divergência da Porto sai do texto de setor.** O gráfico da página 8 do release do 3T26
+   traz índice combinado de 90,5% para a vertical de seguros, e a tabela da página 12 traz 87,7%. É
+   fato de uma companhia, e se for registrado vira nota de ativo (D-137). A H-004 aponta só a página 8,
+   que fecha com a DRE gerencial da página 12.
+3. **O motivo de olhar vem de fala de autor.** Heurística de leitura sem fala que diga por que olhar
+   não entra, e o motivo não se completa com conhecimento do agente. A fala do motivo pode ser de
+   outro vídeo do lote, com as duas origens na proposta: na H-005, o lugar vem do a8kohRs8mgg, I-124,
+   e o motivo, do vwobczArASw, I-043. A frase "A projeção do ROE muda com isso" é a ligação com a
+   conta, que a D-131 pede, e não é fala de autor.
+4. **O I-056 do a8kohRs8mgg deixa de ser origem do mecanismo do juro.** A fala é sobre a cotação das
+   seguradoras cair menos, e preço não vira conhecimento (D-112). O M-022 fica com I-010 e I-071.
+5. **Os sete mecanismos** são M-021 a M-027, com `playbooks: [seguradoras-b3]`. O M-027, da sobra de
+   capital, liga a `indice_solvencia_projetado`, porque `pla_atual` é input, e mecanismo só aponta
+   premissa do usuário (RF-125). Os outros seis ligam a `roe_projetado_por_ano`.
+
+**Conferência nos documentos do 3T26**, feita pelo chat de arquitetura em 22/12/2026, sem conferência
+às cegas por outra IA:
+
+- BB Seguridade, Análise do Desempenho, sha256
+  `e4c167e0d2db679eedc00e2feca02c05924f5e07fd372b8ad0ce3c6882a9d59f`: índices da Brasilseg na Tabela 8,
+  p. 13, com as fórmulas no glossário, p. 69; aplicações consolidadas por indexador na Figura 10, p. 7;
+  DRE e balanço próprios da Brasilseg, da Brasilprev, da Brasilcap, da Brasildental e da BB Corretora;
+- Porto, Release de Resultados, sha256
+  `2c2d7c59053a2252b542eb8d8a6edbc93aef4dd9412c22552e268a4c5e9d2c4e`: índices da vertical de seguros na
+  p. 8, com comercialização no lugar de comissionamento e com as despesas separadas em operacionais,
+  administrativas e tributos; DRE gerencial por vertical na p. 35. O release não traz balanço
+  patrimonial por vertical, e por isso a H-005 diz "em alguns grupos".
+
+**Motivo.** `onde_encontrar` pertence a um campo do playbook que recebe o dado, e o que os autores
+apontam são quadros para ler, que nenhum campo recebe. A heurística diz onde olhar, o que verificar e
+por que importa. Aviso de uma companhia em texto de setor valeria para todas as seguradoras.
+
+**Descartado.** Criar campo no playbook só para receber o índice ou o indexador: a conta não usa
+nenhum dos dois. Dizer que as aplicações que perdem com a marcação a mercado são as prefixadas: o
+autor aponta para o quadro e não diz quais são (RNF-013).
