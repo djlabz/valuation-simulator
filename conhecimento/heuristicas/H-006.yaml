@@ -1,0 +1,9 @@
+id: H-006
+playbooks: [seguradoras-b3]
+aplica_em: ["relatório trimestral de resultados"]
+onde_olhar: "Parte de resultado financeiro do relatório trimestral de resultados, no quadro de aplicações por indexador (na BB Seguridade, a figura de aplicações consolidadas por indexador da Análise do Desempenho, e a composição das aplicações de cada empresa do grupo), período a período: a parte das aplicações em pós-fixados, inflação, pré-fixados e outros."
+o_que_verificar: "Como as aplicações se dividem entre os indexadores, e se a divisão muda de um período para o outro."
+por_que_importa: "O dinheiro guardado para pagar os sinistros fica aplicado, e o resultado financeiro depende de como ele está investido: com o juro mais alto o resultado financeiro cresce, e parte das posições perde com a marcação a mercado quando o juro sobe. A projeção do ROE muda com isso."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano
