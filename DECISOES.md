@@ -4571,3 +4571,24 @@ por que importa. Aviso de uma companhia em texto de setor valeria para todas as 
 **Descartado.** Criar campo no playbook só para receber o índice ou o indexador: a conta não usa
 nenhum dos dois. Dizer que as aplicações que perdem com a marcação a mercado são as prefixadas: o
 autor aponta para o quadro e não diz quais são (RNF-013).
+
+**Acréscimo, revisão do PR 42, 22/12/2026.** A revisão apontou quatro textos que diziam mais do que a
+conta ou a fala sustenta, e a releitura achou o mesmo defeito num quinto. O curador aprovou a redação
+nova dos cinco:
+
+- **M-021.** Só parte do prêmio fica guardada para sinistro: ele também paga comissão e despesa. E o
+  rendimento entra no resultado financeiro, em vez de ser o resultado financeiro inteiro.
+- **M-025 e H-004.** A queda do lucro e do ROE ganha a condição "com o resto igual, inclusive o
+  resultado financeiro". Na Porto Saúde, nos nove meses de 2026 contra os de 2025, o índice combinado
+  subiu de 89,6% para 91,7% e o lucro também subiu, de 411,4 para 443,5 milhões, com o resultado
+  financeiro e patrimonial indo de 146,1 para 263,3 milhões; o ROAE caiu de 27,9% para 24,0%
+  (release do 3T26, p. 16).
+- **H-004.** Os índices são da operação de seguros. O playbook também cobre capitalização, em que não
+  há sinistro.
+- **H-005 e M-027.** A conta é de uma companhia supervisionada só (D-140 item 3), e os dois textos
+  passavam o efeito de um braço sobre o grupo para a premissa da companhia. A H-005 passa a mandar ler
+  o resultado da companhia separado do resultado do grupo, e o M-027 diz que a sobra do grupo não é a
+  da companhia.
+
+A condição e a separação entre grupo e companhia não são fala de autor: são limite do texto, tirado da
+conta e do estudo, para a fala não valer além do que ela cobre.
