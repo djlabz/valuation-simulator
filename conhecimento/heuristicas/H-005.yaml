@@ -2,8 +2,8 @@ id: H-005
 playbooks: [seguradoras-b3]
 aplica_em: ["relatório trimestral de resultados"]
 onde_olhar: "Relatório trimestral de resultados de grupo com mais de uma empresa ou vertical: cada empresa ou vertical tem a própria demonstração de resultado e, em alguns grupos, o próprio balanço patrimonial (na BB Seguridade, na Análise do Desempenho, a Brasilseg, a Brasilprev, a Brasilcap, a Brasildental e a BB Corretora; na Porto Seguro, o resumo das verticais no release de resultados)."
-o_que_verificar: "Quanto do lucro do grupo vem de cada empresa ou vertical, e se alguma tem resultado ruim ou em queda de um período para o outro."
-por_que_importa: "As empresas do grupo são separadas, mas o lucro e o patrimônio são do grupo: um braço com resultado ruim pode consumir o lucro dos outros e reduzir o patrimônio. A projeção do ROE muda com isso."
+o_que_verificar: "Qual é o resultado da companhia que está no cálculo, separado do resultado do grupo, e se ele sobe ou cai de um período para o outro."
+por_que_importa: "As empresas do grupo são separadas, e no resultado do grupo um braço com resultado ruim pode consumir o lucro dos outros. O cálculo é de uma companhia só, e projetar o ROE dela pelo resultado do grupo muda a projeção."
 severidade: informativo
 confianca: media
 campo_relacionado: roe_projetado_por_ano
