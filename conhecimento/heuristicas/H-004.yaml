@@ -1,9 +1,9 @@
 id: H-004
 playbooks: [seguradoras-b3]
 aplica_em: ["relatório trimestral de resultados"]
-onde_olhar: "Índices de desempenho da seguradora no relatório trimestral de resultados (na BB Seguridade, a tabela de índices de desempenho gerencial da Brasilseg, na Análise do Desempenho; na Porto Seguro, a página de principais destaques da vertical de seguros, no release de resultados), período a período: índice de sinistralidade, índice de comissionamento, índice de despesas gerais e administrativas e índice combinado. O nome e a composição das linhas mudam de companhia para companhia: na Porto Seguro, o comissionamento aparece como comercialização, e as despesas gerais e administrativas, separadas em operacionais, administrativas e tributos. Os índices são os da companhia, calculados pela demonstração de resultado gerencial dela, e a nota da tabela, quando existe, diz a base."
+onde_olhar: "Índices de desempenho da operação de seguros no relatório trimestral de resultados (na BB Seguridade, a tabela de índices de desempenho gerencial da Brasilseg, na Análise do Desempenho; na Porto Seguro, a página de principais destaques da vertical de seguros, no release de resultados), período a período: índice de sinistralidade, índice de comissionamento, índice de despesas gerais e administrativas e índice combinado. O nome e a composição das linhas mudam de companhia para companhia: na Porto Seguro, o comissionamento aparece como comercialização, e as despesas gerais e administrativas, separadas em operacionais, administrativas e tributos. Os índices são os da companhia, calculados pela demonstração de resultado gerencial dela, e a nota da tabela, quando existe, diz a base."
 o_que_verificar: "Se a sinistralidade e o índice combinado sobem ou caem de um período para o outro."
-por_que_importa: "Sinistralidade maior reduz a parte da receita que sobra como lucro, e com o índice combinado subindo o ROE cai. A projeção do ROE muda com isso."
+por_que_importa: "Com o resto igual, inclusive o resultado financeiro, sinistralidade maior reduz a parte da receita que sobra como lucro, e com o índice combinado subindo o ROE cai. A projeção do ROE muda com isso."
 severidade: informativo
 confianca: media
 campo_relacionado: roe_projetado_por_ano
