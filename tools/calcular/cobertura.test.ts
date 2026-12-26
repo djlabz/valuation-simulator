@@ -221,6 +221,7 @@ describe('RF-126, a cobertura por camada com o conhecimento real', () => {
       'mecanismo M-029 roe_projetado_por_ano',
       'mecanismo M-031 custo_capital_proprio_ke',
       'mecanismo M-032 roe_projetado_por_ano',
+      'mecanismo M-033 base_nominal_ou_real',
     ])
   })
 
@@ -601,7 +602,7 @@ describe('RF-101, D-139, base que reprova não é usada', () => {
   it('carregarConhecimento lança ErroDeConhecimento e, com a base real, entrega os cinco tipos', () => {
     const c = carregarConhecimento(RAIZ)
     expect(c.playbooks).toHaveLength(4)
-    expect(c.mecanismos).toHaveLength(32)
+    expect(c.mecanismos).toHaveLength(33)
     expect(c.heuristicas).toHaveLength(6)
     expect(c.notas).toHaveLength(1)
     expect(c.eventos).toHaveLength(0)
