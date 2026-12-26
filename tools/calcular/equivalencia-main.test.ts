@@ -58,8 +58,8 @@ const VERSOES: [string, unknown, unknown][] = [
   // bancos-b3 usa desde a D-145; o arquivo da main não muda
   ['engine.versao', '0.1.0', '0.3.0'],
   ['resultado.versao_engine', '0.1.0', '0.3.0'],
-  // 0.10.0 pela D-145
-  ['playbook.versao', '0.8.0', '0.10.0'],
+  // 0.10.0 pela D-145, 0.11.0 pela D-146
+  ['playbook.versao', '0.8.0', '0.11.0'],
 ]
 
 /**

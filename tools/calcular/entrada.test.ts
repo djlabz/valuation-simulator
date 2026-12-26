@@ -139,7 +139,8 @@ describe('RF-401, RF-302, campo ausente é erro, e o comando não completa', () 
           'linha dos controladores e outros só o total e a linha dos não controladores. Um banco ' +
           'pode publicar um balanço pelas normas do Banco Central e outro em IFRS, e o patrimônio ' +
           'líquido muda entre os dois. O patrimônio líquido que aparece no quadro de capital ' +
-          'regulatório pode ser de outra base.',
+          'regulatório pode ser de outra base. Quando o balanço imprime só o total e a linha dos ' +
+          'não controladores, o dos controladores é o total menos essa linha.',
       },
     ])
   })
