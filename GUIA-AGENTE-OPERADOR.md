@@ -46,7 +46,10 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    mostrado ao usuário como fato, nunca como escolha sua.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
    peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook e explicar o mecanismo de
-   cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo). O item
+   cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo).
+   Em `bancos-b3`, mostre sempre o `ajuda` de `indice_capital_principal_projetado` ao pedir esse
+   campo, como está escrito: o comando aceita a Basileia total no lugar dele, e a retenção sai maior
+   que a certa (D-145). O item
    se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
    `conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com
    `escopo: geral` e sem conceito vale para todo playbook. Item que declara `modelo`, com lista
@@ -187,7 +190,7 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Em `bancos-b3`, patrimônio líquido, capital principal e RWA vão na mesma unidade, e o valor por ação
   sai nela. O comando não confere isso.
 - Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos.
-- O comando recusa campo que a engine não consome, campo no grupo errado e campo a mais na raiz.
+- O comando recusa campo que o cálculo não consome, campo no grupo errado e campo a mais na raiz.
 - `ativo` é o ticker, na forma da B3, em letras maiúsculas e dígitos, como `BBAS3` ou `TAEE11`
   (D-139). O código do fracionário, com F no fim, não passa: use o do lote padrão. A comparação com a
   base é exata, e o comando confere a forma, e não se o ticker é o da empresa dos documentos:
