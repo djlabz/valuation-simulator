@@ -4716,3 +4716,26 @@ comparação faria o teste reprovar todo item novo de bancos, sem conta nenhuma 
   main em `b459541`.
 - Congelar no repositório uma cópia da base de conhecimento de `b459541` só para o teste: guardaria
   dezenas de arquivos duplicados para afirmar o que o item 7 já afirma.
+
+**Acréscimo, revisão do PR 43, 26/12/2026.** A revisão apontou seis frases, em três textos, que diziam
+mais do que a conta ou o documento sustenta, todas procedentes, e a releitura do chat de arquitetura achou
+o mesmo defeito num quarto texto. O curador aprovou a redação nova dos quatro em 26/12/2026:
+
+- **H-008.** Com a receita caindo e a despesa junto, o índice de eficiência fica parado e o lucro cai, sem
+  mudança no custo de crédito. O texto passa a dizer as duas causas possíveis, e "mais vira lucro" ganha a
+  condição do resto igual.
+- **H-010.** A conta do New NPL do Banco do Brasil, variação do saldo vencido mais baixas para prejuízo, é
+  líquida do que foi pago no trimestre de crédito já vencido. O glossário do Itaú define o NPL Creation
+  como o saldo das operações que passaram a ser inadimplentes acima de 90 dias no trimestre, e a ressalva
+  não se estende a ele. O texto separa o valor em reais do valor dividido pela carteira, que podem andar
+  em sentidos diferentes: no Itaú, do 2T26 para o 3T26, o valor foi de 10.657 para 10.837 milhões, e o
+  índice ficou em 0,8%. A ligação com a provisão ganha a ressalva da parte que já estava provisionada
+  antes dos 90 dias, a mesma do M-029. Onde o item 4 diz que a formação é o que entrou em atraso no
+  trimestre, vale a definição de cada banco, como o texto traz agora.
+- **M-032.** Inadimplência alta pode se formar num trimestre só, por exemplo em carteira concentrada, e a
+  primeira frase vira "em geral". A última separa o que reduz a entrada do que reduz o saldo.
+- **M-033.** Subtrair a inflação só dá um número próximo quando ela é baixa. O texto passa a dizer que a
+  diferença cresce com a inflação, para a mesma taxa real.
+
+As ressalvas não são fala de autor: são limite do texto, tirado da conta e dos documentos do 3T26, para a
+fala não valer além do que ela cobre (item 3).
