@@ -1,0 +1,9 @@
+id: H-010
+playbooks: [bancos-b3]
+aplica_em: ["relatório trimestral de resultados"]
+onde_olhar: "Parte de qualidade da carteira de crédito do relatório trimestral de resultados: o indicador de formação de inadimplência, que mede o crédito que passou a ficar vencido há mais de 90 dias no trimestre. O nome e a conta mudam de banco para banco. Na Análise do Desempenho do Banco do Brasil é o New NPL, a variação do saldo vencido há mais de 90 dias somada às baixas para prejuízo do trimestre, no total e por segmento. Na Análise Gerencial da Operação do Itaú é o NPL Creation. Os dois dividem o valor pela carteira do trimestre anterior. O Relatório de Análise Econômica e Financeira do Bradesco não traz esse indicador, e mostra a movimentação da carteira por estágio."
+o_que_verificar: "Se a formação de inadimplência sobe, cai ou fica parada de um trimestre para o outro."
+por_que_importa: "A inadimplência acima de 90 dias é o saldo acumulado, e a formação é o que entrou em atraso no trimestre. É na formação que aparece se o volume de crédito que entra em atraso está aumentando ou diminuindo. Formação maior pede mais provisão, e provisão maior é custo de crédito maior."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano

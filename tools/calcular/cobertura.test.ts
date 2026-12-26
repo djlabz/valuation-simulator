@@ -214,6 +214,7 @@ describe('RF-126, a cobertura por camada com o conhecimento real', () => {
       'heuristica H-007 roe_projetado_por_ano',
       'heuristica H-008 roe_projetado_por_ano',
       'heuristica H-009 roe_projetado_por_ano',
+      'heuristica H-010 roe_projetado_por_ano',
       'mecanismo M-005 null',
       'mecanismo M-010 crescimento_perpetuidade',
       'mecanismo M-015 crescimento_rwa',
@@ -607,7 +608,7 @@ describe('RF-101, D-139, base que reprova não é usada', () => {
     const c = carregarConhecimento(RAIZ)
     expect(c.playbooks).toHaveLength(4)
     expect(c.mecanismos).toHaveLength(34)
-    expect(c.heuristicas).toHaveLength(9)
+    expect(c.heuristicas).toHaveLength(10)
     expect(c.notas).toHaveLength(1)
     expect(c.eventos).toHaveLength(0)
     const raiz = raizTemporaria()
