@@ -1,0 +1,4 @@
+id: M-033
+playbooks: [bancos-b3, seguradoras-b3]
+campo_relacionado: base_nominal_ou_real
+texto: "A taxa real é a taxa nominal sem a inflação. A passagem de uma para a outra se faz com os fatores: um mais a taxa nominal, dividido por um mais a inflação, menos um. No sentido contrário, os fatores se multiplicam. Subtrair a inflação da taxa nominal dá um número próximo, e não o mesmo."
