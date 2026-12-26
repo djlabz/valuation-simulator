@@ -1,0 +1,4 @@
+id: M-029
+playbooks: [bancos-b3]
+campo_relacionado: roe_projetado_por_ano
+texto: "Nos bancos em que o crédito é a atividade principal, a carteira de crédito é muitas vezes maior do que o lucro de um ano. Por isso uma diferença de poucos pontos na inadimplência corresponde a um valor em atraso que pode ser do tamanho do lucro do ano. O valor em atraso não é perda na mesma medida: parte é recuperada, e parte já tem provisão."
