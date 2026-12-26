@@ -101,7 +101,7 @@ describe('o comando no exemplo', () => {
     expect(gravado.fatos['exigencia_capital_principal']).toMatchObject({ valor: '0.08' })
     expect(JSON.stringify(gravado.resultado)).not.toContain('exigencia')
     expect(gravado.natureza).toBe(NATUREZA)
-    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.10.0' })
+    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.11.0' })
     expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.3.0' })
     expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-105', 'R-102', 'R-103', 'R-106'])
     expect(gravado.premissas_do_usuario.origem).toBe('informado pelo usuário')

@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.12.0
+**Versão:** 2.12.1
 **Data:** 26 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.12.0:** `bancos-b3` vai para 0.11.0, com textos aprovados pelo curador depois do teste de uso com o Itaú (D-146). `patrimonio_liquido_inicial` ganha `ajuda`, que diz que o campo é o patrimônio líquido dos controladores, no balanço consolidado pelas normas do Banco Central, e uma frase no `onde_encontrar`. `roe_projetado_por_ano` e `roe_sustentavel_projetado` ganham `ajuda`. `roe_historico_3a` e `indice_basileia_atual` passam a declarar `uso`, dizendo que não entram no cálculo, e um teste confere o `uso` de cada input de `bancos-b3` contra o que o comando consome. O `onde_encontrar` de `capital_principal_atual`, `rwa_atual` e `roe_historico_3a` é revisto. Patch pelo critério da D-078: conteúdo de playbook dentro do escopo, sem alteração de estrutura. Nenhum requisito muda de texto, e nenhum código de produção muda.
 
 **Alterações desde 2.11.0:** em `bancos-b3`, a retenção passa a ser medida pelo capital principal, e não pelo patrimônio líquido (D-145). O playbook vai para 0.10.0, com dois inputs novos, `capital_principal_atual` e `exigencia_capital_principal`, com `indice_capital_principal_projetado` no lugar de `basileia_alvo`, e com o grupo do capital disponível declarado no mapa `campos_da_engine`. A tabela de validadores ganha a R-105, índice projetado de pelo menos a exigência em todo ano, e a R-106, capital principal depois do dividendo de pelo menos a exigência vezes o RWA. O resultado de bancos passa a trazer três limites declarados (RF-509). A engine `ddm` fica em 0.3.0. Minor pelo critério da D-078: muda a estrutura de input e de premissa e nasce regra dura. Nenhum requisito muda de texto.
 
@@ -714,7 +716,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.10.0
+versao: 0.11.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -776,7 +778,9 @@ regras_duras:
 modos: null
 
 inputs_obrigatorios:
-  # texto do curador, conferido em documento da companhia (D-129, D-130)
+  # texto do curador, conferido em documento da companhia (D-129, D-130), e revisto
+  # depois do teste de uso com o Itaú (D-146). Input com `uso` que diz "não entra no
+  # cálculo" é o que o comando não consome, e um teste confere isso (D-146 item 3)
   - campo: patrimonio_liquido_inicial
     onde_encontrar: >-
       Balanço patrimonial consolidado das demonstrações financeiras, grupo do patrimônio
@@ -784,16 +788,20 @@ inputs_obrigatorios:
       controladores; alguns bancos imprimem a linha dos controladores e outros só o total e
       a linha dos não controladores. Um banco pode publicar um balanço pelas normas do Banco
       Central e outro em IFRS, e o patrimônio líquido muda entre os dois. O patrimônio
-      líquido que aparece no quadro de capital regulatório pode ser de outra base.
+      líquido que aparece no quadro de capital regulatório pode ser de outra base. Quando
+      o balanço imprime só o total e a linha dos não controladores, o dos controladores é o
+      total menos essa linha.
+    ajuda: "É o patrimônio líquido dos acionistas controladores, no balanço consolidado pelas normas do Banco Central. O total do patrimônio líquido inclui a participação dos não controladores, e é outro número."
   - campo: roe_historico_3a
     onde_encontrar: >-
       Relatório trimestral de resultados, quadro de destaques ou de informações
       selecionadas: linha de retorno sobre patrimônio líquido (o nome varia: RSPL no Banco
-      do Brasil, ROAE no Bradesco). Um relatório trimestral traz menos de três anos de
-      série; os anos anteriores ficam nos relatórios dos exercícios anteriores. A base
-      declarada pode ser patrimônio médio, lucro ajustado ou recorrente, trimestre ou
-      acumulado no ano, e o mesmo banco pode publicar mais de um número para o mesmo
-      período.
+      do Brasil, ROAE no Bradesco, Retorno Recorrente Gerencial sobre o Patrimônio Líquido
+      Médio no Itaú). Um relatório trimestral traz menos de três anos de série; os anos
+      anteriores ficam nos relatórios dos exercícios anteriores. A base declarada pode ser
+      patrimônio médio, lucro ajustado ou recorrente, trimestre ou acumulado no ano, e o
+      mesmo banco pode publicar mais de um número para o mesmo período.
+    uso: "leitura do histórico, não entra no cálculo"
   - campo: indice_basileia_atual
     onde_encontrar: >-
       Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
@@ -804,6 +812,7 @@ inputs_obrigatorios:
       Alguns bancos publicam também o relatório de gerenciamento de riscos e capital (Pilar
       3), com a composição do Patrimônio de Referência parcela a parcela e a conciliação com
       o balanço.
+    uso: "leitura do quadro de capital, não entra no cálculo"
   - campo: rwa_atual
     onde_encontrar: >-
       Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
@@ -813,16 +822,19 @@ inputs_obrigatorios:
       que aparece nele pode ser diferente do patrimônio líquido do balanço consolidado.
       Alguns bancos publicam também o relatório de gerenciamento de riscos e capital (Pilar
       3), com a composição do Patrimônio de Referência parcela a parcela e a conciliação com
-      o balanço.
+      o balanço. No Pilar 3, o quadro pode trazer uma segunda linha de RWA, com uma dedução
+      descrita na própria linha: a linha deste campo é a que não tem essa dedução.
   # textos do curador (D-145 item 7). A exigência não entra na engine: quem a consome são
   # a R-105 e a R-106
   - campo: capital_principal_atual
     onde_encontrar: >-
       Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
       de gerenciamento de capital das demonstrações financeiras: linha de Capital Principal,
-      em reais, no quadro com Patrimônio de Referência, Ativos Ponderados pelo Risco (RWA) e
+      em valor, no quadro com Patrimônio de Referência, Ativos Ponderados pelo Risco (RWA) e
       os índices, na data do balanço. O índice de Capital Principal, em percentual, é outro
-      dado do mesmo quadro.
+      dado do mesmo quadro. No relatório de Pilar 3, o quadro pode trazer uma segunda linha
+      de Capital Principal, que deduz o ajuste temporário da Resolução CMN 5.199/2024: a
+      linha deste campo é a que não tem essa dedução.
   - campo: exigencia_capital_principal
     onde_encontrar: >-
       Nota explicativa de gerenciamento de capital das demonstrações financeiras ou relatório
@@ -871,9 +883,11 @@ premissas_do_usuario:
     obrigatorio: true
     tipo: lista_por_ano
     default: null
+    ajuda: "O lucro de cada ano é este retorno aplicado ao patrimônio líquido do início do ano. O retorno que o relatório do banco publica pode ter outra base, como o patrimônio médio do período."
   - campo: roe_sustentavel_projetado
     obrigatorio: true
     default: null
+    ajuda: "O retorno sobre o patrimônio líquido usado na perpetuidade: vale para todo ano depois do horizonte, para sempre."
   - campo: custo_capital_proprio_ke
     conceito: taxa_de_desconto
     obrigatorio: true
