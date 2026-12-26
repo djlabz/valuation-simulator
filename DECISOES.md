@@ -4739,3 +4739,85 @@ o mesmo defeito num quarto texto. O curador aprovou a redação nova dos quatro 
 
 As ressalvas não são fala de autor: são limite do texto, tirado da conta e dos documentos do 3T26, para a
 fala não valer além do que ela cobre (item 3).
+
+### D-145. Bancos medem a retenção pelo capital principal: a A1 vira convenção, a A3 vira convenção de robustez, a A4 vira regra dura com limite declarado, e a A5 sai da conta (aplica a D-105 e a D-142; revisa a D-114 e a D-141 em bancos, e o item 7 da D-144 no campo do M-016)
+
+**Decisão.** Aprovada pelo curador em 26/12/2026.
+
+1. **O capital que cobre a exigência é o capital principal (A1).** `bancos-b3` ganha o input
+   `capital_principal_atual`, em reais, e declara o grupo opcional do capital disponível da D-142. O
+   ajuste é o PL informado menos o capital principal, calculado uma vez e constante em reais no
+   horizonte.
+2. **O índice projetado é o de capital principal (A5).** `basileia_alvo` passa a
+   `indice_capital_principal_projetado`, um valor por ano. Capital complementar e nível II não entram
+   na conta.
+3. **Projetar abaixo da exigência é recusado (A4).** Entra o input `exigencia_capital_principal`: o
+   mínimo da Res. CMN 4.958/2021 mais os adicionais do banco, em fração do RWA. As faixas do art. 9º
+   não são modeladas.
+   - R-105, validador de entrada: o índice projetado é pelo menos a exigência, em todo ano. A própria
+     exigência é pelo menos 4,5% do RWA, o mínimo de capital principal do art. 6º, para recusar quem
+     informou só o adicional.
+   - R-106, guarda de saída: o capital principal depois do dividendo é pelo menos a exigência vezes o
+     RWA do fim, em todo ano, com a tolerância de arredondamento da R-303.
+4. **O RWA é o do fim do ano (A3).** Fica como está, com estado CONVENÇÃO, e passa da seção
+   BLOQUEANTE para a ROBUSTEZ, ao lado da C1 e da C5.
+5. **Estado das premissas.**
+   - A1: CONVENÇÃO, continua em BLOQUEANTE e continua saindo como aviso no resultado. O texto do
+     efeito é corrigido: ele só descreve quem projeta o índice de capital principal.
+   - A4 e A5: saem de BLOQUEANTE para uma seção de limites declarados.
+   - A A1 deixa de ser candidata a impedir a `excess_return`, que usará a mesma entrada.
+6. **Três limites declarados saem com o resultado (RF-509):**
+   - `nivel_1_e_basileia_total`: "A conta confere só o capital principal. As exigências de Nível I e de Patrimônio de Referência não foram conferidas. Capital principal usado para cumpri-las não conta para o adicional, e a restrição a dividendos pode começar antes do que esta conferência mostra (Resolução CMN 4.958/2021, art. 9º)."
+   - `exigencia_constante`: "A exigência de capital principal da data-base foi mantida em todos os anos do horizonte. Os adicionais podem mudar, e o cálculo não projeta a mudança."
+   - `perpetuidade_sem_rwa`: "Depois do horizonte não há RWA projetado. A exigência de capital principal foi conferida em cada ano do horizonte e não foi conferida na perpetuidade."
+7. **Textos de `onde_encontrar`, aprovados pelo curador:**
+   - `capital_principal_atual`: "Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa de gerenciamento de capital das demonstrações financeiras: linha de Capital Principal, em reais, no quadro com Patrimônio de Referência, Ativos Ponderados pelo Risco (RWA) e os índices, na data do balanço. O índice de Capital Principal, em percentual, é outro dado do mesmo quadro."
+   - `exigencia_capital_principal`: "Nota explicativa de gerenciamento de capital das demonstrações financeiras ou relatório de gerenciamento de riscos e capital (Pilar 3): índice de Capital Principal exigido, com os adicionais incluídos. Alguns bancos publicam esse total, como o Banco do Brasil, na coluna Regulatório do quadro de indicadores. Outros publicam só o adicional, como o Bradesco, na linha ACP total, e o Itaú, na linha do percentual do adicional de Capital Principal. Nesse caso, a exigência é o adicional somado ao mínimo de Capital Principal da Resolução CMN 4.958/2021, art. 6º."
+   - `ajuda` de `indice_capital_principal_projetado`, aprovada pelo curador: "É o índice de Capital Principal, e não o índice de Basileia. O índice de Basileia inclui também o Capital Complementar e o Nível II, que não entram nesta conta."
+8. **Nomes no resultado de cada ano:** `indice_capital_principal_aplicado`,
+   `ajuste_capital_principal_aplicado` e `capital_principal_fim`. O M-016 passa a apontar o campo
+   novo, sem mudar o texto.
+9. **Comando e ponto único.** `executarDdm` passa a usar a porta com capital disponível e a devolver
+   os limites, e o arquivo de resultado ganha `limites_declarados`. Entrada sem os dois inputs novos
+   é recusada. Quando o banco publica só o adicional, o agente mostra as duas parcelas com os trechos,
+   e quem informa o total é o usuário, porque o guia não deixa o agente fazer conta.
+10. **Teste de equivalência.** Com o capital principal igual ao PL, o ajuste é zero e a conta tem que
+    dar os mesmos números da main em `b459541`. O teste afirma isso, com os nomes trocados pelo mapa.
+    O arquivo da main não muda. O campo do M-016 em `cobertura_por_camada` muda de `basileia_alvo` para
+    `indice_capital_principal_projetado`, e o teste afirma os dois lados. É a única exceção à regra do
+    item 7 da D-144 de que o item continua com o mesmo campo.
+11. **Versões.** `ddm` fica em 0.3.0, `bancos-b3` vai a 0.10.0 e os requisitos vão a 2.12.0.
+
+**Motivo.** Com os números publicados em 30/09/2026, RWA parado e índice mantido, a retenção certa é
+zero. A conta anterior a esta decisão dava, em R$ bilhões, medido pelo chat de arquitetura:
+
+| | Projetando capital principal | Projetando Basileia total | Com esta decisão |
+|---|---|---|---|
+| Banco do Brasil | -36,1 | +0,2 | 0 |
+| Bradesco | -40,8 | +5,8 | 0 |
+| Itaú | -13,9 | +31,4 | 0 |
+
+O PL usado é o dos controladores pelas normas do Banco Central. Os três bancos publicam o índice sobre
+o RWA da data, e a norma não fala em RWA médio.
+
+**O que a convenção da A1 não cobre.**
+- Ajuste que muda: o ajuste da Res. CMN 5.199/2024 sai por cronograma até 2028 (R$ 5,3 bilhões no
+  Banco do Brasil e R$ 1,5 bilhão no Bradesco), e a conta não projeta isso.
+- Perpetuidade: a retenção é o crescimento vezes o PL inteiro, como se o ajuste crescesse junto.
+
+**Descartado.**
+- Usar o Patrimônio de Referência com a Basileia total: acerta a data-base, mas cobra do lucro todo o
+  crescimento da exigência, que é o erro da A5.
+- Projetar capital complementar e nível II: seriam mais duas premissas por ano, sobre emissão de
+  dívida.
+- Modelar as faixas do art. 9º: o corte depende de camadas que a conta não projeta.
+- RWA médio: muda o valor em cerca de 1% no caso de teste (horizonte de 5 anos, ROE 20%, Ke 15%, RWA
+  crescendo 8%, perpetuidade a 5%), sem apoio nos documentos.
+- Exigência inteira fixa no código: o adicional muda de banco para banco. No código fica só o mínimo
+  da norma, que é igual para todos.
+- Manter o nome `basileia_alvo`: a pessoa digitaria a Basileia total no lugar do capital principal.
+
+**O que muda.** `packages/dominio`: R-105, R-106 e o ponto único de bancos, sem mudança na engine.
+`tools/calcular`: a entrada, o resultado, o exemplo e o teste de equivalência. `conhecimento/`: o
+playbook `bancos-b3` e o campo do M-016. Documentos: requisitos 2.12.0, o arquivo de premissas da
+`ddm`, os dois guias e o `AGENTS.md`.
