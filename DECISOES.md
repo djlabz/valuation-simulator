@@ -4958,3 +4958,29 @@ casas. O que falhou foi a instrução.
 **O que muda.** `conhecimento/playbooks/bancos-b3.yaml` e a cópia dele na seção 9 dos requisitos.
 `GUIA-AGENTE-OPERADOR.md`. `AGENTS.md`. Em `tools/calcular/`, só testes: os que citam o texto antigo ou
 a versão do playbook, e o teste novo do item 3.
+
+### D-147. No modo repositório, os números que uma heurística aponta são mostrados na etapa dos fatos, separados do pedido da premissa (revisa o item 6 da D-146)
+
+**Decisão.** Aprovada pelo curador em 26/12/2026.
+
+1. Os números que o documento publica no lugar que o `onde_olhar` de uma heurística aponta são mostrados
+   ao usuário na etapa dos fatos, antes das premissas, cada um com documento, página e trecho, sob o
+   `id` da heurística.
+2. Ao pedir cada premissa, o agente mostra a `ajuda`, os mecanismos e o texto das heurísticas ligadas
+   ao campo, e não repete os números.
+3. Vale para toda heurística, e não só para a H-009.
+4. O resto do item 6 da D-146 continua: sem resumo, sem média, sem destacar período, sem descrever o
+   movimento do número, e a leitura é do usuário.
+
+**Motivo.** A inspeção da D-146 achou que o guia mandava mostrar a projeção da administração do banco,
+que a H-009 aponta, na hora em que o usuário escolhe `roe_projetado_por_ano`: número do próprio ativo ao
+lado do campo (RP-006, RF-402). Mostrado na etapa dos fatos, continua sendo fato com procedência e deixa
+de chegar junto com o pedido do valor. Foi a ordem do teste de uso com o Itaú.
+
+**Descartado.**
+- Não mostrar o que a heurística aponta: ela deixaria de ter efeito.
+- Mostrar junto do pedido da premissa: é a brecha.
+- Tratar só a H-009: as outras heurísticas de `roe_projetado_por_ano` também apontam número do banco.
+
+**O que muda.** `GUIA-AGENTE-OPERADOR.md` e a linha do guidance nas questões abertas do `AGENTS.md`. A
+questão continua aberta para o app.
