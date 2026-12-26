@@ -31,14 +31,17 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    `modelos_habilitados` daquele playbook, e nunca de fora da lista.
 2. **Confira se o comando roda o par.** Hoje o comando calcula só `bancos-b3` com `ddm`. Outro par
    é recusado pelo comando, e você diz isso ao usuário, sem calcular de outro jeito.
-3. **Liste o que falta.** Para cada campo de `inputs_obrigatorios` que a engine consome, mostre o
+3. **Liste o que falta.** Para cada campo de `inputs_obrigatorios` que o cálculo consome, mostre o
    texto de `onde_encontrar` do playbook, como está escrito, e o `ajuda` do campo, quando houver.
+   Em `bancos-b3` isso inclui `exigencia_capital_principal`, que a engine não recebe e as regras
+   R-105 e R-106 conferem.
 4. **Peça os documentos ao usuário.** Os documentos da companhia (demonstrações, notas
    explicativas, releases, formulários entregues à CVM) vêm do usuário, ou de busca que ele
    autorizar.
 5. **Extraia cada fato com procedência:** `documento`, `pagina` e `trecho_original`, este copiado
    do documento como está. Sem os três, o fato não entra (RF-304). Se a escala do número for
-   ambígua (unidades ou mil, por exemplo), mostre o trecho e pergunte ao usuário.
+   ambígua (unidades ou mil, por exemplo), mostre o trecho e pergunte ao usuário. Quando o banco
+   publica só o adicional de capital principal, siga "A exigência de capital principal", abaixo.
 6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte e data, e é
    mostrado ao usuário como fato, nunca como escolha sua.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
@@ -72,6 +75,28 @@ problema traz só `conhecimento/`, a posição dentro do que o comando montou, c
 o trecho recusado, sem o `id` inteiro e sem o arquivo: diga essa limitação ao usuário em vez de
 apontar um item. Não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem editar
 a base.
+
+### A exigência de capital principal
+
+`exigencia_capital_principal`, em `bancos-b3`, é o total: o mínimo da Resolução CMN 4.958/2021, art.
+6º, mais os adicionais do banco (D-145). Alguns bancos publicam o total, e aí ele entra como qualquer
+fato. Outros publicam só o adicional, e o total é a soma das duas parcelas. **Você não faz essa
+soma.**
+
+1. Mostre ao usuário as duas parcelas, cada uma com o trecho de onde saiu: o adicional, do documento
+   do banco, e o mínimo, do art. 6º da Resolução CMN 4.958/2021.
+2. Diga que a exigência é a soma das duas e peça que ele informe o total.
+3. Ponha no campo o total que ele informou, como fração do RWA. A procedência cita as duas fontes:
+
+   | Campo | O que vai |
+   |---|---|
+   | `documento` | o documento do banco e a Resolução CMN 4.958/2021, art. 6º |
+   | `pagina` | a página do documento do banco e o artigo da norma |
+   | `trecho_original` | os dois trechos, o do banco e o da norma, cada um copiado como está |
+
+O comando recusa exigência abaixo do mínimo da norma (R-105), que é o que acontece quando o adicional
+entra sozinho no lugar do total. Ele não percebe a troca quando o adicional sozinho já chega ao
+mínimo: confira com o usuário qual dos dois números o documento traz.
 
 ### Ativo sem playbook
 
@@ -159,6 +184,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Valor financeiro vai **entre aspas**, como texto decimal, nunca como número JSON sem aspas.
   Contagem, como `horizonte_anos`, vai como número.
 - Percentual vai como fração decimal, o percentual dividido por cem, e o comando não converte.
+- Em `bancos-b3`, patrimônio líquido, capital principal e RWA vão na mesma unidade, e o valor por ação
+  sai nela. O comando não confere isso.
 - Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos.
 - O comando recusa campo que a engine não consome, campo no grupo errado e campo a mais na raiz.
 - `ativo` é o ticker, na forma da B3, em letras maiúsculas e dígitos, como `BBAS3` ou `TAEE11`
@@ -182,7 +209,10 @@ um resultado anterior.
 1. o campo `natureza`, como está escrito;
 2. a `integridade`: o commit e, se houver, cada linha de `marcacoes`, como está escrita;
 3. o arquivo de `premissas_de_interpretacao` e a lista de `bloqueantes_abertas`, com o estado de
-   cada uma, e o aviso de que o resultado não é confiável enquanto houver BLOQUEANTE aberta.
+   cada uma, e o aviso de que o resultado não é confiável enquanto houver BLOQUEANTE aberta;
+4. cada item de `limites_declarados`, com o `texto` como está escrito (RF-509). São o que a conta não
+   conferiu ou não modelou, e valem para todo resultado daquele playbook: não diga que um limite não
+   se aplica a este banco, nem que ele foi conferido por fora.
 
 E mais:
 
