@@ -4592,3 +4592,127 @@ nova dos cinco:
 
 A condição e a separação entre grupo e companhia não são fala de autor: são limite do texto, tirado da
 conta e do estudo, para a fala não valer além do que ela cobre.
+
+## Sessão de 26/12/2026
+
+### D-144. O lote de vídeos de bancos de dezembro: onze itens de conhecimento com texto aprovado, a classe "guardado" na triagem, a leitura crítica no relatório, o teste de equivalência deixa de comparar a lista de itens de conhecimento, e a taxa embutida na cotação continua fora (aplica a D-112, a D-113, a D-115, a D-117 e a D-137; revisa o item 7 da D-141)
+
+**Decisão.** Os onze textos e as duas entradas de caderno foram aprovados pelo curador em 23/12/2026, item
+por item (D-112), e o texto desta decisão, com a mudança no teste do item 7, em 26/12/2026.
+
+1. **A triagem ganha a classe "guardado".** Opinião e fala de preço que trazem critério e motivo ditos
+   não se classificam como "nada". Viram candidato, apoio de candidato, ou guardado, que é o critério
+   sem lugar no app hoje. Guardado não entra na base: fica no relatório de candidatos, em
+   `ingest/runs/`, fora do git. A conclusão sobre a empresa e a decisão de compra continuam fora (RP-001,
+   RP-002). O relatório olha a história da empresa, e não só o número do período.
+2. **Leitura crítica no relatório de candidatos.** Vídeo de autor que o curador não acompanha, e vídeo
+   cujo método o curador pede para testar, ganha no relatório: conferência dos fatos no documento da
+   companhia e em fonte de fora, teste do raciocínio, argumento contrário omitido, suposição não dita e
+   interesse comercial dito no vídeo. Cada ponto diz se é fato lido em fonte, conta do agente ou
+   inferência do agente. Em vídeo com mais de uma voz, o inventário marca a voz de cada item. A leitura
+   crítica é observação do argumento, e não entra na base.
+3. **Trecho que não vem da fala é marcado e aprovado como tal.** A proposta de redação diz, bloco a
+   bloco, o que vem do documento da companhia, o que é condição tirada da conta e o que é aritmética
+   sobre a fala. O `onde_olhar` de heurística vem do documento, conferido nos relatórios de cada
+   companhia citada. É a regra do item 3 da D-143, estendida.
+4. **Os onze itens**, com o vídeo e os itens do inventário de origem:
+
+   | Item | Forma | Onde entra | Origem |
+   |---|---|---|---|
+   | M-028 | mecanismo | `bancos-b3`, `roe_projetado_por_ano` | WO1rJFJiZrE, I-048, I-050, I-051 |
+   | M-029 | mecanismo | `bancos-b3`, `roe_projetado_por_ano` | WO1rJFJiZrE, I-020, I-039, I-040 |
+   | M-030 | mecanismo | escopo geral, `retorno_projetado` | WO1rJFJiZrE, I-017, I-018 |
+   | M-031 | mecanismo | `bancos-b3`, `custo_capital_proprio_ke` | WO1rJFJiZrE, I-028, I-029, I-030, I-062 |
+   | M-032 | mecanismo | `bancos-b3`, `roe_projetado_por_ano` | w9QEkLO0z44, I-015, I-018, I-020, I-021 |
+   | M-033 | mecanismo | `bancos-b3` e `seguradoras-b3`, `base_nominal_ou_real` | HQo6xp1lhzw, I-036, I-040 |
+   | M-034 | mecanismo | `bancos-b3` e `seguradoras-b3`, `crescimento_perpetuidade` | HQo6xp1lhzw, I-031, I-032 |
+   | H-007 | heurística | `bancos-b3`, `roe_projetado_por_ano` | WO1rJFJiZrE, I-033, I-049, I-052, I-054 |
+   | H-008 | heurística | `bancos-b3`, `roe_projetado_por_ano` | WO1rJFJiZrE, I-064, I-067, I-069 |
+   | H-009 | heurística | `bancos-b3`, `roe_projetado_por_ano` | w9QEkLO0z44, I-007, I-010 |
+   | H-010 | heurística | `bancos-b3`, `roe_projetado_por_ano` | w9QEkLO0z44, I-037, com apoio de I-021 e I-048 |
+
+   - O M-029 leva uma condição ("nos bancos em que o crédito é a atividade principal") e uma frase que
+     não são da fala: o valor em atraso não é perda na mesma medida. A fala trata o atraso inteiro como
+     perda do ano. A frase vem do índice de cobertura e da linha de recuperação de créditos dos
+     documentos.
+   - O M-030 é o décimo quinto mecanismo de escopo geral. Os catorze anteriores são os da D-138.
+   - A H-010 segue a definição do documento, e não a da fala: a formação de inadimplência é o que
+     entrou em atraso no trimestre na carteira inteira, e não a inadimplência dos créditos novos. O
+     Banco do Brasil e o Itaú publicam o indicador; o Bradesco não.
+   - A H-009 diz que nem todo banco projeta lucro: dos três, só o Banco do Brasil.
+5. **Caderno de estudo.** Entram, como acréscimo: no Itaú, a composição da taxa (Selic mais prêmio) e o
+   crescimento por quatro anos seguido da perpetuidade (WO1rJFJiZrE); as premissas de crescimento e de
+   payout de Porto, CPFE e Itaú do HQo6xp1lhzw; uma subseção nova, 1.4, com o retorno real desejado e a
+   inflação usada; e quatro atribuições a terceiro. Não entram o resultado em "IPCA mais" por empresa,
+   a cotação, o provento projetado nem teste de sensibilidade do agente sobre esses números: a regra 1
+   do caderno não registra resultado de terceiro, e retorno por ticker não se guarda no repositório
+   distribuído (D-098). Também não entra o lucro projetado em reais que o WO1rJFJiZrE usa como ponto de
+   partida, porque nenhuma linha dessas subseções leva lucro em reais (D-126, D-134).
+6. **A taxa embutida na cotação continua fora.** "A esse preço o ativo rende IPCA mais tanto" é a taxa
+   de desconto que iguala o resultado à cotação, e cai no primeiro item da lista da D-113, que fica como
+   está (RP-006, RF-414). A leitura de em que taxa a cotação cai fica com a tabela de sensibilidade
+   sobre a taxa (RF-413, RF-414), que não marca ponto preferencial e ainda não existe em código. O que
+   a taxa em base real quer dizer se explica com conhecimento (M-033). O método do HQo6xp1lhzw não é
+   reproduzido (D-113).
+7. **O teste de equivalência deixa de comparar a lista de itens de conhecimento (revisa o item 7 da
+   D-141).** O teste compara o resultado do exemplo de bancos com o arquivo gravado pela main em
+   `b459541`, campo a campo, e o resultado traz, em `cobertura_por_camada`, a lista dos itens de
+   conhecimento que valem para o cálculo. Todo item novo de bancos ou de escopo geral muda essa lista
+   sem mudar conta nenhuma. "Idêntico" passa a ser: igual campo a campo, menos `calculado_em`,
+   `data_do_calculo` e `integridade`, menos as três versões, que o teste afirma dos dois lados, e menos
+   os itens de `cobertura_por_camada`. Para esses, o teste afirma outra coisa: todo item que a main
+   listava continua listado, na mesma camada, com o mesmo tipo e o mesmo campo, e na mesma ordem entre
+   si. O arquivo da main e o sha256 dele não mudam.
+8. **Guardados deste lote**, que não entram e ficam registrados:
+   - WO1rJFJiZrE, C-08, o ganho de longo prazo acompanha o retorno do negócio: fala do ganho de quem tem
+     a ação, e não do efeito de uma premissa no resultado (RF-125);
+   - w9QEkLO0z44, C-03, garantias da carteira: nenhuma fala diz por que a garantia importa. O Bradesco
+     publica o mix da carteira com e sem garantias, e o Banco do Brasil, os mitigadores do custeio
+     agrícola;
+   - w9QEkLO0z44, C-04, pista de nota de ativo do BBAS3, banco de capital misto controlado pela União:
+     espera o Formulário de Referência e a questão aberta das convenções da nota de ativo (D-137);
+   - w9QEkLO0z44, C-06, o pagamento do crédito rural segue a safra: fala curta, sem conferência;
+   - efr9yprc0z0, de outro autor: nenhum candidato, e quinze itens de partida para a `sotp` (D-133).
+
+**Conferência nos documentos do 3T26**, feita pelo chat de arquitetura em 23/12/2026, sem conferência
+às cegas por outra IA:
+
+- Itaú, Análise Gerencial da Operação, sha256
+  `e823b64e03edcc11c433371e0d27d1d72fb8d974664a3dce792bb66e94e0ca8d`: carteira por tipo de cliente no
+  Sumário Executivo; inadimplência por tipo de cliente e NPL Creation na seção Qualidade do Crédito, com a
+  definição no glossário; índice de eficiência na seção Despesas Não Decorrentes de Juros; Projeção 2026
+  no Sumário Executivo, sem linha de lucro;
+- Bradesco, Relatório de Análise Econômica e Financeira, sha256
+  `bc388fd2e7c0d3546d77ec26dce29163765af2f645669a9701109ffac7856237`: carteira por tipo de cliente em
+  Carteira de Crédito; inadimplência por tipo de cliente em Indicadores da Carteira de Crédito; índice
+  de eficiência operacional nos destaques e na tabela de indicadores, com a fórmula em nota; Guidance
+  anual, sem linha de lucro; não traz indicador de formação de inadimplência;
+- Banco do Brasil, Análise do Desempenho, sha256
+  `068178f8b411282bf2c852b6cc114a425db05e7096e35a7c97d1eabe0a76345c`: Tabela 43 e Figuras 30, 38 e 43;
+  índice de eficiência na Tabela 1, na Tabela 35 e no glossário; New NPL definido na parte de crédito,
+  Figura 20, e por segmento nas Figuras 32, 40 e 45; Projeções Corporativas, Figura 1, com o lucro
+  líquido ajustado.
+
+**Conferência em fonte de fora, para o HQo6xp1lhzw**, com o estado de cada uma no caderno: a conta do
+crescimento como retenção vezes retorno e a do retorno como rendimento mais crescimento estão em Gordon
+e Shapiro (Management Science, 1956), e não foram achadas em Peter Lynch, a quem o vídeo as atribui; o
+teto do crescimento constante no crescimento da economia está em Damodaran, e é o mesmo motivo do M-009.
+
+**Motivo.** O lote mostrou três coisas. Primeira: descartar toda opinião e toda fala de preço jogava
+fora critério com motivo dito, e o curador pediu para guardar. Segunda: autor não é fonte única, e
+número de vídeo se confere no documento; no lote, o documento contrariou a fala em pontos que pesavam
+(índice de eficiência do Bradesco contra o do Itaú, parte do agronegócio na carteira do Banco do Brasil,
+definição de New NPL). Terceira: a conta do "IPCA mais" depende de o retorno de hoje valer para sempre,
+e quase não olha o preço; reproduzi-la no app daria retorno por ativo sem a pessoa ter digitado a taxa.
+Sobre o teste: a lista de itens de conhecimento é entrada que cresce a cada lote, e mantê-la na
+comparação faria o teste reprovar todo item novo de bancos, sem conta nenhuma ter mudado.
+
+**Descartado.**
+- Exibir a taxa embutida na cotação por ativo: é o que a D-113 já exclui.
+- M-031 e M-033 em escopo geral: as falas são sobre bancos, e o M-033 liga ao campo em que a dúvida
+  aparece. Podem subir de escopo depois, por decisão do curador.
+- H-010 com a definição da fala: contraria o documento.
+- Refazer o arquivo da main do teste de equivalência a cada lote: ele deixaria de ser o resultado da
+  main em `b459541`.
+- Congelar no repositório uma cópia da base de conhecimento de `b459541` só para o teste: guardaria
+  dezenas de arquivos duplicados para afirmar o que o item 7 já afirma.
