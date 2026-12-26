@@ -1,0 +1,4 @@
+id: M-034
+playbooks: [bancos-b3, seguradoras-b3]
+campo_relacionado: crescimento_perpetuidade
+texto: "O crescimento que vem da parte do lucro que fica na empresa supõe que o retorno sobre o patrimônio e a parte paga como dividendo continuam os de hoje. É um crescimento esperado: se o retorno ou a parte retida mudam, o crescimento muda junto."
