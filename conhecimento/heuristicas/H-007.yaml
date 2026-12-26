@@ -1,0 +1,9 @@
+id: H-007
+playbooks: [bancos-b3]
+aplica_em: ["relatório trimestral de resultados"]
+onde_olhar: "Relatório trimestral de resultados (o nome varia: Análise do Desempenho no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco, Análise Gerencial da Operação no Itaú): o quadro da carteira de crédito por tipo de cliente e, na parte de qualidade do crédito, a inadimplência acima de 90 dias de cada tipo. Os cortes mudam de banco para banco. O Itaú e o Bradesco separam pessoas físicas, micro, pequenas e médias empresas e grandes empresas, e o Itaú traz a América Latina à parte. O Banco do Brasil separa pessoa física, pessoa jurídica e agronegócio, e dá a inadimplência de micro, pequenas e médias empresas no texto da parte de pessoa jurídica."
+o_que_verificar: "Que parte da carteira está em cada tipo de cliente, e a inadimplência acima de 90 dias de cada tipo, período a período."
+por_que_importa: "A inadimplência muda com o tipo de cliente: grandes empresas tendem a atrasar menos do que pessoas físicas e empresas menores. Por isso a divisão da carteira diz algo sobre a inadimplência que se espera do banco, e a inadimplência pesa no lucro projetado."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano
