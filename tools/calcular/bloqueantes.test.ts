@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { LIMITES_DECLARADOS_DE_BANCOS } from '@valuation/dominio'
 import { describe, expect, it } from 'vitest'
 import { ErroDeLeituraDePremissas, bloqueantesAbertas, lerBloqueantes } from './bloqueantes'
 
@@ -10,8 +11,8 @@ describe('D-123, as BLOQUEANTES abertas lidas do arquivo de premissas da ddm', (
   const texto = readFileSync(join(RAIZ, ARQUIVO_DDM), 'utf8')
 
   it('batem com a linha de resumo do próprio arquivo, para as duas não divergirem', () => {
-    // "BLOQUEANTES abertas: A1, A3, A4 e A5." é escrita à mão; quem atualizar uma
-    // premissa e esquecer o resumo, ou o contrário, quebra este teste
+    // "BLOQUEANTES abertas: A1." é escrita à mão; quem atualizar uma premissa e
+    // esquecer o resumo, ou o contrário, quebra este teste
     const resumo = /^BLOQUEANTES abertas: (.+)\.$/m.exec(texto)
     expect(resumo).not.toBeNull()
     const doResumo = (resumo?.[1] as string).split(/, | e /)
@@ -19,11 +20,10 @@ describe('D-123, as BLOQUEANTES abertas lidas do arquivo de premissas da ddm', (
   })
 
   it('copia o parágrafo inteiro do estado, sem cortar no fim da linha', () => {
-    const a3 = bloqueantesAbertas(texto, ARQUIVO_DDM).find((p) => p.id === 'A3')
-    expect(a3?.estado).toBe(
-      'ABERTA. A norma e os documentos foram abertos (D-129), e a pergunta sobre a conta da ' +
-        'engine continua sem resposta. Mesma questão da N11 do arquivo da fcff (consolidação, ' +
-        'contradição 7), que fala em RWA médio do período.',
+    const a1 = bloqueantesAbertas(texto, ARQUIVO_DDM).find((p) => p.id === 'A1')
+    expect(a1?.titulo).toBe('O ajuste entre o PL e o capital principal fica constante em reais no horizonte')
+    expect(a1?.estado).toBe(
+      'CONVENÇÃO, declarada na D-145, item 1, no molde da S1 de `seguradoras-b3` (D-140, item 4).',
     )
   })
 
@@ -31,6 +31,18 @@ describe('D-123, as BLOQUEANTES abertas lidas do arquivo de premissas da ddm', (
     const ids = lerBloqueantes(texto, ARQUIVO_DDM).map((p) => p.id)
     expect(ids).not.toContain('A2')
     expect(ids).not.toContain('C1')
+    // D-145 item 5: a A3 foi para a ROBUSTEZ, e a A4 e a A5 para os limites declarados
+    expect(ids).toEqual(['A1'])
+    expect(texto.slice(texto.indexOf('\n## ROBUSTEZ'))).toMatch(/^### A3\. O capital exigido incide sobre o RWA/m)
+  })
+
+  it('lista os três limites declarados do código, com o mesmo id e o mesmo texto, e nenhum a mais (D-145)', () => {
+    const doArquivo = [...texto.matchAll(/^### `(\w+)`\n\n(.+)$/gm)].map((m) => ({ id: m[1], texto: m[2] }))
+    expect(doArquivo).toEqual([...LIMITES_DECLARADOS_DE_BANCOS])
+    // ficam fora da seção BLOQUEANTE: lá, título fora do formato aborta a leitura
+    const inicio = texto.indexOf('\n## Limites declarados')
+    expect(inicio).toBeGreaterThan(texto.indexOf('\n## BLOQUEANTE'))
+    expect(texto.indexOf('### `')).toBeGreaterThan(inicio)
   })
 })
 

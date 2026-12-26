@@ -2,9 +2,12 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
-import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
+import {
+  BANCO_TRES_ANOS,
+  BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL,
+} from '../../packages/dominio/src/engines/ddm.fixtures'
 import { Ativo, Cabecalho, ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
-import { traducaoDaDdm } from './mapa'
+import { traducaoDeBancos } from './mapa'
 import { esquemaDoResultadoPara } from './resultado'
 
 const RAIZ = resolve(import.meta.dirname, '..', '..')
@@ -17,7 +20,7 @@ function playbooksReais(): { caminho: string; documento: unknown }[] {
 }
 const playbook = carregarPlaybook(playbooksReais(), 'bancos-b3')
 // D-141: a forma da entrada da engine com os nomes do playbook, pelo mapa dele
-const ESQUEMA = traducaoDaDdm(playbook).formaDaEntrada
+const ESQUEMA = traducaoDeBancos(playbook).formaDaEntrada
 
 function exemplo(): Record<string, unknown> {
   return JSON.parse(readFileSync(join(import.meta.dirname, 'exemplo-ddm-sintetico.json'), 'utf8'))
@@ -34,11 +37,17 @@ function problemasDe(bruto: unknown): { caminho: string; mensagem: string }[] {
 }
 
 describe('o arquivo de exemplo', () => {
-  it('monta exatamente a fixture BANCO_TRES_ANOS, sem número novo (D-113)', () => {
+  it('monta exatamente a BANCO_TRES_ANOS com o capital principal e a exigência, sem outro número novo (D-113, D-145)', () => {
     // a montagem fala os nomes do playbook, e a tradução pelo mapa leva aos papéis (D-141)
     const montada = montarEntrada(exemplo(), playbook, ESQUEMA).entrada
     expect(montada['rwa_atual']).toBe('800')
-    expect(traducaoDaDdm(playbook).paraAEngine(montada)).toEqual(BANCO_TRES_ANOS)
+    const paraOPontoUnico = traducaoDeBancos(playbook).paraAEngine(montada)
+    expect(paraOPontoUnico).toEqual(BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL)
+    // sem os dois campos da D-145, é a fixture que a main já usava
+    const { capital_disponivel_inicial, exigencia_capital_principal, ...daMain } = paraOPontoUnico
+    expect(daMain).toEqual(BANCO_TRES_ANOS)
+    expect(capital_disponivel_inicial).toBe(daMain['patrimonio_liquido_inicial'])
+    expect(exigencia_capital_principal).toBe('0.08')
   })
 
   it('não traz ticker nem nome de empresa, e a procedência declara que é sintético', () => {
@@ -57,7 +66,13 @@ describe('o arquivo de exemplo', () => {
 describe('D-123, a divisão entre fato e premissa vem do playbook', () => {
   it('fato é input obrigatório do bancos-b3, e a lista bate com a do schema do resultado', () => {
     const fatos = Object.keys(montarEntrada(exemplo(), playbook, ESQUEMA).fatos).sort()
-    expect(fatos).toEqual(['acoes_ex_tesouraria', 'patrimonio_liquido_inicial', 'rwa_atual'])
+    expect(fatos).toEqual([
+      'acoes_ex_tesouraria',
+      'capital_principal_atual',
+      'exigencia_capital_principal',
+      'patrimonio_liquido_inicial',
+      'rwa_atual',
+    ])
     expect(Object.keys(esquemaDoResultadoPara(playbook).shape.fatos.shape).sort()).toEqual(fatos)
     const inputs = playbook.inputs_obrigatorios.map((i) => i.campo)
     for (const fato of fatos) expect(inputs).toContain(fato)
@@ -149,6 +164,16 @@ describe('D-084, D-123, campo que a engine não consome, ou no grupo errado, é 
     ])
   })
 
+  it('a exigência é fato, e em premissas_do_usuario é recusada pelo grupo (D-145)', () => {
+    const e = exemplo() as { fatos: Record<string, unknown>; premissas_do_usuario: Record<string, unknown> }
+    delete e.fatos.exigencia_capital_principal
+    e.premissas_do_usuario.exigencia_capital_principal = '0.08'
+    expect(problemasDe(e)).toEqual([
+      expect.objectContaining({ caminho: 'fatos.exigencia_capital_principal' }),
+      { caminho: 'premissas_do_usuario.exigencia_capital_principal', mensagem: 'D-123: o campo está no grupo errado, ele vai em fatos' },
+    ])
+  })
+
   it('chave a mais na raiz do arquivo, como um ticker', () => {
     const e = exemplo()
     e.ticker = 'XXXX3'
@@ -161,7 +186,7 @@ describe('D-139, o ativo é opcional, e confere forma', () => {
     const e = exemplo()
     e.ativo = 'BBAS3'
     const montada = montarEntrada(e, playbook, ESQUEMA)
-    expect(traducaoDaDdm(playbook).paraAEngine(montada.entrada)).toEqual(BANCO_TRES_ANOS)
+    expect(traducaoDeBancos(playbook).paraAEngine(montada.entrada)).toEqual(BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL)
     expect(JSON.stringify(montada)).not.toContain('BBAS3')
     expect(Cabecalho.parse(e).ativo).toBe('BBAS3')
   })

@@ -3,8 +3,10 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as porta from '../index'
 import { MENSAGEM_R_303 } from './capital-depois-do-dividendo'
+import { MENSAGEM_R_106 } from './capital-principal-depois-do-dividendo'
 import { MENSAGEM_R_302 } from './cobertura-das-provisoes'
 import { MENSAGEM_R_104 } from './crescimento-menor-que-ke'
+import { MENSAGEM_R_105 } from './exigencia-capital-principal'
 import { MENSAGEM_R_102, MENSAGEM_R_306 } from './retencao-regulatoria'
 import { MENSAGEM_R_301 } from './solvencia-minima'
 import { MENSAGEM_R_103 } from './spread-roe-ke'
@@ -56,9 +58,25 @@ function mensagemDoPlaybook(playbook: string, regra: string): string {
 }
 
 describe('a mensagem de cada validador é a da regra dura no playbook bancos-b3', () => {
-  it('R-102', () => expect(MENSAGEM_R_102).toBe(mensagemDoPlaybook(BANCOS, 'R-102')))
-  it('R-103', () => expect(MENSAGEM_R_103).toBe(mensagemDoPlaybook(BANCOS, 'R-103')))
-  it('R-104', () => expect(MENSAGEM_R_104).toBe(mensagemDoPlaybook(BANCOS, 'R-104')))
+  const ESPERADO: [string, string, string][] = [
+    ['R-102', 'validarRetencaoRegulatoria', MENSAGEM_R_102],
+    ['R-103', 'validarSpreadROEKe', MENSAGEM_R_103],
+    ['R-104', 'validarCrescimentoMenorQueKe', MENSAGEM_R_104],
+    ['R-105', 'validarExigenciaCapitalPrincipal', MENSAGEM_R_105],
+    ['R-106', 'validarCapitalPrincipalDepoisDoDividendo', MENSAGEM_R_106],
+  ]
+
+  it('o playbook declara estas regras e a R-101, que ainda não tem validador (AGENTS.md, seção 5)', () => {
+    expect(regrasDoPlaybook(BANCOS)).toEqual(['R-101', ...ESPERADO.map(([id]) => id)])
+  })
+
+  for (const [id, validador, mensagem] of ESPERADO) {
+    it(`${id}: a mensagem é a do validador, e o validador é função da porta do dominio`, () => {
+      expect(mensagem).toBe(mensagemDoPlaybook(BANCOS, id))
+      expect(validadorDoPlaybook(BANCOS, id)).toBe(validador)
+      expect(typeof (porta as Record<string, unknown>)[validador]).toBe('function')
+    })
+  }
 })
 
 /**

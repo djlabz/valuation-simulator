@@ -4,8 +4,9 @@
  * Engines e validadores moram no mesmo pacote de propósito: compartilham os tipos
  * de dinheiro e versionam juntos. Duas engines, fcff_por_concessao e ddm; os
  * validadores da ddm rodam por um ponto único por playbook: executarDdm para
- * bancos-b3 (D-121) e executarDdmSeguradoras para seguradoras-b3 (D-142). A forma
- * da entrada amarra cada um ao seu caminho.
+ * bancos-b3 (D-121, D-145) e executarDdmSeguradoras para seguradoras-b3 (D-142). A
+ * forma da entrada amarra cada um ao seu caminho, e os dois usam a porta com capital
+ * disponível; calcularDdm, a porta sem ele, está sem consumidor de produção (D-145).
  *
  * A porta exporta o caminho validado, e não a engine crua (D-124): calcularDdm,
  * calcularDdmComCapitalDisponivel e calcularFcffPorConcessao ficam de fora, para nenhum consumidor da porta, o
@@ -43,7 +44,13 @@ export {
   esquemaDeEntradaDdm,
   esquemaDeResultadoDdm,
 } from './engines/ddm'
-export { executarDdm } from './validadores/executar-ddm'
+export {
+  EntradaDdmBancos,
+  ExigenciaCapitalPrincipal,
+  LIMITES_DECLARADOS_DE_BANCOS,
+  ResultadoDdmBancos,
+  executarDdm,
+} from './validadores/executar-ddm'
 export {
   EntradaDdmSeguradoras,
   LIMITES_DECLARADOS_DE_SEGURADORAS,

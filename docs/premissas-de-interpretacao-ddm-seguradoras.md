@@ -142,5 +142,5 @@ A conta de `seguradoras-b3` é a da `ddm`, e as premissas abaixo, do arquivo
 Em `seguradoras-b3`, a C7 vale com o PLA no lugar do PL: quando o capital exigido do ano é menor
 que o PLA do início, a retenção sai negativa.
 
-A1, A3, A4 e A5 do arquivo da `ddm` falam do Patrimônio de Referência, dos RWA e da Res. CMN 4.958,
-que são de bancos, e não valem aqui.
+A1, A3 e os limites declarados do arquivo da `ddm` falam do capital principal, dos RWA e da Res. CMN
+4.958, que são de bancos, e não valem aqui.

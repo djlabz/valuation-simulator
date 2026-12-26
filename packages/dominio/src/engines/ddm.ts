@@ -3,9 +3,9 @@ import { z } from 'zod'
 
 /**
  * Engine ddm, com o modelo de retenção da D-114 e os nomes pelo papel da D-140 e
- * da D-141. Em bancos-b3 a base de exigência são os RWA e o alvo de capital é a
- * Basileia alvo; o playbook diz isso no bloco campos_da_engine, e o comando de
- * cálculo traduz pelo campo.
+ * da D-141. Em bancos-b3 a base de exigência são os RWA e o alvo de capital é o índice
+ * de capital principal projetado (D-145); o playbook diz isso no bloco campos_da_engine,
+ * e o comando de cálculo traduz pelo campo.
  *
  * Função pura (RF-501): sem I/O, sem rede, sem relógio, sem aleatoriedade. Não há
  * data na entrada: o desconto é por índice de ano, com o dividendo no fim de cada
@@ -37,7 +37,9 @@ import { z } from 'zod'
  * O ajuste pode ser negativo, e a conta é a mesma. O que a engine recusa, só nessa
  * porta, é PL do fim de um ano menor ou igual a zero, porque o lucro do ano seguinte
  * sairia dele. A perpetuidade não usa o capital e não muda. Em seguradoras-b3 o
- * capital disponível é o PLA e a base de exigência é o CMR.
+ * capital disponível é o PLA e a base de exigência é o CMR; em bancos-b3 o capital
+ * disponível é o capital principal (D-145). A porta sem capital disponível está sem
+ * consumidor de produção desde a D-145.
  *
  * Toda grandeza financeira entra e sai como texto decimal (RF-503, RNF-001, D-045).
  * `number` só em contagem: ano, horizonte e quantidade de ações por unit.
@@ -490,14 +492,14 @@ function lerValores(entrada: EntradaDdm | EntradaDdmComCapitalDisponivel, rotulo
  * Confere a entrada com os papéis chamados por outros nomes, como a engine a
  * conferiria, e com as mensagens geradas por esses nomes (D-141, item 5): o schema
  * de entrada e a conversão dos decimais. Não calcula. A entrada vem com os nomes
- * pelo papel. Quem chama é o executarDdm, depois do R-104, para a regra dura vir
- * antes da conversão, como na versão 0.1.0.
+ * pelo papel. É a conferência da porta sem capital disponível, que o executarDdm chamava
+ * até a D-145, depois do R-104, para a regra dura vir antes da conversão.
  */
 export function conferirConversaoDaEntradaDdm(entradaPeloPapel: unknown, nomes: NomesDaEntradaDdm): void {
   lerValores(EntradaDdm.parse(entradaPeloPapel), rotuladorPelos(nomes))
 }
 
-/** A mesma conferência, para a porta com capital disponível (D-142). */
+/** A mesma conferência, para a porta com capital disponível (D-142), que os dois pontos únicos chamam. */
 export function conferirConversaoDaEntradaDdmComCapitalDisponivel(
   entradaPeloPapel: unknown,
   nomes: NomesDaEntradaDdm,

@@ -4,7 +4,7 @@
 # o resto. Texto sintético, não afirma sobre setor nem empresa.
 id: H-909
 playbooks: [transmissao-energia-b3]
-campo_relacionado: basileia_alvo
+campo_relacionado: indice_capital_principal_projetado
 aplica_em: [release_resultados]
 onde_olhar: "Secao qualquer do release"
 o_que_verificar: "Item qualquer"

@@ -1,5 +1,5 @@
 id: M-016
 playbooks: [bancos-b3]
 modelo: ddm
-campo_relacionado: basileia_alvo
+campo_relacionado: indice_capital_principal_projetado
 texto: "Quando o capital do banco fica abaixo do nível alvo, as saídas são captar dinheiro, reduzir o dividendo ou reduzir a carteira de crédito."

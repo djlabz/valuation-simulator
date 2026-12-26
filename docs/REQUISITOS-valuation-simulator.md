@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.11.0
-**Data:** 20 de dezembro de 2026
+**Versão:** 2.12.0
+**Data:** 26 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.11.0:** em `bancos-b3`, a retenção passa a ser medida pelo capital principal, e não pelo patrimônio líquido (D-145). O playbook vai para 0.10.0, com dois inputs novos, `capital_principal_atual` e `exigencia_capital_principal`, com `indice_capital_principal_projetado` no lugar de `basileia_alvo`, e com o grupo do capital disponível declarado no mapa `campos_da_engine`. A tabela de validadores ganha a R-105, índice projetado de pelo menos a exigência em todo ano, e a R-106, capital principal depois do dividendo de pelo menos a exigência vezes o RWA. O resultado de bancos passa a trazer três limites declarados (RF-509). A engine `ddm` fica em 0.3.0. Minor pelo critério da D-078: muda a estrutura de input e de premissa e nasce regra dura. Nenhum requisito muda de texto.
 
 **Alterações desde 2.10.0:** entra o playbook `seguradoras-b3`, 0.1.0, para seguro, previdência complementar aberta e capitalização, na seção 9.4, e os exemplos de nota de ativo e de evento passam para a 9.5 (D-133, D-140, D-142). O RF-102 ganha o grupo opcional de papéis do mapa `campos_da_engine`, que entra inteiro ou não entra, e passa a aceitar a declaração de ausência temporária dos múltiplos bloqueados. Nasce o RF-509: condição de regra dura que o cálculo não confere sai junto do resultado, como limite declarado. A tabela de validadores ganha R-301 a R-306, de `seguradoras-b3`. A engine `ddm` vai para 0.3.0, e `bancos-b3` fica em 0.9.0. O comando de cálculo continua só com `bancos-b3` (D-123). Minor pelo critério da D-078: muda a estrutura do playbook e nasce requisito. As seções 2.1 e 8 não mudam nesta versão.
 
@@ -390,6 +392,8 @@ Ke resultante                       ?
 | R-102 | `validarRetencaoRegulatoria` | Bancos |
 | R-103 | `validarSpreadROEKe` | Bancos |
 | R-104 | `validarCrescimentoMenorQueKe` | Bancos |
+| R-105 | `validarExigenciaCapitalPrincipal` | Bancos |
+| R-106 | `validarCapitalPrincipalDepoisDoDividendo` | Bancos |
 | R-201 | `validarPrecoNormalizadoInformado` | Commodities |
 | R-202 | `validarCambioNormalizado` | Commodities |
 | R-203 | `validarBreakeven` | Commodities |
@@ -710,7 +714,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.9.0
+versao: 0.10.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -755,6 +759,18 @@ regras_duras:
   - id: R-104
     validador: validarCrescimentoMenorQueKe
     mensagem: "Crescimento da perpetuidade precisa ser menor que o custo de capital próprio"
+  # R-105 e R-106 conferem o capital principal contra o mínimo da Resolução CMN
+  # 4.958/2021 mais os adicionais do banco (D-145 item 3)
+  - id: R-105
+    validador: validarExigenciaCapitalPrincipal
+    mensagem: >
+      Índice de capital principal projetado precisa ser de pelo menos a exigência em todo
+      ano, e a exigência precisa ser de pelo menos 4,5% do RWA
+  - id: R-106
+    validador: validarCapitalPrincipalDepoisDoDividendo
+    mensagem: >
+      Capital principal depois do dividendo precisa ser de pelo menos a exigência vezes o
+      RWA do fim em todo ano
 
 # ausência temporária: conteúdo expurgado por D-067, volta na Etapa do Conhecimento
 modos: null
@@ -798,6 +814,24 @@ inputs_obrigatorios:
       Alguns bancos publicam também o relatório de gerenciamento de riscos e capital (Pilar
       3), com a composição do Patrimônio de Referência parcela a parcela e a conciliação com
       o balanço.
+  # textos do curador (D-145 item 7). A exigência não entra na engine: quem a consome são
+  # a R-105 e a R-106
+  - campo: capital_principal_atual
+    onde_encontrar: >-
+      Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
+      de gerenciamento de capital das demonstrações financeiras: linha de Capital Principal,
+      em reais, no quadro com Patrimônio de Referência, Ativos Ponderados pelo Risco (RWA) e
+      os índices, na data do balanço. O índice de Capital Principal, em percentual, é outro
+      dado do mesmo quadro.
+  - campo: exigencia_capital_principal
+    onde_encontrar: >-
+      Nota explicativa de gerenciamento de capital das demonstrações financeiras ou relatório
+      de gerenciamento de riscos e capital (Pilar 3): índice de Capital Principal exigido, com
+      os adicionais incluídos. Alguns bancos publicam esse total, como o Banco do Brasil, na
+      coluna Regulatório do quadro de indicadores. Outros publicam só o adicional, como o
+      Bradesco, na linha ACP total, e o Itaú, na linha do percentual do adicional de Capital
+      Principal. Nesse caso, a exigência é o adicional somado ao mínimo de Capital Principal
+      da Resolução CMN 4.958/2021, art. 6º.
   - campo: npl_90_e_cobertura
     onde_encontrar: >-
       Relatório trimestral de resultados da companhia (o nome varia: Análise do Desempenho
@@ -851,10 +885,11 @@ premissas_do_usuario:
     tipo: lista_por_ano
     default: null
     ajuda: "Define quanto lucro fica retido para capital regulatório"
-  - campo: basileia_alvo
+  - campo: indice_capital_principal_projetado
     obrigatorio: true
     tipo: lista_por_ano
     default: null
+    ajuda: "É o índice de Capital Principal, e não o índice de Basileia. O índice de Basileia inclui também o Capital Complementar e o Nível II, que não entram nesta conta."
   - campo: horizonte_anos
     conceito: horizonte_de_projecao
     obrigatorio: true
@@ -869,17 +904,21 @@ premissas_do_usuario:
 heuristicas_de_leitura: null
 
 # qual campo deste playbook faz cada papel da engine ddm, e com que nome cada papel
-# da saída aparece no resultado (D-140, D-141)
+# da saída aparece no resultado (D-140, D-141). O grupo do capital disponível é o da
+# D-142, e em bancos quem cobre a exigência é o capital principal (D-145)
 campos_da_engine:
   ddm:
     entrada:
       base_exigencia_inicial: rwa_atual
       crescimento_base_exigencia: crescimento_rwa
-      alvo_capital: basileia_alvo
+      alvo_capital: indice_capital_principal_projetado
+      capital_disponivel_inicial: capital_principal_atual
     resultado:
       base_exigencia_fim: rwa_fim
       crescimento_base_exigencia_aplicado: crescimento_rwa_aplicado
-      alvo_capital_aplicado: basileia_alvo_aplicada
+      alvo_capital_aplicado: indice_capital_principal_aplicado
+      ajuste_capital_disponivel_aplicado: ajuste_capital_principal_aplicado
+      capital_disponivel_fim: capital_principal_fim
 
 fonte: "Guia de Valuation Setorial, seção 1"
 ```

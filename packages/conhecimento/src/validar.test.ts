@@ -439,7 +439,7 @@ describe('RF-107, campo_relacionado vincula heurística a premissa', () => {
   })
 
   it('evento: a checagem fraca deixa passar campo_relacionado de algum playbook', () => {
-    const evento = { id: 'E-902', campo_relacionado: 'basileia_alvo' }
+    const evento = { id: 'E-902', campo_relacionado: 'indice_capital_principal_projetado' }
     const playbooks = ['transmissao-energia-b3', 'bancos-b3'].map((n) => ({
       caminho: n,
       documento: carregar(join(CONHECIMENTO, 'playbooks', `${n}.yaml`)),
@@ -472,12 +472,12 @@ describe('RF-107, campo_relacionado vincula heurística a premissa', () => {
       join(CONHECIMENTO, 'playbooks', 'transmissao-energia-b3.yaml'),
     ) as Record<string, unknown>
     playbook['heuristicas_de_leitura'] = [
-      { id: 'H-906', campo_relacionado: 'basileia_alvo' },
+      { id: 'H-906', campo_relacionado: 'indice_capital_principal_projetado' },
     ]
     const problemas = validarCamposRelacionados([], [{ caminho: 'memoria', documento: playbook }])
     expect(problemas.length).toBe(1)
     expect(problemas[0]?.mensagem).toContain('RF-107')
-    expect(problemas[0]?.mensagem).toContain('basileia_alvo')
+    expect(problemas[0]?.mensagem).toContain('indice_capital_principal_projetado')
   })
 
   it('relata explicitamente quando as premissas do playbook não são legíveis', () => {
@@ -592,7 +592,7 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
     const problemas = cruzar(carregar(alvo))
     expect(problemas.length).toBe(1)
     expect(problemas[0]?.mensagem).toContain('RF-107, D-131')
-    expect(problemas[0]?.mensagem).toContain('basileia_alvo')
+    expect(problemas[0]?.mensagem).toContain('indice_capital_principal_projetado')
     expect(problemas[0]?.mensagem).toContain('transmissao-energia-b3')
     // a mesma fixture passaria na checagem fraca, que é a que a D-131 tirou da heurística
     expect(
@@ -604,7 +604,7 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
     const problemas = cruzar({
       ...heuristicaValida(),
       playbooks: ['bancos-b3', 'transmissao-energia-b3'],
-      campo_relacionado: 'basileia_alvo',
+      campo_relacionado: 'indice_capital_principal_projetado',
     })
     expect(problemas.length).toBe(1)
     expect(problemas[0]?.mensagem).toContain('transmissao-energia-b3')
@@ -635,7 +635,7 @@ describe('RF-106, RF-107 e D-131, heurística em arquivo próprio declara playbo
       join(FIXTURES, 'heuristicas', 'campo-relacionado-de-outro-playbook.yaml'),
       join(raiz, 'heuristicas', 'H-909.yaml'),
     )
-    // bancos-b3, que a pasta descartável já tem, declara basileia_alvo; o listado não
+    // bancos-b3, que a pasta descartável já tem, declara indice_capital_principal_projetado; o listado não
     copyFileSync(
       join(CONHECIMENTO, 'playbooks', 'transmissao-energia-b3.yaml'),
       join(raiz, 'playbooks', 'transmissao-energia-b3.yaml'),
@@ -2498,7 +2498,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
     ['M-010', 'crescimento_perpetuidade', 'lista'],
     ['M-012', 'horizonte_anos', 'conceito'],
     ['M-015', 'crescimento_rwa', 'lista'],
-    ['M-016', 'basileia_alvo', 'lista'],
+    ['M-016', 'indice_capital_principal_projetado', 'lista'],
     ['M-017', 'custo_capital_proprio_ke', 'lista'],
     ['M-019', 'crescimento_rwa', 'lista'],
     ['M-020', 'roe_projetado_por_ano', 'conceito'],
@@ -2636,6 +2636,13 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
       campos_da_engine: Record<string, unknown> & { ddm: Mapa }
       modelos_habilitados: string[]
     }
+  /** Sem o grupo opcional da D-142, para o caso falar só dos papéis obrigatórios. */
+  const bancosSemOGrupo = () => {
+    const pb = bancos()
+    for (const papel of PAPEIS_OPCIONAIS_DA_ENGINE.ddm.entrada) delete pb.campos_da_engine.ddm.entrada[papel]
+    for (const papel of PAPEIS_OPCIONAIS_DA_ENGINE.ddm.resultado) delete pb.campos_da_engine.ddm.resultado[papel]
+    return pb
+  }
   const erros = (pb: unknown) => mensagensDe(Playbook.safeParse(pb))
 
   it('prova B: o bancos-b3 real passa, e playbook sem o mapa também', () => {
@@ -2692,7 +2699,7 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
   })
 
   it('parte faltando, e chave fora de entrada e resultado', () => {
-    const semResultado = bancos()
+    const semResultado = bancosSemOGrupo()
     delete (semResultado.campos_da_engine.ddm as Partial<Mapa>).resultado
     expect(erros(semResultado)).toEqual([
       'RF-102, D-141: campos_da_engine.ddm.resultado tem um nome para cada papel da engine, e só ' +
@@ -2806,7 +2813,7 @@ describe('D-140, D-141, o mapa campos_da_engine do playbook', () => {
     // `ddm:` e `entrada:`; a checagem do mapa roda mesmo com outro campo quebrado, e por isso
     // tem que aguentar qualquer forma
     const comMapa = (mapa: unknown) => ({ ...bancos(), campos_da_engine: mapa })
-    const ddm = () => bancos().campos_da_engine.ddm
+    const ddm = () => bancosSemOGrupo().campos_da_engine.ddm
     expect(erros(comMapa(null))).toEqual([
       'RF-102, D-141: campos_da_engine aceita só modelo cuja engine nomeia campos pelo papel: ddm',
     ])
@@ -2966,12 +2973,26 @@ describe('D-142, o grupo opcional do mapa e os múltiplos bloqueados nulos', () 
     ])
   })
 
-  it('bancos-b3 não declara o grupo, e continua válido', () => {
+  it('bancos-b3 declara o grupo inteiro desde a D-145, com o capital principal, e sem ele continua válido', () => {
     const bancos = carregar(join(CONHECIMENTO, 'playbooks', 'bancos-b3.yaml')) as {
       campos_da_engine: { ddm: Mapa }
     }
-    expect(Object.keys(bancos.campos_da_engine.ddm.entrada)).toEqual([...PAPEIS_DA_ENGINE.ddm.entrada])
-    expect(Object.keys(bancos.campos_da_engine.ddm.resultado)).toEqual([...PAPEIS_DA_ENGINE.ddm.resultado])
+    const { entrada, resultado } = bancos.campos_da_engine.ddm
+    expect(Object.keys(entrada)).toEqual([
+      ...PAPEIS_DA_ENGINE.ddm.entrada,
+      ...PAPEIS_OPCIONAIS_DA_ENGINE.ddm.entrada,
+    ])
+    expect(Object.keys(resultado)).toEqual([
+      ...PAPEIS_DA_ENGINE.ddm.resultado,
+      ...PAPEIS_OPCIONAIS_DA_ENGINE.ddm.resultado,
+    ])
+    expect(entrada['capital_disponivel_inicial']).toBe('capital_principal_atual')
+    expect(resultado['ajuste_capital_disponivel_aplicado']).toBe('ajuste_capital_principal_aplicado')
+    expect(resultado['capital_disponivel_fim']).toBe('capital_principal_fim')
+    expect(erros(bancos)).toEqual([])
+    // o grupo é opcional no schema; quem o exige em bancos é o comando (traducaoDeBancos)
+    for (const papel of PAPEIS_OPCIONAIS_DA_ENGINE.ddm.entrada) delete entrada[papel]
+    for (const papel of PAPEIS_OPCIONAIS_DA_ENGINE.ddm.resultado) delete resultado[papel]
     expect(erros(bancos)).toEqual([])
   })
 

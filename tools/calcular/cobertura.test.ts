@@ -135,8 +135,8 @@ describe('RF-126, a cobertura por camada com o conhecimento real', () => {
   it('bancos-b3 com BBAS3 traz a NA-001 na camada de ativo, e a de evento vem vazia', () => {
     const raiz = raizTemporaria()
     const r = resultadoDe(raiz, entrada(raiz, 'BBAS3'))
-    expect(r.formato).toBe('resultado-modo-repositorio/2')
-    expect(FORMATO).toBe('resultado-modo-repositorio/2')
+    expect(r.formato).toBe('resultado-modo-repositorio/3')
+    expect(FORMATO).toBe('resultado-modo-repositorio/3')
     expect(r.ativo).toBe('BBAS3')
     expect(r.data_do_calculo).toEqual({ data: '2026-12-15', fuso: 'America/Sao_Paulo' })
     expect(r.cobertura_por_camada.map((c) => c.camada)).toEqual(['geral', 'playbook', 'nota_de_ativo', 'evento'])
@@ -218,7 +218,7 @@ describe('RF-126, a cobertura por camada com o conhecimento real', () => {
       'mecanismo M-005 null',
       'mecanismo M-010 crescimento_perpetuidade',
       'mecanismo M-015 crescimento_rwa',
-      'mecanismo M-016 basileia_alvo',
+      'mecanismo M-016 indice_capital_principal_projetado',
       'mecanismo M-017 custo_capital_proprio_ke',
       'mecanismo M-019 crescimento_rwa',
       'mecanismo M-028 roe_projetado_por_ano',

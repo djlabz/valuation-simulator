@@ -381,6 +381,8 @@ describe('D-084, a entrada da engine e o playbook bancos-b3 falam dos mesmos cam
   )
   const campos = [...texto.matchAll(/^ {2}- campo: (\w+)$/gm)].map((m) => m[1] as string)
   const diagnostico = ['roe_historico_3a', 'indice_basileia_atual', 'npl_90_e_cobertura']
+  // D-145: quem consome a exigência são a R-105 e a R-106, no ponto único, e não a engine
+  const doPontoUnico = ['exigencia_capital_principal']
   // D-141: o mapa da entrada da ddm no playbook, uma linha "papel: campo" por papel,
   // logo abaixo de "entrada:" em campos_da_engine.ddm
   const linhas = texto.split('\n')
@@ -392,20 +394,29 @@ describe('D-084, a entrada da engine e o playbook bancos-b3 falam dos mesmos cam
     if (par === null) break
     mapa[par[1] as string] = par[2] as string
   }
-  const chavesPeloPlaybook = Object.keys(EntradaDdm.shape).map((chave) => mapa[chave] ?? chave)
+  // a porta que bancos usa é a do capital disponível, que é o capital principal (D-145)
+  const chavesPeloPlaybook = Object.keys(EntradaDdmComCapitalDisponivel.shape).map((chave) => mapa[chave] ?? chave)
 
   it('o playbook declara o mapa da entrada, com um campo para cada papel e só eles', () => {
     expect(inicioDoMapa).toBeGreaterThan(-1)
     expect(inicioDaEntrada).toBeGreaterThan(inicioDoMapa)
-    expect(Object.keys(mapa).sort()).toEqual([...PAPEIS_DE_ENTRADA_DDM].sort())
+    expect(Object.keys(mapa).sort()).toEqual(
+      [...PAPEIS_DE_ENTRADA_DDM, ...PAPEIS_OPCIONAIS_DE_ENTRADA_DDM].sort(),
+    )
+    expect(mapa['capital_disponivel_inicial']).toBe('capital_principal_atual')
+    expect(mapa['alvo_capital']).toBe('indice_capital_principal_projetado')
   })
 
   it('toda chave da entrada, pelo mapa, é campo do playbook', () => {
     for (const chave of chavesPeloPlaybook) expect(campos, chave).toContain(chave)
   })
 
-  it('todo campo do playbook é chave da entrada pelo mapa, menos os três de diagnóstico', () => {
-    const doCalculo = campos.filter((c) => !diagnostico.includes(c))
+  it('todo campo do playbook é chave da entrada pelo mapa, menos os três de diagnóstico e o do ponto único', () => {
+    for (const campo of doPontoUnico) {
+      expect(campos, campo).toContain(campo)
+      expect(chavesPeloPlaybook, campo).not.toContain(campo)
+    }
+    const doCalculo = campos.filter((c) => !diagnostico.includes(c) && !doPontoUnico.includes(c))
     expect(doCalculo.sort()).toEqual([...chavesPeloPlaybook].sort())
   })
 })

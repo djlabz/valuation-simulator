@@ -1,5 +1,5 @@
 id: bancos-b3
-versao: 0.9.0
+versao: 0.10.0
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -44,6 +44,18 @@ regras_duras:
   - id: R-104
     validador: validarCrescimentoMenorQueKe
     mensagem: "Crescimento da perpetuidade precisa ser menor que o custo de capital próprio"
+  # R-105 e R-106 conferem o capital principal contra o mínimo da Resolução CMN
+  # 4.958/2021 mais os adicionais do banco (D-145 item 3)
+  - id: R-105
+    validador: validarExigenciaCapitalPrincipal
+    mensagem: >
+      Índice de capital principal projetado precisa ser de pelo menos a exigência em todo
+      ano, e a exigência precisa ser de pelo menos 4,5% do RWA
+  - id: R-106
+    validador: validarCapitalPrincipalDepoisDoDividendo
+    mensagem: >
+      Capital principal depois do dividendo precisa ser de pelo menos a exigência vezes o
+      RWA do fim em todo ano
 
 # ausência temporária: conteúdo expurgado por D-067, volta na Etapa do Conhecimento
 modos: null
@@ -87,6 +99,24 @@ inputs_obrigatorios:
       Alguns bancos publicam também o relatório de gerenciamento de riscos e capital (Pilar
       3), com a composição do Patrimônio de Referência parcela a parcela e a conciliação com
       o balanço.
+  # textos do curador (D-145 item 7). A exigência não entra na engine: quem a consome são
+  # a R-105 e a R-106
+  - campo: capital_principal_atual
+    onde_encontrar: >-
+      Relatório trimestral de resultados, parte de capital ou Basileia, e a nota explicativa
+      de gerenciamento de capital das demonstrações financeiras: linha de Capital Principal,
+      em reais, no quadro com Patrimônio de Referência, Ativos Ponderados pelo Risco (RWA) e
+      os índices, na data do balanço. O índice de Capital Principal, em percentual, é outro
+      dado do mesmo quadro.
+  - campo: exigencia_capital_principal
+    onde_encontrar: >-
+      Nota explicativa de gerenciamento de capital das demonstrações financeiras ou relatório
+      de gerenciamento de riscos e capital (Pilar 3): índice de Capital Principal exigido, com
+      os adicionais incluídos. Alguns bancos publicam esse total, como o Banco do Brasil, na
+      coluna Regulatório do quadro de indicadores. Outros publicam só o adicional, como o
+      Bradesco, na linha ACP total, e o Itaú, na linha do percentual do adicional de Capital
+      Principal. Nesse caso, a exigência é o adicional somado ao mínimo de Capital Principal
+      da Resolução CMN 4.958/2021, art. 6º.
   - campo: npl_90_e_cobertura
     onde_encontrar: >-
       Relatório trimestral de resultados da companhia (o nome varia: Análise do Desempenho
@@ -140,10 +170,11 @@ premissas_do_usuario:
     tipo: lista_por_ano
     default: null
     ajuda: "Define quanto lucro fica retido para capital regulatório"
-  - campo: basileia_alvo
+  - campo: indice_capital_principal_projetado
     obrigatorio: true
     tipo: lista_por_ano
     default: null
+    ajuda: "É o índice de Capital Principal, e não o índice de Basileia. O índice de Basileia inclui também o Capital Complementar e o Nível II, que não entram nesta conta."
   - campo: horizonte_anos
     conceito: horizonte_de_projecao
     obrigatorio: true
@@ -158,16 +189,20 @@ premissas_do_usuario:
 heuristicas_de_leitura: null
 
 # qual campo deste playbook faz cada papel da engine ddm, e com que nome cada papel
-# da saída aparece no resultado (D-140, D-141)
+# da saída aparece no resultado (D-140, D-141). O grupo do capital disponível é o da
+# D-142, e em bancos quem cobre a exigência é o capital principal (D-145)
 campos_da_engine:
   ddm:
     entrada:
       base_exigencia_inicial: rwa_atual
       crescimento_base_exigencia: crescimento_rwa
-      alvo_capital: basileia_alvo
+      alvo_capital: indice_capital_principal_projetado
+      capital_disponivel_inicial: capital_principal_atual
     resultado:
       base_exigencia_fim: rwa_fim
       crescimento_base_exigencia_aplicado: crescimento_rwa_aplicado
-      alvo_capital_aplicado: basileia_alvo_aplicada
+      alvo_capital_aplicado: indice_capital_principal_aplicado
+      ajuste_capital_disponivel_aplicado: ajuste_capital_principal_aplicado
+      capital_disponivel_fim: capital_principal_fim
 
 fonte: "Guia de Valuation Setorial, seção 1"

@@ -10,8 +10,9 @@ import { ErroDeRegraDura } from '../erros'
  * desagregado, em cada ano e no primeiro ano da perpetuidade, que o dividendo não
  * passa do lucro menos a retenção, e pega defeito da engine que quebre isso.
  *
- * O que ela NÃO faz: aplicar as faixas de retenção da Res. CMN 4.958 (premissa A4).
- * A norma define piso e trava, não teto de payout (N12 da fcff).
+ * O que ela NÃO faz: aplicar as faixas de restrição do art. 9º da Res. CMN 4.958, que não
+ * são modeladas (D-145 item 3). Quem confere o capital principal contra a exigência são a
+ * R-105 e a R-106. A norma define piso e trava, não teto de payout (N12 da fcff).
  */
 export const R_102 = 'R-102'
 
