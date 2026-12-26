@@ -126,8 +126,10 @@ maior que a certa (D-145). Os itens que não se ligam a campo nenhum são mostra
 primeira premissa.
 
 O item se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
-`conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com
-`escopo: geral` e sem conceito vale para todo playbook. Item que declara `modelo`, com lista de
+`conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com lista em
+`playbooks` só vale quando a lista traz o playbook do cálculo, mesmo que o `campo_relacionado` tenha
+o nome de uma premissa dele: item de outro playbook não é mostrado. Item com `escopo: geral` e sem
+conceito vale para todo playbook. Item que declara `modelo`, com lista de
 playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo calculado, quando
 houver, estão em `conhecimento/notas/`, pelo campo `ativo`.
 
@@ -366,13 +368,21 @@ estão no arquivo de resultado, no bloco `resultado`. Abra o arquivo.
    conferiu ou não modelou, e valem para todo resultado daquele playbook: não diga que um limite não
    se aplica a este banco, nem que ele foi conferido por fora;
 5. a unidade do valor e a data-base dos fatos, que o arquivo de resultado não traz em campo
-   próprio (D-146). Tire as duas de `fatos`, que o resultado grava com a procedência. A unidade é a
-   do `valor` de cada fato, e não a da frase da escala: o `trecho_original` traz o número como
-   impresso e a escala do documento, e o `valor` é esse número escrito em reais, pelo rito da
-   seção 2. Se o `valor` e o trecho não batem por esse rito, ou se os fatos não estão todos na mesma
-   unidade, diga isso, em vez de afirmar a unidade. A data-base sai do documento e do trecho. Se a
-   procedência não disser, diga que o resultado não informa, em vez de supor. `data_do_calculo` é o
-   dia em que o comando rodou, e não a data-base;
+   próprio (D-146). Tire as duas de `fatos`, que o resultado grava com a procedência:
+   - A unidade é a do `valor` de cada fato, e não a da frase da escala. O `trecho_original` traz o
+     número como impresso e a escala do documento, e o `valor` é esse número pelo rito da seção 2.
+   - Confira a unidade por dimensão, e não entre todos os fatos. Em `bancos-b3`, patrimônio
+     líquido, capital principal e RWA vão em reais, e a quantidade de ações, em unidades. A
+     exigência de capital principal é fração do RWA e não tem unidade: não a compare com as outras.
+   - Fato que o usuário informou a partir de duas linhas, como o patrimônio líquido dos
+     controladores, por subtração, e a exigência, por soma, não bate com nenhuma das duas linhas do
+     trecho, e isso não é divergência. Diga que o valor foi informado pelo usuário a partir das
+     duas linhas.
+   - Fora desse caso, se o `valor` de um fato não bate com o trecho pelo rito da escala, diga isso,
+     em vez de afirmar a unidade.
+   - A data-base sai do documento e do trecho. Se a procedência não disser, diga que o resultado
+     não informa, em vez de supor. `data_do_calculo` é o dia em que o comando rodou, e não a
+     data-base;
 6. quando o usuário disse que as premissas são de teste, essa informação, com o nome do arquivo de
    entrada.
 
