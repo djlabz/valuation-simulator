@@ -2505,6 +2505,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
     ['M-028', 'roe_projetado_por_ano', 'lista'],
     ['M-029', 'roe_projetado_por_ano', 'lista'],
     ['M-030', 'roe_projetado_por_ano', 'conceito'],
+    ['M-031', 'custo_capital_proprio_ke', 'lista'],
   ])
   const HEURISTICAS_BANCOS: Linha[] = [
     ['H-001', 'roe_projetado_por_ano', 'lista'],
@@ -2604,7 +2605,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
     }
   }
 
-  it('os números da D-138, com os itens da D-144: 23, 10 e 8 mecanismos; 20 em bancos com excess_return', () => {
+  it('os números da D-138, com os itens da D-144: 24, 10 e 8 mecanismos; 21 em bancos com excess_return', () => {
     const conta = (id: string, modelo?: string) =>
       itensQueSeAplicam(id, modelo ? { modelo } : {}, playbooks, mecanismos, heuristicas).filter(
         (i) => i.tipo === 'mecanismo',
@@ -2614,7 +2615,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
       conta('commodities-b3'),
       conta('transmissao-energia-b3'),
       conta('bancos-b3', 'excess_return'),
-    ]).toEqual([23, 10, 8, 20])
+    ]).toEqual([24, 10, 8, 21])
   })
 })
 

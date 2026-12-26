@@ -1,0 +1,4 @@
+id: M-031
+playbooks: [bancos-b3]
+campo_relacionado: custo_capital_proprio_ke
+texto: "O histórico do retorno sobre o patrimônio diz algo sobre o risco. Um retorno que se mantém perto do mesmo nível por vários anos é mais previsível do que um retorno que cai e depois se recupera, e lucro menos previsível é mais risco."
