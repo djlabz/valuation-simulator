@@ -4821,3 +4821,140 @@ o RWA da data, e a norma não fala em RWA médio.
 `tools/calcular`: a entrada, o resultado, o exemplo e o teste de equivalência. `conhecimento/`: o
 playbook `bancos-b3` e o campo do M-016. Documentos: requisitos 2.12.0, o arquivo de premissas da
 `ddm`, os dois guias e o `AGENTS.md`.
+
+### D-146. O teste de uso com o Itaú corrige o guia do agente operador e o `bancos-b3`: patrimônio líquido dos controladores, leitura de documento e escala, e conhecimento mostrado antes das premissas (aplica a D-118, a D-131 e a D-145)
+
+**Decisão.** Aprovada pelo curador em 26/12/2026.
+
+1. **O patrimônio líquido de bancos é o dos controladores.** `patrimonio_liquido_inicial`, em
+   `bancos-b3`, é o patrimônio líquido dos acionistas controladores, no balanço consolidado pelas normas
+   do Banco Central. Quando o balanço imprime só o total e a linha dos não controladores, o agente mostra
+   as duas linhas, cada uma com o trecho, e quem informa o número é o usuário, como na exigência de
+   capital principal (D-145, item 9). O guia ganha uma subseção com esse rito, no molde da subseção da
+   exigência de capital principal.
+2. **Textos de `bancos-b3`, aprovados pelo curador.**
+   - `patrimonio_liquido_inicial`, `onde_encontrar`, frase acrescentada no fim: "Quando o balanço imprime só o total e a linha dos não controladores, o dos controladores é o total menos essa linha."
+   - `patrimonio_liquido_inicial`, `ajuda`, nova: "É o patrimônio líquido dos acionistas controladores, no balanço consolidado pelas normas do Banco Central. O total do patrimônio líquido inclui a participação dos não controladores, e é outro número."
+   - `capital_principal_atual`, `onde_encontrar`: "em reais" passa a "em valor", e entra no fim a frase: "No relatório de Pilar 3, o quadro pode trazer uma segunda linha de Capital Principal, que deduz o ajuste temporário da Resolução CMN 5.199/2024: a linha deste campo é a que não tem essa dedução."
+   - `rwa_atual`, `onde_encontrar`, frase acrescentada no fim: "No Pilar 3, o quadro pode trazer uma segunda linha de RWA, com uma dedução descrita na própria linha: a linha deste campo é a que não tem essa dedução."
+   - `roe_historico_3a`, `onde_encontrar`: o trecho entre parênteses passa a "(o nome varia: RSPL no Banco do Brasil, ROAE no Bradesco, Retorno Recorrente Gerencial sobre o Patrimônio Líquido Médio no Itaú)".
+   - `roe_historico_3a`, `uso`, novo: "leitura do histórico, não entra no cálculo".
+   - `indice_basileia_atual`, `uso`, novo: "leitura do quadro de capital, não entra no cálculo".
+   - `roe_projetado_por_ano`, `ajuda`, nova: "O lucro de cada ano é este retorno aplicado ao patrimônio líquido do início do ano. O retorno que o relatório do banco publica pode ter outra base, como o patrimônio médio do período."
+   - `roe_sustentavel_projetado`, `ajuda`, nova: "O retorno sobre o patrimônio líquido usado na perpetuidade: vale para todo ano depois do horizonte, para sempre."
+3. **Um teste liga o `uso` ao comando.** Em `bancos-b3`, input obrigatório que o comando não consome
+   declara `uso` com "não entra no cálculo", e input que o comando consome não declara isso. O teste
+   reprova nos dois sentidos. Vale para o modelo que o comando roda hoje, a `ddm`; quando outro modelo
+   entrar no comando, o texto do `uso` é revisto.
+4. **O que o agente operador pode, e não podia por falta de texto.**
+   - Usar ferramenta ou script para ler documento: extrair o texto de um PDF, procurar um termo, abrir
+     uma página. Script que faz conta com número do documento continua proibido, e o cálculo continua
+     passando só pelo comando.
+   - Mudar a escala de um número. Valor entra em reais e quantidade em unidades. Quando o documento traz
+     em mil ou em milhões, o agente escreve o número na unidade, mostra ao lado o número como está no
+     documento e a frase do cabeçalho que diz a escala, e o usuário confirma antes do cálculo. O
+     `trecho_original` leva o número como impresso e a frase da escala. Mudar de escala é deslocar a
+     vírgula ou acrescentar zeros, sem trocar nenhum algarismo, e vale também para o percentual escrito
+     como fração. Qualquer outra operação continua proibida.
+5. **Extração de fato, no guia.**
+   - O guia passa a dizer quais campos são pedidos: os de `inputs_obrigatorios` que não declaram `uso`
+     com "não entra no cálculo".
+   - `pagina` é a página do arquivo PDF. Quando a impressa for diferente, vai junto, dita como impressa.
+   - Quando o documento que o `onde_encontrar` aponta primeiro não está entre os entregues, o agente diz
+     isso e pergunta se o usuário entrega o documento ou aceita a fonte de conferência. Não troca de
+     fonte calado.
+   - `composicao_unit` vai como `null` quando a companhia não tem unit.
+   - Número que só existe em gráfico: o `trecho_original` leva o título do gráfico e o rótulo como
+     impressos, e o agente diz que o número veio de gráfico.
+   - Percentual entra como o documento imprime, sem refazer arredondamento.
+   - O guia traz o trecho do art. 6º da Resolução CMN 4.958/2021, lido no site do Banco Central em
+     26/12/2026: "Art. 6º O requerimento mínimo de Capital Principal corresponde à aplicação de 4,5%
+     (quatro inteiros e cinco décimos por cento) ao montante RWA." O agente confere na busca de normas do
+     Banco Central se o texto continua em vigor, e essa consulta não pede autorização do usuário. Se o
+     texto em vigor for diferente do trecho do guia, o agente mostra os dois e para, sem trocar o trecho
+     nem o número.
+6. **Premissas, no guia.**
+   - `base_nominal_ou_real` e `horizonte_anos` são pedidos primeiro, porque as listas por ano dependem
+     deles.
+   - O ano 1 são os doze meses seguintes à data-base dos fatos (A2 do arquivo de premissas da `ddm`).
+   - Ao pedir cada premissa, o agente mostra a `ajuda` do campo e o texto dos mecanismos de cálculo e das
+     heurísticas ligados a ele, citando o `id`. Deixa de ser opcional. Os itens sem campo são mostrados
+     uma vez, antes da primeira premissa.
+   - Heurística de leitura: o agente mostra o `onde_olhar` e os números que o documento publica, período
+     a período, com a página. A leitura é do usuário. Conta que o documento não publica fica com o
+     usuário, e o agente diz isso em vez de fazer a conta.
+   - Quando um campo ou uma heurística pede relatório de exercício anterior, o agente avisa isso ao
+     pedir os documentos, e não depois.
+   - `composicao_disponivel` descreve o que o app vai oferecer. O comando recebe o custo de capital
+     próprio pronto, e o agente não monta o número.
+   - Fato externo entra com fonte, data e o nome da coluna ou da série como a fonte publica. Quando a
+     fonte traz mais de uma taxa para o mesmo título, o agente mostra todas. Quando a data-base dos fatos
+     e a data da consulta forem diferentes, mostra o valor nas duas datas. O arquivo de entrada não tem
+     lugar para fato externo: ele fica na conversa.
+7. **Resultado, no guia.**
+   - Em `cobertura_por_camada`, o agente mostra o texto inteiro só do item que ainda não mostrou naquela
+     conversa. Do que já mostrou, o `id` e o campo. Nota de ativo e evento saem sempre inteiros.
+   - Junto do valor por ação vão a unidade da entrada e a data-base dos fatos, que o arquivo de
+     resultado não traz.
+   - Ano com dividendo maior que o lucro: o agente descreve o que houve na conta, pela convenção C7,
+     sem qualificar o ano.
+   - `capital_exigido` é o índice projetado pelo usuário vezes o RWA do fim do ano, e não a exigência da
+     norma. O agente diz isso ao mostrar a conta.
+   - O terminal mostra só o resumo. O valor e a conta estão no arquivo de resultado.
+   - O nome do arquivo de resultado traz data e hora em UTC.
+   - Quando o usuário diz que as premissas são de teste, o nome do arquivo de entrada leva "teste" e o
+     agente repete isso junto do valor. O arquivo de entrada não tem campo para essa marca.
+8. **Questões abertas que entram no `AGENTS.md`, sem prazo de código marcado.**
+   - O resultado não traz a unidade do valor por ação nem a data-base dos fatos.
+   - O resultado não mostra o que a R-105 e a R-106 compararam, e o nome `capital_exigido` se confunde
+     com a exigência da norma.
+   - A procedência não tem onde dizer que o usuário somou parcelas, subtraiu os não controladores ou
+     confirmou uma mudança de escala.
+   - O arquivo de entrada não tem marca de conjunto de teste nem lugar para fato externo.
+   - O terminal não mostra o valor por ação.
+   - No Itaú, a H-001 compara inadimplência acima de 90 dias com cobertura por estágio, que são bases
+     diferentes, e a H-003 e a H-007 pedem uma razão que o banco não publica. Fica para decisão do
+     curador sobre o texto das heurísticas.
+   - A questão "ROAE dos bancos e ROE da `ddm`" deixa de estar aberta para a `ajuda` de
+     `roe_projetado_por_ano`, que entrou nesta decisão.
+9. **Versões.** `bancos-b3` vai a 0.11.0 e os requisitos vão a 2.12.1. A `ddm` fica em 0.3.0. Nenhum
+   código de produção muda, e o valor do exemplo sintético não muda.
+
+**Motivo.** No teste de uso de 26/12/2026, um agente operador seguiu só o guia para calcular o Itaú com
+documentos do 3T26 e anotou 37 pontos em que o guia, o playbook ou o comando não diziam o que fazer. O
+cálculo saiu certo: o resultado foi refeito fora da engine pelo chat de arquitetura e bateu em todas as
+casas. O que falhou foi a instrução.
+- O mais grave foi o patrimônio líquido. Os documentos do Itaú trazem mais de um número com esse nome, e
+  o playbook não dizia qual entra. Com as premissas de teste, usar o total no lugar do dos controladores
+  muda o valor por ação em 4,07%, sem nenhum erro na tela. A D-145 já usava o dos controladores pelas
+  normas do Banco Central nas contas dos três bancos.
+- A segunda linha de Capital Principal do Pilar 3 tira o ajuste da Resolução CMN 4.955/2021, art. 4º,
+  inciso I, alínea "i", incluído pela Resolução CMN 5.199/2024, que sai por cronograma e zera em 2028. A
+  primeira linha é a que o banco compara com a exigência hoje.
+- O guia proibia script e conta sem separar a leitura de documento e a mudança de escala, e o agente
+  precisou das duas para cumprir o próprio guia.
+- As heurísticas ligadas a uma premissa só apareciam depois do cálculo, quando a premissa já estava
+  escolhida.
+
+**Descartado.**
+- Patrimônio líquido total: inclui a parte dos não controladores, que não é do acionista da companhia
+  calculada.
+- A frase sobre qual patrimônio entra dentro do `onde_encontrar`: mistura o que o campo é com onde achar
+  o dado (D-131).
+- "O retorno que os bancos publicam é calculado sobre o patrimônio médio": só três bancos foram
+  conferidos, e a frase afirmaria sobre todos.
+- Mostrar só `id` e campo de todo item no resultado: os itens sem campo não apareceriam em nenhum
+  momento.
+- Lista dos campos consumidos escrita no guia: ficaria em dois lugares e poderia divergir do comando. O
+  `uso` no playbook, com teste, não diverge em silêncio.
+- Mudar o formato do resultado nesta PR, para unidade, data-base e nome de campo: é código de produção, e
+  fica nas questões abertas.
+- Mudar o texto das heurísticas: é conhecimento, com fluxo próprio de aprovação (D-112).
+- Tirar do arquivo de premissas da `ddm` a evidência do Itaú na A1: o agente a leu antes de extrair os
+  fatos, o que é limite do teste, e não defeito do arquivo.
+- Definir a linha do Pilar 3 pela posição, como a primeira: só o relatório do Itaú foi lido, e a
+  definição pelo conteúdo vale em qualquer ordem.
+
+**O que muda.** `conhecimento/playbooks/bancos-b3.yaml` e a cópia dele na seção 9 dos requisitos.
+`GUIA-AGENTE-OPERADOR.md`. `AGENTS.md`. Em `tools/calcular/`, só testes: os que citam o texto antigo ou
+a versão do playbook, e o teste novo do item 3.
