@@ -136,36 +136,66 @@ export function limiteDeArredondamentoDoAno(ano: AnoComCapitalDisponivel): Money
   return contaDoAno(ano).limite
 }
 
+/** O que muda de uma regra para a outra: o id, a redação e o nome de cada grandeza. */
+interface TextosDaRegra {
+  readonly regra: string
+  readonly mensagem: string
+  readonly motivo: string
+  /** O nome do capital disponível no setor, em minúsculas, para o meio da frase. */
+  readonly capital: string
+  /** O nome do piso no setor. */
+  readonly piso: string
+}
+
+/**
+ * A conferência de um ano, comum à R-303 de seguradoras e à R-106 de bancos (D-145 item 3).
+ * As duas são a mesma conta com outro piso, e o limite de arredondamento é delicado: duas
+ * cópias divergiriam. O piso sai da base de exigência do fim do ano por `pisoDoAno`, que em
+ * seguradoras é o próprio CMR e em bancos é o RWA vezes a exigência.
+ */
+export function conferirCapitalDoAno(
+  ano: AnoComCapitalDisponivel,
+  pisoDoAno: (baseDoFim: Money<'BRL'>) => Money<'BRL'>,
+  textos: TextosDaRegra,
+): void {
+  const { onde, refeito, limite } = contaDoAno(ano)
+  const declarado = brl(ano.capital_disponivel_fim, `${onde}, capital_disponivel_fim`)
+  if (!declarado.igual(refeito)) {
+    throw new ErroDeRegraDura(
+      textos.regra,
+      `${textos.mensagem}: ${onde}, o ${textos.capital} do fim declarado é ` +
+        `${ano.capital_disponivel_fim}, e o do início mais o lucro menos o dividendo é ` +
+        `${refeito.paraArmazenamento()}`,
+      textos.motivo,
+    )
+  }
+  const piso = pisoDoAno(brl(ano.base_exigencia_fim, `${onde}, base_exigencia_fim`))
+  // a falta é comparada com o limite, e não o capital mais o limite com o piso: somado a
+  // um número de 34 dígitos, o limite sumiria no arredondamento. Perto do limite os
+  // dois números têm o mesmo tamanho e a subtração deles é exata. Com o capital de pelo
+  // menos o piso a falta é zero ou negativa, e o limite nunca é negativo
+  const falta = piso.subtrai(refeito)
+  if (!falta.maiorQue(limite)) return
+  throw new ErroDeRegraDura(
+    textos.regra,
+    `${textos.mensagem}: ${onde}, ${textos.capital} depois do dividendo ` +
+      `${refeito.paraArmazenamento()}, ${textos.piso} ${piso.paraArmazenamento()}, ` +
+      `falta ${falta.paraArmazenamento()}, e o arredondamento da conta do ano explica até ` +
+      `${limite.paraArmazenamento()}`,
+    textos.motivo,
+  )
+}
+
 export function validarCapitalDepoisDoDividendo(
   resultado: Pick<ResultadoDdmComCapitalDisponivel, 'anos'>,
 ): void {
   for (const ano of resultado.anos) {
-    const { onde, refeito, limite } = contaDoAno(ano)
-    const declarado = brl(ano.capital_disponivel_fim, `${onde}, capital_disponivel_fim`)
-    if (!declarado.igual(refeito)) {
-      throw new ErroDeRegraDura(
-        R_303,
-        `${MENSAGEM_R_303}: ${onde}, o patrimônio líquido ajustado do fim declarado é ` +
-          `${ano.capital_disponivel_fim}, e o do início mais o lucro menos o dividendo é ` +
-          `${refeito.paraArmazenamento()}`,
-        MOTIVO_R_303,
-      )
-    }
-    const cmr = brl(ano.base_exigencia_fim, `${onde}, base_exigencia_fim`)
-    // a falta é comparada com o limite, e não o PLA mais o limite com o CMR: somado a
-    // um número de 34 dígitos, o limite sumiria no arredondamento. Perto do limite os
-    // dois números têm o mesmo tamanho e a subtração deles é exata. Com o PLA de pelo
-    // menos o CMR a falta é zero ou negativa, e o limite nunca é negativo
-    const falta = cmr.subtrai(refeito)
-    if (falta.maiorQue(limite)) {
-      throw new ErroDeRegraDura(
-        R_303,
-        `${MENSAGEM_R_303}: ${onde}, patrimônio líquido ajustado depois do dividendo ` +
-          `${refeito.paraArmazenamento()}, capital mínimo requerido ${ano.base_exigencia_fim}, ` +
-          `falta ${falta.paraArmazenamento()}, e o arredondamento da conta do ano explica até ` +
-          `${limite.paraArmazenamento()}`,
-        MOTIVO_R_303,
-      )
-    }
+    conferirCapitalDoAno(ano, (cmrDoFim) => cmrDoFim, {
+      regra: R_303,
+      mensagem: MENSAGEM_R_303,
+      motivo: MOTIVO_R_303,
+      capital: 'patrimônio líquido ajustado',
+      piso: 'capital mínimo requerido',
+    })
   }
 }

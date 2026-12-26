@@ -9,6 +9,7 @@ import {
 import { validarCapitalDepoisDoDividendo } from './capital-depois-do-dividendo'
 import { CoberturaDasProvisoesTecnicas, validarCoberturaDasProvisoes } from './cobertura-das-provisoes'
 import { R_304, validarCrescimentoMenorQueKe } from './crescimento-menor-que-ke'
+import { LimiteDeclarado } from './limite-declarado'
 import { R_306, validarRetencaoRegulatoria } from './retencao-regulatoria'
 import { validarSolvenciaMinima } from './solvencia-minima'
 import { R_305, validarSpreadROEKe } from './spread-roe-ke'
@@ -22,11 +23,6 @@ import { R_305, validarSpreadROEKe } from './spread-roe-ke'
 export const EntradaDdmSeguradoras = EntradaDdmComCapitalDisponivel.safeExtend({
   cobertura_provisoes_tecnicas: CoberturaDasProvisoesTecnicas,
 })
-
-/** Um limite declarado: o que o cálculo não conferiu ou não modelou, com texto fixo (RF-509). */
-export const LimiteDeclarado = z.strictObject({ id: z.string(), texto: z.string() })
-
-export type LimiteDeclarado = z.infer<typeof LimiteDeclarado>
 
 /**
  * Os três limites que todo resultado de seguradoras-b3 leva (D-140 itens 4 e 5,

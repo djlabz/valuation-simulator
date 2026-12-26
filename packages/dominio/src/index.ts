@@ -47,11 +47,16 @@ export { executarDdm } from './validadores/executar-ddm'
 export {
   EntradaDdmSeguradoras,
   LIMITES_DECLARADOS_DE_SEGURADORAS,
-  LimiteDeclarado,
   ResultadoDdmSeguradoras,
   executarDdmSeguradoras,
 } from './validadores/executar-ddm-seguradoras'
+export { LimiteDeclarado } from './validadores/limite-declarado'
 export { R_104, R_304, validarCrescimentoMenorQueKe } from './validadores/crescimento-menor-que-ke'
+export { R_105, validarExigenciaCapitalPrincipal } from './validadores/exigencia-capital-principal'
+export {
+  R_106,
+  validarCapitalPrincipalDepoisDoDividendo,
+} from './validadores/capital-principal-depois-do-dividendo'
 export { R_102, R_306, validarRetencaoRegulatoria } from './validadores/retencao-regulatoria'
 export { R_103, R_305, validarSpreadROEKe } from './validadores/spread-roe-ke'
 export { R_301, validarSolvenciaMinima } from './validadores/solvencia-minima'
