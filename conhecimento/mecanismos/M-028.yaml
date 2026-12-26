@@ -1,0 +1,4 @@
+id: M-028
+playbooks: [bancos-b3]
+campo_relacionado: roe_projetado_por_ano
+texto: "A inadimplência de um banco depende de para quem ele empresta. Grandes empresas tendem a atrasar menos do que pessoas físicas e empresas menores: conseguem crédito com mais facilidade e têm receita mais firme, enquanto a pessoa que perde o emprego perde a renda no mês seguinte. Concentrar o crédito em poucos tomadores também aumenta o risco, porque o atraso de um deles pesa mais na carteira."
