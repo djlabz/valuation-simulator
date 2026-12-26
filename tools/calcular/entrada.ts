@@ -123,7 +123,7 @@ export interface EntradaMontada {
 }
 
 /**
- * Os campos que a engine consome, divididos pelo playbook entre fato e premissa,
+ * Os campos que o cálculo consome, divididos pelo playbook entre fato e premissa,
  * nos nomes do playbook. Cada campo tem que estar em exatamente um dos grupos, senão
  * engine e playbook descasaram e o comando para. Serve à montagem da entrada e ao
  * schema do arquivo de resultado, para os dois dividirem do mesmo jeito.
@@ -158,7 +158,7 @@ function caminhoDe(issue: z.core.$ZodIssue): string {
 }
 
 /**
- * Separa os campos do playbook em fato e premissa, só os que a engine consome, e
+ * Separa os campos do playbook em fato e premissa, só os que o cálculo consome, e
  * monta a entrada nos nomes do playbook. `esquemaDaEngine` é a forma do schema de
  * entrada da engine já com os nomes do playbook (D-141); a função exige que cada
  * chave dela esteja em exatamente um dos grupos do playbook, senão engine e
