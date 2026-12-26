@@ -1,0 +1,9 @@
+id: H-009
+playbooks: [bancos-b3]
+aplica_em: ["relatório trimestral de resultados"]
+onde_olhar: "Relatório trimestral de resultados: a parte em que a administração publica as projeções para o ano. O nome e o conteúdo mudam de banco para banco: Projeções Corporativas na Análise do Desempenho do Banco do Brasil, Projeção na Análise Gerencial da Operação do Itaú, Guidance no Relatório de Análise Econômica e Financeira do Bradesco. Nem todo banco projeta o lucro: há quem projete só carteira, margem, custo de crédito, receitas e despesas. No Banco do Brasil e no Itaú, o quadro traz a projeção anterior ao lado da atual. As projeções dos anos anteriores estão nos relatórios desses anos."
+o_que_verificar: "Se a administração manteve ou mudou a projeção ao longo do ano e, nos anos anteriores, se o realizado ficou dentro do intervalo projetado."
+por_que_importa: "A projeção da administração orienta, e não é certeza. O histórico de acerto de cada companhia diz o quanto a projeção dela serve de apoio para projetar o lucro."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano
