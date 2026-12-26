@@ -112,7 +112,8 @@ function usoQueDiscordaDoComando(doPlaybook: Playbook): string[] {
   ).camposDeFato
   return doPlaybook.inputs_obrigatorios.flatMap((input) => {
     const consome = consumidos.includes(input.campo)
-    const dizQueNaoEntra = (input.uso ?? '').includes(FORA_DO_CALCULO)
+    // sem diferença de caixa, para "Não entra no cálculo" num input consumido também reprovar
+    const dizQueNaoEntra = (input.uso ?? '').toLowerCase().includes(FORA_DO_CALCULO)
     if (consome && dizQueNaoEntra) return [`${input.campo}: o comando consome, e o uso diz que não entra`]
     if (!consome && !dizQueNaoEntra) return [`${input.campo}: o comando não consome, e o uso não diz isso`]
     return []
@@ -162,6 +163,12 @@ describe('D-146 item 3, o uso do input de bancos-b3 diz se o comando o consome',
         `${campo}: o comando consome, e o uso diz que não entra`,
       ])
     }
+  })
+
+  it('reprova input que o comando consome e que declara a frase com outra caixa', () => {
+    expect(usoQueDiscordaDoComando(comUso('rwa_atual', 'Não Entra No Cálculo'))).toEqual([
+      'rwa_atual: o comando consome, e o uso diz que não entra',
+    ])
   })
 
   it('uso com outro texto em input que o comando consome não reprova', () => {
