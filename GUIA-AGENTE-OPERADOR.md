@@ -50,11 +50,13 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
      for diferente, vai junto, dita como impressa.
    - Valor entra em reais e quantidade em unidades. Quando o documento traz o número em outra
      escala, ou o dado é percentual, siga "A escala do número", abaixo.
-   - Percentual entra com os algarismos que o documento imprime, sem refazer arredondamento. Se o
-     mesmo dado aparece com outro arredondamento em outro quadro, mostre os dois trechos e
-     pergunte ao usuário qual entra.
+   - Percentual entra com os algarismos que o documento imprime, sem refazer arredondamento.
+   - Se o mesmo dado, percentual ou valor, aparece com outro arredondamento ou em outra escala em
+     outro quadro ou em outro documento, mostre os trechos e pergunte ao usuário qual entra. Não
+     escolha o mais redondo nem o mais detalhado por conta própria.
    - Número que só existe em gráfico: o `trecho_original` leva o título do gráfico e o rótulo, como
-     impressos, e você diz ao usuário que o número veio de gráfico.
+     impressos, e você diz ao usuário que o número veio de gráfico. Número sem rótulo impresso,
+     estimado pela altura da barra ou pela posição na linha, não é fato e não entra.
    - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando a companhia não tem unit.
    - Em `bancos-b3`, dois campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
      líquido dos controladores", e a exigência, em "A exigência de capital principal".
@@ -112,7 +114,8 @@ playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do at
 houver, estão em `conhecimento/notas/`, pelo campo `ativo`.
 
 **A heurística de leitura.** Além do texto dela, mostre os números que o documento publica no lugar
-que o `onde_olhar` aponta, período a período, cada um com a página. A leitura é do usuário:
+que o `onde_olhar` aponta, período a período, cada um com o documento, a página e o trecho (RF-304).
+A leitura é do usuário:
 
 - Não responda ao `o_que_verificar` por ele, nem descreva o movimento do número de um período para
   o outro.
@@ -133,8 +136,8 @@ O comando recebe o custo de capital próprio pronto, e você não monta o númer
 
 ### A escala do número
 
-Valor entra em reais e quantidade em unidades (D-146). Quando o documento traz o número em mil ou em
-milhões:
+Valor entra em reais e quantidade em unidades (D-146). Quando o documento traz o número em mil, em
+milhões ou em bilhões:
 
 1. Escreva o número na unidade.
 2. Mostre ao usuário, lado a lado, o número como está no documento e a frase do cabeçalho que diz a
@@ -151,6 +154,10 @@ são outras operações, e não mudança de escala.
 
 Se o cabeçalho não diz a escala, ou diz uma e o número parece estar em outra, não suponha: mostre o
 trecho e pergunte ao usuário.
+
+O rito vale para número que entra no arquivo de entrada, e para mais nada. Premissa que o usuário
+informa em percentual também passa por ele: mostre a fração que vai no arquivo ao lado do que ele
+disse, antes de rodar. Número que o comando devolveu não muda de escala: mostre como saiu.
 
 ### O patrimônio líquido dos controladores
 
@@ -201,7 +208,8 @@ O trecho do art. 6º da Resolução CMN 4.958/2021, lido no site do Banco Centra
 
 Antes de usar o trecho, confira na busca de normas do Banco Central se o texto continua em vigor.
 Essa consulta não pede autorização do usuário. Se o texto em vigor for diferente do trecho acima,
-mostre os dois ao usuário e pare, sem trocar o trecho nem o número.
+mostre os dois ao usuário e pare, sem trocar o trecho nem o número. Se a consulta não abrir, diga ao
+usuário que o trecho não foi conferido hoje, e é ele quem decide se segue.
 
 O comando recusa exigência abaixo do mínimo da norma (R-105), que é o que acontece quando o adicional
 entra sozinho no lugar do total. Ele não percebe a troca quando o adicional sozinho já chega ao
@@ -232,10 +240,12 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Ler qualquer arquivo do repositório.
 - Escrever **só** em `analises/`, que fica fora do versionamento.
 - Usar ferramenta ou script para **ler documento**: extrair o texto de um PDF, procurar um termo,
-  abrir uma página (D-146). O script e o texto extraído ficam em `analises/` ou fora do
-  repositório. Ele não instala dependência no projeto, não importa nada de `packages/` nem de
-  `tools/`, e devolve só o que está no documento: texto, página ou imagem da página.
-- Mudar a escala de um número, pelo rito de "A escala do número", na seção 2.
+  abrir uma página (D-146). O script e o texto extraído ficam em `analises/` ou numa pasta
+  temporária fora do repositório. O script não instala dependência no projeto, não importa nada de
+  `packages/` nem de `tools/`, e devolve só o que está no documento: texto, página ou imagem da
+  página. Se precisar instalar ferramenta para ler, instale fora do projeto e diga ao usuário.
+- Mudar a escala de um número que entra no arquivo de entrada, pelo rito de "A escala do número",
+  na seção 2.
 - Consultar a busca de normas do Banco Central para conferir o trecho do art. 6º da Resolução CMN
   4.958/2021, sem pedir autorização ao usuário, como diz "A exigência de capital principal".
 - Rodar `bun install --frozen-lockfile`, `bun run calcular`, `bun run levantamento` e
@@ -346,8 +356,11 @@ estão no arquivo de resultado, no bloco `resultado`. Abra o arquivo.
    conferiu ou não modelou, e valem para todo resultado daquele playbook: não diga que um limite não
    se aplica a este banco, nem que ele foi conferido por fora;
 5. a unidade do valor e a data-base dos fatos, que o arquivo de resultado não traz em campo
-   próprio (D-146). Tire as duas da procedência dos fatos, que o resultado grava em `fatos`: a
-   unidade, da frase da escala no `trecho_original`, e a data-base, do documento e do trecho. Se a
+   próprio (D-146). Tire as duas de `fatos`, que o resultado grava com a procedência. A unidade é a
+   do `valor` de cada fato, e não a da frase da escala: o `trecho_original` traz o número como
+   impresso e a escala do documento, e o `valor` é esse número escrito em reais, pelo rito da
+   seção 2. Se o `valor` e o trecho não batem por esse rito, ou se os fatos não estão todos na mesma
+   unidade, diga isso, em vez de afirmar a unidade. A data-base sai do documento e do trecho. Se a
    procedência não disser, diga que o resultado não informa, em vez de supor. `data_do_calculo` é o
    dia em que o comando rodou, e não a data-base;
 6. quando o usuário disse que as premissas são de teste, essa informação, com o nome do arquivo de
