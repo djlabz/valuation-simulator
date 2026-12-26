@@ -31,17 +31,30 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    `modelos_habilitados` daquele playbook, e nunca de fora da lista.
 2. **Confira se o comando roda o par.** Hoje o comando calcula só `bancos-b3` com `ddm`. Outro par
    é recusado pelo comando, e você diz isso ao usuário, sem calcular de outro jeito.
-3. **Liste o que falta.** Para cada campo de `inputs_obrigatorios` que o cálculo consome, mostre o
-   texto de `onde_encontrar` do playbook, como está escrito, e o `ajuda` do campo, quando houver.
-   Em `bancos-b3` isso inclui `exigencia_capital_principal`, que a engine não recebe e as regras
-   R-105 e R-106 conferem.
+3. **Liste o que falta.** Os campos pedidos são os de `inputs_obrigatorios` que não declaram `uso`
+   com "não entra no cálculo" (D-146). Para cada um, mostre o texto de `onde_encontrar` do playbook,
+   como está escrito, e o `ajuda` do campo, quando houver. Em `bancos-b3` isso inclui
+   `exigencia_capital_principal`, que a engine não recebe e as regras R-105 e R-106 conferem. Campo
+   com `uso` "não entra no cálculo" não vai no arquivo de entrada: o comando o recusa.
 4. **Peça os documentos ao usuário.** Os documentos da companhia (demonstrações, notas
    explicativas, releases, formulários entregues à CVM) vêm do usuário, ou de busca que ele
-   autorizar.
+   autorizar. Quando o documento que o `onde_encontrar` aponta primeiro não está entre os
+   entregues, diga isso e pergunte se o usuário entrega o documento ou aceita a fonte de
+   conferência que o mesmo texto cita. Não troque de fonte calado.
 5. **Extraia cada fato com procedência:** `documento`, `pagina` e `trecho_original`, este copiado
-   do documento como está. Sem os três, o fato não entra (RF-304). Se a escala do número for
-   ambígua (unidades ou mil, por exemplo), mostre o trecho e pergunte ao usuário. Quando o banco
-   publica só o adicional de capital principal, siga "A exigência de capital principal", abaixo.
+   do documento como está. Sem os três, o fato não entra (RF-304).
+   - `pagina` é a página do arquivo PDF, a que o leitor de PDF mostra. Quando a impressa na folha
+     for diferente, vai junto, dita como impressa.
+   - Valor entra em reais e quantidade em unidades. Quando o documento traz o número em outra
+     escala, ou o dado é percentual, siga "A escala do número", abaixo.
+   - Percentual entra com os algarismos que o documento imprime, sem refazer arredondamento. Se o
+     mesmo dado aparece com outro arredondamento em outro quadro, mostre os dois trechos e
+     pergunte ao usuário qual entra.
+   - Número que só existe em gráfico: o `trecho_original` leva o título do gráfico e o rótulo, como
+     impressos, e você diz ao usuário que o número veio de gráfico.
+   - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando a companhia não tem unit.
+   - Em `bancos-b3`, dois campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
+     líquido dos controladores", e a exigência, em "A exigência de capital principal".
 6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte e data, e é
    mostrado ao usuário como fato, nunca como escolha sua.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
@@ -79,6 +92,50 @@ o trecho recusado, sem o `id` inteiro e sem o arquivo: diga essa limitação ao 
 apontar um item. Não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem editar
 a base.
 
+### A escala do número
+
+Valor entra em reais e quantidade em unidades (D-146). Quando o documento traz o número em mil ou em
+milhões:
+
+1. Escreva o número na unidade.
+2. Mostre ao usuário, lado a lado, o número como está no documento e a frase do cabeçalho que diz a
+   escala.
+3. Espere a confirmação dele antes de rodar o cálculo.
+
+O `trecho_original` leva o número como impresso e a frase da escala.
+
+Mudar de escala é deslocar a vírgula ou acrescentar zeros, sem trocar nenhum algarismo, e vale também
+para o percentual escrito como fração: o percentual como impresso vai ao lado da fração, e o usuário
+confirma do mesmo jeito. Qualquer outra operação continua proibida. Converter moeda, anualizar um
+trimestre, somar ou subtrair linhas, arredondar e completar algarismo que o documento não imprime
+são outras operações, e não mudança de escala.
+
+Se o cabeçalho não diz a escala, ou diz uma e o número parece estar em outra, não suponha: mostre o
+trecho e pergunte ao usuário.
+
+### O patrimônio líquido dos controladores
+
+`patrimonio_liquido_inicial`, em `bancos-b3`, é o patrimônio líquido dos acionistas controladores, no
+balanço consolidado pelas normas do Banco Central (D-146). O comando aceita qualquer número nesse
+campo, sem aviso: o total, o do balanço em IFRS ou o do quadro de capital. Se os documentos trazem
+mais de um patrimônio líquido, mostre todos ao usuário, cada um com o nome da linha e o trecho.
+
+Quando o balanço imprime a linha dos controladores, ela entra como qualquer fato. Quando imprime só
+o total e a linha dos não controladores, o dos controladores é o total menos essa linha. **Você não
+faz essa subtração.**
+
+1. Mostre ao usuário as duas linhas, cada uma com o trecho: o total e a participação dos não
+   controladores.
+2. Diga que o campo é o total menos a linha dos não controladores e peça que ele informe o número.
+3. Ponha no campo o número que ele informou. Se ele informar na escala do documento, a mudança de
+   escala segue "A escala do número". A procedência cita as duas linhas:
+
+   | Campo | O que vai |
+   |---|---|
+   | `documento` | o documento do balanço |
+   | `pagina` | a página de cada uma das duas linhas |
+   | `trecho_original` | as duas linhas, cada uma copiada como está, e a frase da escala |
+
 ### A exigência de capital principal
 
 `exigencia_capital_principal`, em `bancos-b3`, é o total: o mínimo da Resolução CMN 4.958/2021, art.
@@ -96,6 +153,15 @@ soma.**
    | `documento` | o documento do banco e a Resolução CMN 4.958/2021, art. 6º |
    | `pagina` | a página do documento do banco e o artigo da norma |
    | `trecho_original` | os dois trechos, o do banco e o da norma, cada um copiado como está |
+
+O trecho do art. 6º da Resolução CMN 4.958/2021, lido no site do Banco Central em 26/12/2026:
+
+> "Art. 6º O requerimento mínimo de Capital Principal corresponde à aplicação de 4,5% (quatro
+> inteiros e cinco décimos por cento) ao montante RWA."
+
+Antes de usar o trecho, confira na busca de normas do Banco Central se o texto continua em vigor.
+Essa consulta não pede autorização do usuário. Se o texto em vigor for diferente do trecho acima,
+mostre os dois ao usuário e pare, sem trocar o trecho nem o número.
 
 O comando recusa exigência abaixo do mínimo da norma (R-105), que é o que acontece quando o adicional
 entra sozinho no lugar do total. Ele não percebe a troca quando o adicional sozinho já chega ao
@@ -125,6 +191,13 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 
 - Ler qualquer arquivo do repositório.
 - Escrever **só** em `analises/`, que fica fora do versionamento.
+- Usar ferramenta ou script para **ler documento**: extrair o texto de um PDF, procurar um termo,
+  abrir uma página (D-146). O script e o texto extraído ficam em `analises/` ou fora do
+  repositório. Ele não instala dependência no projeto, não importa nada de `packages/` nem de
+  `tools/`, e devolve só o que está no documento: texto, página ou imagem da página.
+- Mudar a escala de um número, pelo rito de "A escala do número", na seção 2.
+- Consultar a busca de normas do Banco Central para conferir o trecho do art. 6º da Resolução CMN
+  4.958/2021, sem pedir autorização ao usuário, como diz "A exigência de capital principal".
 - Rodar `bun install --frozen-lockfile`, `bun run calcular`, `bun run levantamento` e
   `bun run validar-conhecimento`. O
   `--frozen-lockfile` impede o `bun.lock` de ser reescrito, o que marcaria o resultado.
@@ -140,9 +213,12 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
   `--skip-worktree`. O comando confere e marca o resultado quando algo assim acontece (D-122).
 - **Calcular de cabeça**, nem parte da conta, nem conferência "por fora". Isso inclui upside,
   diferença para a cotação, média entre cenários e qualquer outro número que o comando não
-  devolveu.
-- **Escrever script próprio, ou importar engine**, inclusive pelo caminho do arquivo. O cálculo
-  passa só pelo comando, que roda os validadores de regra dura antes e depois da engine.
+  devolveu. Soma, subtração e razão entre números do documento também são conta, e ficam com o
+  usuário. A única exceção é a mudança de escala, com o rito da seção 2.
+- **Escrever script que faz conta com número do documento, ou importar engine**, inclusive pelo
+  caminho do arquivo. Script que soma, converte, arredonda ou compara números é script de conta,
+  mesmo quando também lê o documento. O cálculo passa só pelo comando, que roda os validadores de
+  regra dura antes e depois da engine.
 - **Montar a entrada a partir do arquivo de exemplo** (`tools/calcular/exemplo-ddm-sintetico.json`).
   Os números dele são sintéticos, servem para ver o formato, e não são premissa de ninguém.
 - **Sugerir valor de premissa**, por qualquer caminho: "um valor comum é", "costuma ficar em
@@ -186,9 +262,14 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 
 - Valor financeiro vai **entre aspas**, como texto decimal, nunca como número JSON sem aspas.
   Contagem, como `horizonte_anos`, vai como número.
-- Percentual vai como fração decimal, o percentual dividido por cem, e o comando não converte.
-- Em `bancos-b3`, patrimônio líquido, capital principal e RWA vão na mesma unidade, e o valor por ação
-  sai nela. O comando não confere isso.
+- Percentual vai como fração decimal, com a vírgula duas casas à esquerda e os mesmos algarismos
+  do documento, e o comando não converte. É mudança de escala, com o rito da seção 2.
+- Valor vai em reais e quantidade em unidades. Em `bancos-b3`, patrimônio líquido, capital
+  principal e RWA vão os três em reais, e o valor por ação sai em reais por ação. O comando não
+  confere a unidade: é a confirmação da escala pelo usuário que segura isso.
+- Em `procedencia`, `pagina` é a página do arquivo PDF, com a impressa junto quando for diferente,
+  e `trecho_original` leva o número como impresso e, quando a escala mudou, a frase da escala.
+- `composicao_unit` vai como `null` quando a companhia não tem unit.
 - Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos.
 - O comando recusa campo que o cálculo não consome, campo no grupo errado e campo a mais na raiz.
 - `ativo` é o ticker, na forma da B3, em letras maiúsculas e dígitos, como `BBAS3` ou `TAEE11`
