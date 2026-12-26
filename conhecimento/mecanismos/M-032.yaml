@@ -1,0 +1,4 @@
+id: M-032
+playbooks: [bancos-b3]
+campo_relacionado: roe_projetado_por_ano
+texto: "A inadimplência alta de um banco não se forma num trimestre. O crédito que não é pago e não é resolvido fica na carteira, e a cada nova leva de crédito que atrasa o saldo se acumula. O acúmulo diminui quando os créditos antigos são resolvidos e os novos têm desempenho melhor do que os anteriores."
