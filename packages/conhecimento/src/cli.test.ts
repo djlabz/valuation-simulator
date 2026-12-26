@@ -65,7 +65,7 @@ describe('o CLI sai com exit code, que é o contrato da etapa', () => {
     const deOutro = rodar([join(pasta, 'campo-relacionado-de-outro-playbook.yaml')])
     expect(deOutro.codigo).toBe(1)
     expect(deOutro.saida).toContain('RF-107, D-131')
-    expect(deOutro.saida).toContain('basileia_alvo')
+    expect(deOutro.saida).toContain('indice_capital_principal_projetado')
   })
 
   it('checa o conceito do playbook contra os itens de escopo geral no modo arquivo, sem falso verde', () => {

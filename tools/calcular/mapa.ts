@@ -1,5 +1,6 @@
 import {
   ErroDeNomesDaDdm,
+  ExigenciaCapitalPrincipal,
   type NomesDaEntradaDdm,
   type NomesDoResultadoDdm,
   PAPEIS_DE_ENTRADA_DDM,
@@ -27,6 +28,9 @@ import { ErroDeEntrada, type Playbook } from './entrada'
  * no mapa: com os três, a entrada exige o campo do playbook que faz o papel e cada
  * ano do resultado ganha as duas chaves; sem nenhum, tudo é como na D-141. O mapa
  * com parte do grupo é recusado aqui também, e não só no schema do playbook.
+ *
+ * O ponto único de um playbook pode pedir campo que a engine não consome. Em bancos-b3 é a
+ * exigência de capital principal, e quem a soma à tradução é `traducaoDeBancos` (D-145).
  *
  * Nada aqui escolhe valor: campo ausente continua ausente e reprova onde reprovava
  * (RF-401, RP-003).
@@ -135,5 +139,48 @@ export function traducaoDaDdm(playbook: Playbook): TraducaoDaDdm {
       }
     },
     esquemaDoResultado,
+  }
+}
+
+/**
+ * O campo do ponto único de bancos-b3 que a engine não consome (D-145). Não é papel do mapa:
+ * tem o mesmo nome no playbook e no ponto único, como a cobertura das provisões em
+ * seguradoras.
+ */
+const EXIGENCIA = 'exigencia_capital_principal'
+
+/**
+ * A tradução da ddm para bancos-b3 (D-145): a do mapa, mais a exigência de capital principal.
+ * A exigência entra na forma da entrada, então o arquivo de entrada a pede como fato com
+ * procedência e o resultado a registra em `fatos`; quem a tira antes da engine é o
+ * executarDdm, depois de conferir a R-105.
+ *
+ * Recusa dois mapas que o schema do playbook deixa passar. Sem o grupo do capital
+ * disponível, a retenção não teria contra que capital ser medida. E com um papel da engine
+ * apontado para a exigência, o mesmo campo alimentaria a engine e a regra que a confere.
+ */
+export function traducaoDeBancos(playbook: Playbook): TraducaoDaDdm {
+  const daEngine = traducaoDaDdm(playbook)
+  if (daEngine.nomesDaEntrada.capital_disponivel_inicial === undefined) {
+    throw problemaDoPlaybook(
+      playbook,
+      'D-145: o mapa da ddm não declara o grupo do capital disponível, e em bancos a retenção é ' +
+        'medida contra o capital principal. Sem o grupo o comando não calcula',
+    )
+  }
+  if (Object.hasOwn(daEngine.formaDaEntrada, EXIGENCIA)) {
+    throw problemaDoPlaybook(
+      playbook,
+      `D-145: o mapa da ddm aponta um papel da engine para ${EXIGENCIA}, que a engine não consome. ` +
+        'Quem a consome são a R-105 e a R-106',
+    )
+  }
+  return {
+    ...daEngine,
+    formaDaEntrada: { ...daEngine.formaDaEntrada, [EXIGENCIA]: ExigenciaCapitalPrincipal },
+    paraAEngine({ [EXIGENCIA]: exigencia, ...daConta }) {
+      // sai daqui ao lado dos papéis, para o ponto único, e não para a engine
+      return { ...daEngine.paraAEngine(daConta), [EXIGENCIA]: exigencia }
+    },
   }
 }

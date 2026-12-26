@@ -74,7 +74,8 @@ export type ResultadoDdmSeguradoras = z.infer<typeof ResultadoDdmSeguradoras>
  * lista (RF-508), e a forma da entrada amarra o caminho: sem capital disponível e
  * sem cobertura das provisões a entrada não passa do schema.
  *
- * A ordem, que é a do executarDdm de bancos:
+ * A ordem, que difere da do executarDdm de bancos na posição das regras de capital (D-145; o
+ * motivo está lá):
  * 1. schema de entrada, para estrutura quebrada falhar como estrutura;
  * 2. R-301, índice de solvência de pelo menos 1 em todo ano;
  * 3. R-302, cobertura das provisões técnicas na data-base;

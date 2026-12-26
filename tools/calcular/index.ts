@@ -25,6 +25,8 @@ import {
   R_102,
   R_103,
   R_104,
+  R_105,
+  R_106,
   VERSAO_ENGINE_DDM,
   executarDdm,
 } from '@valuation/dominio'
@@ -42,7 +44,7 @@ import {
 } from './cobertura'
 import { Cabecalho, ErroDeEntrada, type Problema, carregarPlaybook, montarEntrada } from './entrada'
 import { verificarIntegridade } from './integridade'
-import { traducaoDaDdm } from './mapa'
+import { traducaoDeBancos } from './mapa'
 import {
   AVISO_BLOQUEANTES,
   ErroDeGravacao,
@@ -66,10 +68,10 @@ const IMPLEMENTACOES = {
     ddm: {
       engine: 'ddm' as const,
       versao_engine: VERSAO_ENGINE_DDM,
-      traduzir: traducaoDaDdm,
+      traduzir: traducaoDeBancos,
       executar: executarDdm,
-      // a ordem em que executarDdm roda: R-104 antes da conversão e da engine, R-102 e R-103 depois
-      regras_duras_executadas: [R_104, R_102, R_103],
+      // a ordem em que executarDdm roda: R-104 e R-105 antes da engine, as outras três depois
+      regras_duras_executadas: [R_104, R_105, R_102, R_103, R_106],
       arquivo_premissas: 'docs/premissas-de-interpretacao-ddm.md',
     },
   },
@@ -198,8 +200,9 @@ export function executarComando(parametros: {
     }
     const abertas = bloqueantesAbertas(textoPremissas, implementacao.arquivo_premissas)
 
-    const resultadoDaEngine = traducao.paraOResultado(
-      implementacao.executar(traducao.paraAEngine(montada.entrada), traducao.nomesDaEntrada),
+    const { resultado: daEngine, limites_declarados } = implementacao.executar(
+      traducao.paraAEngine(montada.entrada),
+      traducao.nomesDaEntrada,
     )
     const integridade = verificarIntegridade(raiz)
 
@@ -223,7 +226,8 @@ export function executarComando(parametros: {
       },
       fatos: montada.fatos,
       premissas_do_usuario: { origem: 'informado pelo usuário', valores: montada.premissas_do_usuario },
-      resultado: resultadoDaEngine,
+      limites_declarados,
+      resultado: traducao.paraOResultado(daEngine),
     })
     const caminho = gravarResultado(raiz, nomeDoArquivo(agora, idPlaybook, modelo, sha256), resultado)
     return { ok: true, arquivo: caminho, resultado }
@@ -280,6 +284,14 @@ export function linhasDaCobertura(
   ]
 }
 
+/** As linhas do resumo no terminal sobre os limites declarados (RF-509, D-145), com o texto inteiro. */
+export function linhasDosLimites(limites: readonly { id: string; texto: string }[]): string[] {
+  return [
+    'limites declarados, o que a conta não conferiu ou não modelou:',
+    ...limites.map((l) => `  ${l.id}. ${l.texto}`),
+  ]
+}
+
 function main(argumentos: string[]): number {
   if (argumentos.length !== 1) {
     console.error(JSON.stringify({ erro: 'uso', mensagem: 'uso: bun run calcular <arquivo de entrada>' }))
@@ -303,6 +315,7 @@ function main(argumentos: string[]): number {
   for (const p of r.premissas_de_interpretacao.bloqueantes_abertas) {
     console.log(`  BLOQUEANTE ${p.id}. ${p.titulo} Estado: ${p.estado}`)
   }
+  for (const linha of linhasDosLimites(r.limites_declarados)) console.log(linha)
   return 0
 }
 

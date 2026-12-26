@@ -44,7 +44,13 @@ vi.mock('node:fs', async (importOriginal) => {
     },
   }
 })
-import { textoSemValorDePremissa, textoSemValorNemProbabilidade } from '../../packages/conhecimento/src/comum'
+import { LIMITES_DECLARADOS_DE_BANCOS } from '@valuation/dominio'
+import {
+  primeiroValor,
+  textoSemProbabilidade,
+  textoSemValorDePremissa,
+  textoSemValorNemProbabilidade,
+} from '../../packages/conhecimento/src/comum'
 import { BASE_E_NAO_EMPRESA, MENSAGENS_DE_CONHECIMENTO, SITUACOES } from './cobertura'
 import {
   MENSAGEM_DE_ATIVO_COM_PLAYBOOK,
@@ -179,6 +185,35 @@ describe('RP-001, RP-004, RP-006, RP-007, os textos fixos da cobertura e do leva
       expect(SITUACOES[nome].nao_consultada).not.toMatch(/vazia/)
       expect(SITUACOES[nome].vazia).toMatch(/^Consultada pelo ticker informado, e veio vazia: /)
     }
+  })
+})
+
+describe('RP-001, RP-004, RP-007, os textos dos limites declarados de bancos (RF-509, D-145)', () => {
+  it('são três', () => {
+    expect(LIMITES_DECLARADOS_DE_BANCOS).toHaveLength(3)
+  })
+
+  for (const { id, texto } of LIMITES_DECLARADOS_DE_BANCOS) {
+    it(`${id}: passa pelo filtro valorativo e pelo de probabilidade`, () => {
+      expect(textoSemProbabilidade(id, 'RP-004').safeParse(texto).error?.issues ?? []).toEqual([])
+    })
+
+    it(`${id}: não carrega gatilho de RP-001, nem em negação`, () => {
+      for (const gatilho of GATILHOS_RP_001) expect(texto, String(gatilho)).not.toMatch(gatilho)
+    })
+  }
+
+  it('do filtro de valor de premissa, só o número da resolução cai, e ele não é premissa', () => {
+    // o limite não é item de conhecimento, e o filtro de valor não vale para ele: "4.958" é
+    // o número da Resolução CMN, que a expressão do filtro lê como decimal. O teste registra
+    // que é só isso, para um valor de premissa que entrasse no texto reprovar aqui
+    expect(LIMITES_DECLARADOS_DE_BANCOS.map(({ id, texto }) => [id, primeiroValor(texto)])).toEqual([
+      ['nivel_1_e_basileia_total', { nome: 'número decimal', trecho: '4.958' }],
+      ['exigencia_constante', null],
+      ['perpetuidade_sem_rwa', null],
+    ])
+    const semAResolucao = (LIMITES_DECLARADOS_DE_BANCOS[0]?.texto ?? '').replace('4.958/2021', '')
+    expect(primeiroValor(semAResolucao)).toBeNull()
   })
 })
 

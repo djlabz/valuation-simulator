@@ -11,7 +11,7 @@ import {
   chavesDoAnoDdm,
   esquemaDeResultadoDdm,
 } from '../engines/ddm'
-import { BANCO_TRES_ANOS } from '../engines/ddm.fixtures'
+import { BANCO_TRES_ANOS, BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL } from '../engines/ddm.fixtures'
 import {
   ARREDONDAMENTO_NO_ANO_5,
   ARREDONDAMENTO_NO_ANO_17,
@@ -208,7 +208,8 @@ describe('RF-509, os limites declarados saem junto do resultado, com texto fixo'
  * também calcula um mais Ke e exige que seja positivo, então com Ke "-1" a entrada
  * saía com RangeError da conversão, e não com a recusa da R-304, que é a que diz a
  * regra, os valores e o motivo (RF-507). É o defeito que a R-104 teve em bancos. A
- * ordem é a do executarDdm: schema, regras de entrada, conversão, engine, guardas.
+ * ordem aqui é schema, regras de entrada, conversão, engine, guardas; a do executarDdm
+ * difere na R-105, que roda depois da conversão (D-145).
  */
 describe('RF-507, as regras de entrada de seguradoras vêm antes da conversão dos decimais', () => {
   it('Ke "-1" sai com o erro estruturado da R-304, com id, valores e motivo', () => {
@@ -317,12 +318,18 @@ describe('RF-508, a forma da entrada amarra cada ponto único ao seu caminho', (
     ])
     expect(regraDe(() => executarDdmSeguradoras(sem))).toBe('outro: ZodError')
     expect(regraDe(() => executarDdmSeguradoras(comCobertura({ ...BANCO_TRES_ANOS })))).toBe('outro: ZodError')
+    // a entrada de bancos tem capital disponível desde a D-145, e o que a barra é a exigência
+    const deBancos = comCobertura({ ...BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL })
+    expect(EntradaDdmSeguradoras.safeParse(deBancos).success).toBe(false)
+    expect(() => executarDdmSeguradoras(deBancos)).toThrow(/exigencia_capital_principal/)
   })
 
   it('a entrada de seguradoras não passa no ponto único de bancos, com ou sem a cobertura', () => {
     expect(regraDe(() => executarDdm(SINTETICA))).toBe('outro: ZodError')
     expect(regraDe(() => executarDdm(SEGURADORA_SINTETICA))).toBe('outro: ZodError')
-    expect(() => executarDdm(SEGURADORA_SINTETICA)).toThrow(/capital_disponivel_inicial/)
+    // sem a cobertura, o que falta para passar em bancos é a exigência (D-145)
+    expect(() => executarDdm(SEGURADORA_SINTETICA)).toThrow(/exigencia_capital_principal/)
+    expect(() => executarDdm(SINTETICA)).toThrow(/cobertura_provisoes_tecnicas/)
   })
 
   it('chave que nenhuma das duas conhece é recusada: o objeto é estrito', () => {

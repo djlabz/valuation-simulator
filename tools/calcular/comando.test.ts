@@ -2,10 +2,11 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { LIMITES_DECLARADOS_DE_BANCOS } from '@valuation/dominio'
 import { afterEach, describe, expect, it } from 'vitest'
 import { executarDdm } from '../../packages/dominio/src/validadores/executar-ddm'
-import { BANCO_TRES_ANOS } from '../../packages/dominio/src/engines/ddm.fixtures'
-import { executarComando } from './index'
+import { BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL } from '../../packages/dominio/src/engines/ddm.fixtures'
+import { executarComando, linhasDosLimites } from './index'
 import { carregarConhecimento } from './cobertura'
 import { carregarPlaybook } from './entrada'
 import { NATUREZA, esquemaDoResultadoPara } from './resultado'
@@ -62,9 +63,9 @@ describe('o comando no exemplo', () => {
     if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
     expect(saida.arquivo).toMatch(/^analises\/20261128-120000-bancos-b3-ddm-[0-9a-f]{8}\.resultado\.json$/)
     const gravado = ESQUEMA_DO_RESULTADO.parse(JSON.parse(readFileSync(join(raiz, saida.arquivo), 'utf8')))
-    // D-141: o resultado da engine, com as três chaves de cada ano pelo nome do
+    // D-141, D-145: o resultado da engine, com as cinco chaves de cada ano pelo nome do
     // playbook e nada mais mudado
-    const daEngine = executarDdm(BANCO_TRES_ANOS)
+    const { resultado: daEngine, limites_declarados } = executarDdm(BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL)
     const { anos: anosGravados, ...restoGravado } = gravado.resultado as typeof daEngine
     const { anos: anosDaEngine, ...restoDaEngine } = daEngine
     expect(restoGravado).toEqual(restoDaEngine)
@@ -74,19 +75,35 @@ describe('o comando no exemplo', () => {
         base_exigencia_fim,
         crescimento_base_exigencia_aplicado,
         alvo_capital_aplicado,
+        ajuste_capital_disponivel_aplicado,
+        capital_disponivel_fim,
         ...restoDoAno
       } = ano
       expect(anosGravados[i]).toEqual({
         ...restoDoAno,
         rwa_fim: base_exigencia_fim,
         crescimento_rwa_aplicado: crescimento_base_exigencia_aplicado,
-        basileia_alvo_aplicada: alvo_capital_aplicado,
+        indice_capital_principal_aplicado: alvo_capital_aplicado,
+        ajuste_capital_principal_aplicado: ajuste_capital_disponivel_aplicado,
+        capital_principal_fim: capital_disponivel_fim,
       })
     })
+    // RF-509, D-145 item 9: os limites vão para o arquivo gravado, ao lado do número
+    expect(gravado.limites_declarados).toEqual(limites_declarados)
+    expect(gravado.limites_declarados.map((l) => l.id)).toEqual([
+      'nivel_1_e_basileia_total',
+      'exigencia_constante',
+      'perpetuidade_sem_rwa',
+    ])
+    const chaves = Object.keys(gravado)
+    expect(chaves.indexOf('limites_declarados')).toBe(chaves.indexOf('resultado') - 1)
+    // a exigência é registrada como fato, com a procedência, e não chega à engine
+    expect(gravado.fatos['exigencia_capital_principal']).toMatchObject({ valor: '0.08' })
+    expect(JSON.stringify(gravado.resultado)).not.toContain('exigencia')
     expect(gravado.natureza).toBe(NATUREZA)
-    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.9.0' })
+    expect(gravado.playbook).toEqual({ id: 'bancos-b3', versao: '0.10.0' })
     expect(gravado.engine).toEqual({ nome: 'ddm', versao: '0.3.0' })
-    expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-102', 'R-103'])
+    expect(gravado.regras_duras_executadas).toEqual(['R-104', 'R-105', 'R-102', 'R-103', 'R-106'])
     expect(gravado.premissas_do_usuario.origem).toBe('informado pelo usuário')
   })
 
@@ -96,7 +113,7 @@ describe('o comando no exemplo', () => {
     if (!saida.ok) throw new Error(JSON.stringify(saida.erro))
     const p = saida.resultado.premissas_de_interpretacao
     expect(p.arquivo).toBe('docs/premissas-de-interpretacao-ddm.md')
-    expect(p.bloqueantes_abertas.map((b) => b.id)).toEqual(['A1', 'A3', 'A4', 'A5'])
+    expect(p.bloqueantes_abertas.map((b) => b.id)).toEqual(['A1'])
   })
 
   it('fora de git, sai com integridade não verificável', () => {
@@ -161,13 +178,91 @@ describe('RF-507, erro sai estruturado e nada é gravado', () => {
       ok: false,
       erro: {
         erro: 'entrada',
-        problemas: ['roe_projetado_por_ano', 'crescimento_rwa', 'basileia_alvo'].map((caminho) => ({
+        problemas: ['roe_projetado_por_ano', 'crescimento_rwa', 'indice_capital_principal_projetado'].map((caminho) => ({
           caminho,
           mensagem: expect.stringMatching(new RegExp(`^D-114, D-116: ${caminho} tem 3 valores e o horizonte tem 2 anos`)),
         })),
       },
     })
     expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('sem o capital principal, ou sem a exigência, é recusada com o onde_encontrar, e nada é gravado (D-145)', () => {
+    for (const [campo, comeco] of [
+      ['capital_principal_atual', 'Relatório trimestral de resultados, parte de capital ou Basileia'],
+      ['exigencia_capital_principal', 'Nota explicativa de gerenciamento de capital'],
+    ] as const) {
+      const raiz = raizTemporaria()
+      const arquivo = entradaCom(raiz, (e) => {
+        delete e.fatos[campo]
+      })
+      const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+      expect(saida, campo).toEqual({
+        ok: false,
+        erro: {
+          erro: 'entrada',
+          problemas: [
+            {
+              caminho: `fatos.${campo}`,
+              mensagem: expect.stringContaining(`RF-302, RF-304: fato ausente. Onde encontrar: ${comeco}`),
+            },
+          ],
+        },
+      })
+      expect(resultadosEm(raiz), campo).toEqual([])
+    }
+  })
+
+  it('fato novo sem procedência é recusado como qualquer fato (RF-304)', () => {
+    for (const campo of ['capital_principal_atual', 'exigencia_capital_principal']) {
+      const raiz = raizTemporaria()
+      const arquivo = entradaCom(raiz, (e) => {
+        delete e.fatos[campo].procedencia
+      })
+      const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+      if (saida.ok || saida.erro.erro !== 'entrada') throw new Error(JSON.stringify(saida))
+      expect(saida.erro.problemas.map((p) => p.caminho)).toEqual([`fatos.${campo}.procedencia`])
+      expect(resultadosEm(raiz)).toEqual([])
+    }
+  })
+
+  it('arquivo de entrada de antes da D-145 é recusado, e o erro diz os três campos novos e o que saiu', () => {
+    const raiz = raizTemporaria()
+    const arquivo = entradaCom(raiz, (e) => {
+      delete e.fatos.capital_principal_atual
+      delete e.fatos.exigencia_capital_principal
+      e.premissas_do_usuario.basileia_alvo = e.premissas_do_usuario.indice_capital_principal_projetado
+      delete e.premissas_do_usuario.indice_capital_principal_projetado
+    })
+    const saida = executarComando({ raiz, arquivoDeEntrada: arquivo, agora: AGORA })
+    if (saida.ok || saida.erro.erro !== 'entrada') throw new Error(JSON.stringify(saida))
+    expect(saida.erro.problemas.map((p) => p.caminho)).toEqual([
+      'fatos.capital_principal_atual',
+      'fatos.exigencia_capital_principal',
+      'premissas_do_usuario.indice_capital_principal_projetado',
+      'premissas_do_usuario.basileia_alvo',
+    ])
+    expect(resultadosEm(raiz)).toEqual([])
+  })
+
+  it('R-105: índice abaixo da exigência num ano, e exigência com só o adicional, com nada gravado', () => {
+    for (const [alterar, trecho] of [
+      [(e: Record<string, any>) => (e.premissas_do_usuario.indice_capital_principal_projetado = ['0.11', '0.07', '0.12']), 'ano 2, índice 0.07, exigência 0.08'],
+      [(e: Record<string, any>) => (e.fatos.exigencia_capital_principal.valor = '0.035'), 'exigência 0.035, mínimo 0.045'],
+    ] as const) {
+      const raiz = raizTemporaria()
+      const saida = executarComando({ raiz, arquivoDeEntrada: entradaCom(raiz, alterar), agora: AGORA })
+      expect(saida).toEqual({
+        ok: false,
+        erro: {
+          erro: 'regra_dura',
+          regra: 'R-105',
+          mensagem: expect.stringContaining(trecho),
+          motivo: expect.stringContaining('Resolução CMN 4.958/2021'),
+        },
+      })
+      expect(resultadosEm(raiz)).toEqual([])
+    }
   })
 
   it('arquivo de premissas sem a seção BLOQUEANTE: falha fechada, sem cálculo', () => {
@@ -346,7 +441,7 @@ describe('D-124, a porta pública do dominio não exporta a engine crua', () => 
     expect(porta).not.toHaveProperty('calcularDdmComCapitalDisponivel')
     expect(porta).not.toHaveProperty('calcularFcffPorConcessao')
     expect(porta).toHaveProperty('executarDdm')
-    // D-142: a porta com capital disponível sai só pelo ponto único de seguradoras
+    // D-142, D-145: a porta com capital disponível sai só pelos dois pontos únicos
     expect(porta).toHaveProperty('executarDdmSeguradoras')
   })
 })
@@ -356,5 +451,13 @@ describe('o CLI', () => {
     const r = spawnSync('bun', [join(import.meta.dirname, 'index.ts')], { encoding: 'utf8' })
     expect(r.status).toBe(2)
     expect(JSON.parse(r.stderr)).toEqual({ erro: 'uso', mensagem: 'uso: bun run calcular <arquivo de entrada>' })
+  })
+
+  it('as linhas dos limites no terminal têm o texto inteiro de cada um, depois do título (RF-509, D-145)', () => {
+    expect(linhasDosLimites([...LIMITES_DECLARADOS_DE_BANCOS])).toEqual([
+      'limites declarados, o que a conta não conferiu ou não modelou:',
+      ...LIMITES_DECLARADOS_DE_BANCOS.map((l) => `  ${l.id}. ${l.texto}`),
+    ])
+    expect(linhasDosLimites([...LIMITES_DECLARADOS_DE_BANCOS])).toHaveLength(4)
   })
 })

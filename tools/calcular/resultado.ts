@@ -1,10 +1,11 @@
 import { closeSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
+import { LimiteDeclarado } from '@valuation/dominio'
 import { z } from 'zod'
 import { CoberturaPorCamada, DataDoCalculo } from './cobertura'
 import { Ativo, Procedencia, type Playbook, gruposDoPlaybook } from './entrada'
 import type { LevantamentoGeral } from './levantamento'
-import { traducaoDaDdm } from './mapa'
+import { traducaoDeBancos } from './mapa'
 
 /**
  * O arquivo de resultado do comando de cálculo (D-123).
@@ -30,9 +31,10 @@ export const AVISO_BLOQUEANTES =
 
 /**
  * Versão 2 desde a D-139: o resultado ganhou `ativo`, `data_do_calculo` e
- * `cobertura_por_camada`. Arquivo da versão 1 não passa por este schema.
+ * `cobertura_por_camada`. Versão 3 desde a D-145: ganhou `limites_declarados`, obrigatório.
+ * Arquivo de versão anterior não passa por este schema.
  */
-export const FORMATO = 'resultado-modo-repositorio/2'
+export const FORMATO = 'resultado-modo-repositorio/3'
 
 const fato = <T extends z.ZodType>(valor: T) => z.strictObject({ valor, procedencia: Procedencia })
 
@@ -97,15 +99,21 @@ export function esquemaDoResultadoDoComando(partes: {
         Object.fromEntries(Object.entries(formaDaEntrada).filter(([campo]) => !ehFato(campo))),
       ),
     }),
+    // RF-509, D-145: o que a conta não conferiu, ao lado do número. Lista vazia é recusada:
+    // diria que nada ficou de fora
+    limites_declarados: z.array(LimiteDeclarado).min(1),
     resultado: esquemaDoResultado,
   })
 }
 
 export type ResultadoDoComando = z.infer<ReturnType<typeof esquemaDoResultadoDoComando>>
 
-/** O schema do arquivo de resultado da ddm para um playbook, pelo mapa dele (D-141). */
+/**
+ * O schema do arquivo de resultado da ddm de bancos, pelo mapa do playbook (D-141). É o único
+ * par que o comando roda (D-123), e a tradução é a dele, com a exigência em `fatos` (D-145).
+ */
 export function esquemaDoResultadoPara(playbook: Playbook) {
-  const traducao = traducaoDaDdm(playbook)
+  const traducao = traducaoDeBancos(playbook)
   return esquemaDoResultadoDoComando({
     formaDaEntrada: traducao.formaDaEntrada,
     camposDeFato: gruposDoPlaybook(playbook, Object.keys(traducao.formaDaEntrada)).camposDeFato,
