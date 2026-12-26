@@ -23,6 +23,11 @@
  * `calculado_em`, `data_do_calculo` e `integridade`, que mudam a cada execução. As
  * três versões mudam por causa do RF-505 e da versão do playbook, e não são
  * ignoradas: o teste afirma o valor da main e o desta versão em cada uma.
+ *
+ * A lista de itens de cada camada em `cobertura_por_camada` também fica fora da
+ * comparação campo a campo (D-144, item 7): item novo de conhecimento muda a lista sem
+ * mudar conta. Para ela o teste afirma que todo item que a main listava continua na
+ * mesma camada, com o mesmo tipo e o mesmo campo, e na mesma ordem entre si.
  */
 import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -47,6 +52,14 @@ const VERSOES: [string, string, string][] = [
   ['resultado.versao_engine', '0.1.0', '0.3.0'],
   ['playbook.versao', '0.8.0', '0.9.0'],
 ]
+
+/**
+ * A lista de itens de cada camada, e só ela: o nome, a consulta e a situação da camada
+ * continuam na comparação campo a campo (D-144, item 7).
+ */
+const ITENS_DE_CAMADA = /^cobertura_por_camada\.\d+\.itens(\.|$)/
+
+type Camada = { camada: string; itens: { tipo: string; id: string; campo: string | null }[] }
 
 const pastas: string[] = []
 afterEach(() => {
@@ -100,12 +113,13 @@ describe('D-140, D-141: o resultado do exemplo de bancos é o da main', () => {
     expect(createHash('sha256').update(readFileSync(DA_MAIN)).digest('hex')).toBe(SHA256_DA_MAIN)
   })
 
-  it('campo a campo, igual ao da main, menos os ignorados e as três versões', () => {
+  it('campo a campo, igual ao da main, menos os ignorados, as três versões e os itens de camada', () => {
     const main = folhas(JSON.parse(readFileSync(DA_MAIN, 'utf8')))
     const branch = folhas(daBranch())
     const fora = (caminho: string) =>
       IGNORADOS.some((i) => caminho === i || caminho.startsWith(`${i}.`)) ||
-      VERSOES.some(([v]) => caminho === v)
+      VERSOES.some(([v]) => caminho === v) ||
+      ITENS_DE_CAMADA.test(caminho)
 
     const daMain = [...main.keys()].filter((c) => !fora(c))
     const desta = [...branch.keys()].filter((c) => !fora(c))
@@ -113,12 +127,30 @@ describe('D-140, D-141: o resultado do exemplo de bancos é o da main', () => {
     // chaves de cada ano saem na ordem da main
     expect(desta).toEqual(daMain)
     for (const caminho of daMain) expect(branch.get(caminho), caminho).toEqual(main.get(caminho))
-    // a comparação passou por tudo, e não por uma lista vazia
-    expect(daMain.length).toBeGreaterThan(150)
+    // a comparação passou por tudo, e não por uma lista vazia: o arquivo da main não
+    // muda, e são estes os campos dele fora os ignorados, as versões e os itens de camada
+    expect(daMain).toHaveLength(137)
     expect(daMain).toContain('resultado.anos.0.basileia_alvo_aplicada')
     expect(daMain).toContain('resultado.anos.2.rwa_fim')
     expect(daMain).toContain('fatos.rwa_atual.valor')
     expect(daMain).toContain('premissas_do_usuario.valores.crescimento_rwa.2')
+    expect(daMain).toContain('cobertura_por_camada.0.camada')
+    expect(daMain).toContain('cobertura_por_camada.0.situacao')
+  })
+
+  it('todo item de conhecimento que a main listava continua na mesma camada, com o mesmo tipo e campo, na mesma ordem (D-144)', () => {
+    const camadas = (r: unknown) => (r as { cobertura_por_camada: Camada[] }).cobertura_por_camada
+    const main = camadas(JSON.parse(readFileSync(DA_MAIN, 'utf8')))
+    const branch = camadas(daBranch())
+    expect(branch.map((c) => c.camada)).toEqual(main.map((c) => c.camada))
+    for (const [i, camada] of main.entries()) {
+      const ids = new Set(camada.itens.map((item) => item.id))
+      // o filtro é pelo id, e a comparação é do item inteiro: item que sumiu, trocou de
+      // tipo, de campo ou de ordem, ou saiu repetido, reprova
+      expect(branch[i]?.itens.filter((item) => ids.has(item.id)), camada.camada).toEqual(camada.itens)
+    }
+    // a main listava 14 itens gerais e 9 do playbook: a comparação não passou por listas vazias
+    expect(main.map((c) => c.itens.length)).toEqual([14, 9, 0, 0])
   })
 
   it('as três versões: o valor da main e o desta versão', () => {
