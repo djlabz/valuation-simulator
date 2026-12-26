@@ -41,9 +41,8 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    autorizar. Quando o documento que o `onde_encontrar` aponta primeiro não está entre os
    entregues, diga isso e pergunte se o usuário entrega o documento ou aceita a fonte de
    conferência que o mesmo texto cita. Não troque de fonte calado. Antes de pedir, leia o
-   `onde_encontrar` dos campos e o `onde_olhar` das heurísticas ligadas às premissas (passo 7):
-   quando um deles pede relatório de exercício anterior, avise o usuário já neste passo, e não
-   depois.
+   `onde_encontrar` dos campos e o `onde_olhar` das heurísticas que valem no cálculo: quando um
+   deles pede relatório de exercício anterior, avise o usuário já neste passo, e não depois.
 5. **Extraia cada fato com procedência:** `documento`, `pagina` e `trecho_original`, este copiado
    do documento como está. Sem os três, o fato não entra (RF-304).
    - `pagina` é a página do arquivo PDF, a que o leitor de PDF mostra. Quando a impressa na folha
@@ -60,11 +59,14 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando a companhia não tem unit.
    - Em `bancos-b3`, dois campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
      líquido dos controladores", e a exigência, em "A exigência de capital principal".
+   - Os números que as heurísticas de leitura apontam são mostrados neste passo, e não no das
+     premissas (D-147). Siga "Os números que as heurísticas apontam", abaixo.
 6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte, data e o nome
    da coluna ou da série como a fonte publica, e é mostrado ao usuário como fato, nunca como
    escolha sua. Quando a fonte traz mais de uma taxa para o mesmo título, mostre todas. Quando a
    data-base dos fatos e a data da consulta forem diferentes, mostre o valor nas duas datas. O
-   arquivo de entrada não tem lugar para fato externo: ele fica na conversa.
+   arquivo de entrada não tem lugar para fato externo: ele fica na conversa. Os passos 5 e 6 são a
+   etapa dos fatos, e ela termina antes do primeiro pedido de premissa.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
    peça que ele preencha cada uma, como diz "As premissas", abaixo. Não pode propor valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4, com o `ativo`, que é o
@@ -90,6 +92,22 @@ o trecho recusado, sem o `id` inteiro e sem o arquivo: diga essa limitação ao 
 apontar um item. Não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem editar
 a base.
 
+### Os números que as heurísticas apontam
+
+Na etapa dos fatos, antes das premissas, mostre ao usuário os números que o documento publica no
+lugar que o `onde_olhar` de cada heurística aponta (D-147). Vale para toda heurística que vale no
+cálculo, pela regra de "As premissas", ligada a campo ou não.
+
+- Mostre os números sob o `id` da heurística, período a período, cada um com o documento, a página
+  e o trecho (RF-304).
+- Mostre só o que o `onde_olhar` aponta e o documento publica, como publicado. Sem média, sem
+  resumo da série e sem destacar um período.
+- Não responda ao `o_que_verificar` pelo usuário, nem descreva o movimento do número de um período
+  para o outro. A leitura é dele.
+- Conta que o documento não publica, como uma razão entre duas linhas, fica com o usuário: diga
+  qual é a conta, em vez de fazer.
+- Esses números não vão no arquivo de entrada. O comando não os recebe.
+
 ### As premissas
 
 **A ordem.** Peça primeiro `base_nominal_ou_real` e `horizonte_anos`, porque as listas por ano
@@ -113,18 +131,10 @@ O item se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
 playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo calculado, quando
 houver, estão em `conhecimento/notas/`, pelo campo `ativo`.
 
-**A heurística de leitura.** Além do texto dela, mostre os números que o documento publica no lugar
-que o `onde_olhar` aponta, período a período, cada um com o documento, a página e o trecho (RF-304).
-A leitura é do usuário:
-
-- Não responda ao `o_que_verificar` por ele, nem descreva o movimento do número de um período para
-  o outro.
-- Mostre só o que o `onde_olhar` aponta e o documento publica, como publicado. Sem média, sem
-  resumo da série e sem destacar um período.
-- Conta que o documento não publica, como uma razão entre duas linhas, fica com o usuário: diga
-  qual é a conta, em vez de fazer.
-- O número do documento é fato sobre o passado, com procedência. Não o ponha na frase que pede a
-  premissa, nem o ligue ao valor que o usuário vai escolher.
+**A heurística de leitura.** Ao pedir a premissa, mostre o texto da heurística, e não repita os
+números que ela aponta: eles já foram mostrados na etapa dos fatos, sob o `id` dela (D-147). O
+número do documento é fato sobre o passado, com procedência. Não o ponha na frase que pede a
+premissa, nem o ligue ao valor que o usuário vai escolher. A leitura é do usuário.
 
 **O ano 1.** São os doze meses seguintes à data-base dos fatos. Vem de duas premissas do arquivo
 `docs/premissas-de-interpretacao-ddm.md`: pela C1, o lucro do ano 1 sai do patrimônio líquido
