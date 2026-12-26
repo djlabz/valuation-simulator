@@ -2516,6 +2516,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
     ['H-003', 'roe_projetado_por_ano', 'lista'],
     ['H-007', 'roe_projetado_por_ano', 'lista'],
     ['H-008', 'roe_projetado_por_ano', 'lista'],
+    ['H-009', 'roe_projetado_por_ano', 'lista'],
   ]
   // A tabela esperada, um playbook por chave. Playbook novo em conhecimento/playbooks/
   // sem linha aqui reprova, para ninguém deixar de declarar o que ele recebe: é a
