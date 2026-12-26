@@ -224,6 +224,13 @@ O arquivo `tools/calcular/exemplo-ddm-sintetico.json` mostra o formato preenchid
 são sintéticos, servem só para ver a forma, e não são premissa de ninguém: não copie os números
 dele para a sua entrada.
 
+Em `bancos-b3`, a retenção é medida pelo capital principal, e não pelo patrimônio líquido (D-145). Por
+isso a entrada pede três coisas que o arquivo de antes não tinha: `capital_principal_atual` e
+`exigencia_capital_principal`, que são fatos, e `indice_capital_principal_projetado`, que é premissa
+sua e entrou no lugar de `basileia_alvo`. Quando o banco publica só o adicional de capital principal, o
+seu agente mostra as duas parcelas com os trechos, e quem informa o total é você. Arquivo de entrada
+antigo é recusado, e o erro diz os campos que faltam e o que saiu.
+
 O campo `ativo`, na raiz do arquivo, é o ticker, na forma da B3, como `BBAS3` ou `TAEE11` (D-139). É
 opcional e não entra na conta: serve para o comando procurar as notas de ativo e os eventos
 ligados àquele ticker. Sem ele, o resultado diz que essas duas camadas não foram consultadas.
@@ -246,8 +253,8 @@ O resultado vai para `analises/<data>-<playbook>-<modelo>-<hash>.resultado.json`
 sobrescreve um resultado anterior.
 
 No terminal, o comando mostra onde gravou, o commit, as marcações, se houver, o ativo, a situação
-de cada camada de conhecimento, o arquivo de premissas de interpretação e a lista de premissas
-BLOQUEANTES em aberto.
+de cada camada de conhecimento, o arquivo de premissas de interpretação, a lista de premissas
+BLOQUEANTES em aberto e os limites declarados.
 
 Antes de calcular, o comando valida a pasta `conhecimento/` inteira, como faz
 `bun run validar-conhecimento`. Se algo reprova, ele não calcula (D-139). Ele também para quando
@@ -289,11 +296,20 @@ A marcação tem limites, registrados no próprio `tools/calcular/integridade.ts
 resultado pode ser editado depois de gravado. Resultado sem marcação não prova que nada disso
 aconteceu.
 
-### 6.5. As premissas BLOQUEANTES
+### 6.5. As premissas BLOQUEANTES e os limites declarados
 
 O resultado traz o arquivo de premissas de interpretação da engine e a lista das premissas
 BLOQUEANTES em aberto, cada uma com o estado copiado do arquivo. Enquanto houver BLOQUEANTE em
 aberto, o próprio resultado avisa que não é confiável (D-105).
+
+O resultado traz também `limites_declarados`: o que a conta não conferiu ou não modelou, com um `id` e
+um texto fixo que não depende da sua entrada (RF-509). Em `bancos-b3` são três: a conta confere só o
+capital principal, e não o Nível I nem o Patrimônio de Referência; a exigência da data-base é mantida
+em todos os anos; e na perpetuidade não há RWA projetado, então a exigência não é conferida nela
+(D-145). Leia cada um junto do valor.
+
+O arquivo de resultado está no formato 3 desde a D-145, que é quando ele ganhou `limites_declarados`.
+Resultado gravado antes continua no formato em que foi gravado.
 
 ### 6.6. A cobertura por camada
 
