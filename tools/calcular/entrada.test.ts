@@ -6,7 +6,15 @@ import {
   BANCO_TRES_ANOS,
   BANCO_TRES_ANOS_COM_CAPITAL_PRINCIPAL,
 } from '../../packages/dominio/src/engines/ddm.fixtures'
-import { Ativo, Cabecalho, ErroDeEntrada, carregarPlaybook, montarEntrada } from './entrada'
+import {
+  Ativo,
+  Cabecalho,
+  ErroDeEntrada,
+  type Playbook,
+  carregarPlaybook,
+  gruposDoPlaybook,
+  montarEntrada,
+} from './entrada'
 import { traducaoDeBancos } from './mapa'
 import { esquemaDoResultadoPara } from './resultado'
 
@@ -82,6 +90,82 @@ describe('D-123, a divisão entre fato e premissa vem do playbook', () => {
     const premissas = Object.keys(montarEntrada(exemplo(), playbook, ESQUEMA).premissas_do_usuario)
     const doPlaybook = playbook.premissas_do_usuario.map((p) => p.campo)
     expect(premissas.sort()).toEqual(doPlaybook.sort())
+  })
+})
+
+/**
+ * D-146, item 3: em bancos-b3, o `uso` do input diz se o comando o consome. Input
+ * obrigatório que o comando não consome declara `uso` com esta frase, e input que o
+ * comando consome não declara. É o que o guia do agente operador lê para saber quais
+ * campos pedir, no lugar de uma lista escrita no guia, que poderia divergir do comando.
+ *
+ * Vale para o par que o comando roda hoje, bancos-b3 com a ddm. Quando outro modelo
+ * entrar no comando, o texto do `uso` é revisto, e este teste junto.
+ */
+const FORA_DO_CALCULO = 'não entra no cálculo'
+
+/** Os inputs em que o `uso` e o comando discordam, num sentido ou no outro. */
+function usoQueDiscordaDoComando(doPlaybook: Playbook): string[] {
+  const consumidos = gruposDoPlaybook(
+    doPlaybook,
+    Object.keys(traducaoDeBancos(doPlaybook).formaDaEntrada),
+  ).camposDeFato
+  return doPlaybook.inputs_obrigatorios.flatMap((input) => {
+    const consome = consumidos.includes(input.campo)
+    const dizQueNaoEntra = (input.uso ?? '').includes(FORA_DO_CALCULO)
+    if (consome && dizQueNaoEntra) return [`${input.campo}: o comando consome, e o uso diz que não entra`]
+    if (!consome && !dizQueNaoEntra) return [`${input.campo}: o comando não consome, e o uso não diz isso`]
+    return []
+  })
+}
+
+/** O bancos-b3 real com o `uso` de um input trocado, ou tirado quando vem `undefined`. */
+function comUso(campo: string, uso: string | undefined): Playbook {
+  return {
+    ...playbook,
+    inputs_obrigatorios: playbook.inputs_obrigatorios.map((input) => {
+      if (input.campo !== campo) return input
+      const { uso: _uso, ...semUso } = input
+      return uso === undefined ? semUso : { ...semUso, uso }
+    }),
+  }
+}
+
+describe('D-146 item 3, o uso do input de bancos-b3 diz se o comando o consome', () => {
+  it('no playbook real, nenhum input discorda do comando', () => {
+    expect(usoQueDiscordaDoComando(playbook)).toEqual([])
+  })
+
+  it('os que declaram a frase são os três que o comando não consome, e os outros cinco não declaram', () => {
+    const declaram = playbook.inputs_obrigatorios
+      .filter((input) => (input.uso ?? '').includes(FORA_DO_CALCULO))
+      .map((input) => input.campo)
+    expect(declaram.sort()).toEqual(['indice_basileia_atual', 'npl_90_e_cobertura', 'roe_historico_3a'])
+    expect(playbook.inputs_obrigatorios).toHaveLength(8)
+  })
+
+  it('reprova input que o comando não consome e que perdeu o uso', () => {
+    expect(usoQueDiscordaDoComando(comUso('roe_historico_3a', undefined))).toEqual([
+      'roe_historico_3a: o comando não consome, e o uso não diz isso',
+    ])
+  })
+
+  it('reprova input que o comando não consome com uso que não traz a frase', () => {
+    expect(usoQueDiscordaDoComando(comUso('indice_basileia_atual', 'leitura do quadro de capital'))).toEqual([
+      'indice_basileia_atual: o comando não consome, e o uso não diz isso',
+    ])
+  })
+
+  it('reprova input que o comando consome e que declara a frase, inclusive a exigência, que a engine não recebe', () => {
+    for (const campo of ['rwa_atual', 'exigencia_capital_principal']) {
+      expect(usoQueDiscordaDoComando(comUso(campo, `leitura, ${FORA_DO_CALCULO}`)), campo).toEqual([
+        `${campo}: o comando consome, e o uso diz que não entra`,
+      ])
+    }
+  })
+
+  it('uso com outro texto em input que o comando consome não reprova', () => {
+    expect(usoQueDiscordaDoComando(comUso('rwa_atual', 'entra na retenção'))).toEqual([])
   })
 })
 
