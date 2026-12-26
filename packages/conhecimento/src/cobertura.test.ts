@@ -40,11 +40,12 @@ describe('D-136, D-139, itensDeEscopoGeral', () => {
     ).toEqual([])
   })
 
-  it('no conhecimento real são os 14 mecanismos da D-138, e nenhuma heurística', () => {
+  it('no conhecimento real são os 14 mecanismos da D-138 e o M-030 da D-144, e nenhuma heurística', () => {
     const r = itensDeEscopoGeral(lerPasta('mecanismos'), lerPasta('heuristicas'))
     expect(r.map((i) => i.id)).toEqual([
       'M-001', 'M-002', 'M-003', 'M-004', 'M-006', 'M-007', 'M-008',
       'M-009', 'M-011', 'M-012', 'M-013', 'M-014', 'M-018', 'M-020',
+      'M-030',
     ])
     expect(r.every((i) => i.tipo === 'mecanismo')).toBe(true)
     expect(r.find((i) => i.id === 'M-020')).toEqual({

@@ -124,6 +124,7 @@ describe('RF-203, D-136, o levantamento geral com o conhecimento real', () => {
       'mecanismo M-014 taxa_de_desconto null',
       'mecanismo M-018 taxa_de_desconto null',
       'mecanismo M-020 retorno_projetado ddm',
+      'mecanismo M-030 retorno_projetado null',
     ])
     expect(l.camadas_do_ativo).toEqual([
       { camada: 'nota_de_ativo', consultada: true, situacao: SITUACOES_DO_LEVANTAMENTO.nota_de_ativo.vazia, itens: [] },
@@ -424,7 +425,7 @@ describe('o resumo no terminal e o CLI', () => {
       'ativo: XXXX3',
       SEM_PLAYBOOK,
       'playbooks da base: bancos-b3, commodities-b3, seguradoras-b3, transmissao-energia-b3',
-      `itens de escopo geral: 14. ${SITUACOES_DOS_ITENS_GERAIS.com_itens}`,
+      `itens de escopo geral: 15. ${SITUACOES_DOS_ITENS_GERAIS.com_itens}`,
       `  nota_de_ativo, itens: 0. ${SITUACOES_DO_LEVANTAMENTO.nota_de_ativo.vazia}`,
       `  evento, itens: 0. ${SITUACOES_DO_LEVANTAMENTO.evento.vazia}`,
     ])

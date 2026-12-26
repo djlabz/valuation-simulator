@@ -204,6 +204,7 @@ describe('RF-126, a cobertura por camada com o conhecimento real', () => {
       'mecanismo M-014 custo_capital_proprio_ke',
       'mecanismo M-018 custo_capital_proprio_ke',
       'mecanismo M-020 roe_projetado_por_ano',
+      'mecanismo M-030 roe_projetado_por_ano',
     ])
     expect(camadaDe(r, 'playbook').situacao).toBe(SITUACOES.playbook.com_itens)
     expect(camadaDe(r, 'playbook').itens.map(linha)).toEqual([
@@ -579,7 +580,8 @@ describe('RF-101, D-139, base que reprova não é usada', () => {
 
   it('conceito de playbook que nenhum item aponta, a regra nova, também para o cálculo', () => {
     const raiz = raizTemporaria()
-    rmSync(join(raiz, 'conhecimento', 'mecanismos', 'M-020.yaml'))
+    // os dois itens de escopo geral que apontam retorno_projetado (D-138, D-144)
+    for (const id of ['M-020', 'M-030']) rmSync(join(raiz, 'conhecimento', 'mecanismos', `${id}.yaml`))
     const saida = calcular(raiz, EXEMPLO)
     if (saida.ok || saida.erro.erro !== 'conhecimento') throw new Error(JSON.stringify(saida))
     expect(saida.erro.problemas.map((p) => p.mensagem).join('\n')).toContain('RF-102, D-139')
@@ -597,7 +599,7 @@ describe('RF-101, D-139, base que reprova não é usada', () => {
   it('carregarConhecimento lança ErroDeConhecimento e, com a base real, entrega os cinco tipos', () => {
     const c = carregarConhecimento(RAIZ)
     expect(c.playbooks).toHaveLength(4)
-    expect(c.mecanismos).toHaveLength(29)
+    expect(c.mecanismos).toHaveLength(30)
     expect(c.heuristicas).toHaveLength(6)
     expect(c.notas).toHaveLength(1)
     expect(c.eventos).toHaveLength(0)
