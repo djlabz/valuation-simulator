@@ -40,7 +40,10 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    explicativas, releases, formulários entregues à CVM) vêm do usuário, ou de busca que ele
    autorizar. Quando o documento que o `onde_encontrar` aponta primeiro não está entre os
    entregues, diga isso e pergunte se o usuário entrega o documento ou aceita a fonte de
-   conferência que o mesmo texto cita. Não troque de fonte calado.
+   conferência que o mesmo texto cita. Não troque de fonte calado. Antes de pedir, leia o
+   `onde_encontrar` dos campos e o `onde_olhar` das heurísticas ligadas às premissas (passo 7):
+   quando um deles pede relatório de exercício anterior, avise o usuário já neste passo, e não
+   depois.
 5. **Extraia cada fato com procedência:** `documento`, `pagina` e `trecho_original`, este copiado
    do documento como está. Sem os três, o fato não entra (RF-304).
    - `pagina` é a página do arquivo PDF, a que o leitor de PDF mostra. Quando a impressa na folha
@@ -55,20 +58,13 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando a companhia não tem unit.
    - Em `bancos-b3`, dois campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
      líquido dos controladores", e a exigência, em "A exigência de capital principal".
-6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte e data, e é
-   mostrado ao usuário como fato, nunca como escolha sua.
+6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte, data e o nome
+   da coluna ou da série como a fonte publica, e é mostrado ao usuário como fato, nunca como
+   escolha sua. Quando a fonte traz mais de uma taxa para o mesmo título, mostre todas. Quando a
+   data-base dos fatos e a data da consulta forem diferentes, mostre o valor nas duas datas. O
+   arquivo de entrada não tem lugar para fato externo: ele fica na conversa.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
-   peça que ele preencha cada uma. Pode mostrar o `ajuda` do playbook e explicar o mecanismo de
-   cada uma a partir da base (`conhecimento/mecanismos/`, quando houver item para o campo).
-   Em `bancos-b3`, mostre sempre o `ajuda` de `indice_capital_principal_projetado` ao pedir esse
-   campo, como está escrito: o comando aceita a Basileia total no lugar dele, e a retenção sai maior
-   que a certa (D-145). O item
-   se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
-   `conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com
-   `escopo: geral` e sem conceito vale para todo playbook. Item que declara `modelo`, com lista
-   de playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo
-   calculado, quando houver, estão em `conhecimento/notas/`, pelo campo `ativo`. Não pode propor
-   valor.
+   peça que ele preencha cada uma, como diz "As premissas", abaixo. Não pode propor valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4, com o `ativo`, que é o
    ticker. Sem ele o comando não consulta as notas nem os eventos do ativo.
 9. **Rode o comando:**
@@ -91,6 +87,49 @@ problema traz só `conhecimento/`, a posição dentro do que o comando montou, c
 o trecho recusado, sem o `id` inteiro e sem o arquivo: diga essa limitação ao usuário em vez de
 apontar um item. Não atribua o erro ao ticker sem ler o problema. Mostre o erro e pare, sem editar
 a base.
+
+### As premissas
+
+**A ordem.** Peça primeiro `base_nominal_ou_real` e `horizonte_anos`, porque as listas por ano
+dependem deles. As outras seguem a ordem em que o playbook as declara.
+
+**O que mostrar ao pedir cada premissa.** Mostre, como está escrito e citando o `id` de cada item
+(D-146):
+
+- o `ajuda` do campo, quando houver;
+- o texto dos mecanismos de cálculo ligados ao campo, em `conhecimento/mecanismos/`;
+- as heurísticas de leitura ligadas ao campo, em `conhecimento/heuristicas/`.
+
+Isso não é opcional. Em `bancos-b3`, o `ajuda` de `indice_capital_principal_projetado` mostra por
+quê: o comando aceita a Basileia total no lugar do índice de capital principal, e a retenção sai
+maior que a certa (D-145). Os itens que não se ligam a campo nenhum são mostrados uma vez, antes da
+primeira premissa.
+
+O item se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
+`conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com
+`escopo: geral` e sem conceito vale para todo playbook. Item que declara `modelo`, com lista de
+playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo calculado, quando
+houver, estão em `conhecimento/notas/`, pelo campo `ativo`.
+
+**A heurística de leitura.** Além do texto dela, mostre os números que o documento publica no lugar
+que o `onde_olhar` aponta, período a período, cada um com a página. A leitura é do usuário:
+
+- Não responda ao `o_que_verificar` por ele, nem descreva o movimento do número de um período para
+  o outro.
+- Mostre só o que o `onde_olhar` aponta e o documento publica, como publicado. Sem média, sem
+  resumo da série e sem destacar um período.
+- Conta que o documento não publica, como uma razão entre duas linhas, fica com o usuário: diga
+  qual é a conta, em vez de fazer.
+- O número do documento é fato sobre o passado, com procedência. Não o ponha na frase que pede a
+  premissa, nem o ligue ao valor que o usuário vai escolher.
+
+**O ano 1.** São os doze meses seguintes à data-base dos fatos. Vem de duas premissas do arquivo
+`docs/premissas-de-interpretacao-ddm.md`: pela C1, o lucro do ano 1 sai do patrimônio líquido
+informado, que é o da data-base, e pela A2, o ano 1 é descontado inteiro. A A2 está ABERTA. Diga isso
+ao usuário ao pedir as listas por ano.
+
+**A composição.** `composicao_disponivel`, no playbook, descreve o que o app vai oferecer (RF-405).
+O comando recebe o custo de capital próprio pronto, e você não monta o número.
 
 ### A escala do número
 
@@ -146,7 +185,8 @@ soma.**
 1. Mostre ao usuário as duas parcelas, cada uma com o trecho de onde saiu: o adicional, do documento
    do banco, e o mínimo, do art. 6º da Resolução CMN 4.958/2021.
 2. Diga que a exigência é a soma das duas e peça que ele informe o total.
-3. Ponha no campo o total que ele informou, como fração do RWA. A procedência cita as duas fontes:
+3. Ponha no campo o total que ele informou, como fração do RWA. A passagem do percentual para a
+   fração segue "A escala do número". A procedência cita as duas fontes:
 
    | Campo | O que vai |
    |---|---|
@@ -270,7 +310,10 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Em `procedencia`, `pagina` é a página do arquivo PDF, com a impressa junto quando for diferente,
   e `trecho_original` leva o número como impresso e, quando a escala mudou, a frase da escala.
 - `composicao_unit` vai como `null` quando a companhia não tem unit.
-- Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos.
+- Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos. O ano 1 são os
+  doze meses seguintes à data-base dos fatos, como diz "As premissas", na seção 2.
+- Quando o usuário diz que as premissas são de teste, o nome do arquivo de entrada leva "teste". O
+  arquivo não tem campo para essa marca, e o resultado guarda o nome dele em `entrada.arquivo`.
 - O comando recusa campo que o cálculo não consome, campo no grupo errado e campo a mais na raiz.
 - `ativo` é o ticker, na forma da B3, em letras maiúsculas e dígitos, como `BBAS3` ou `TAEE11`
   (D-139). O código do fracionário, com F no fim, não passa: use o do lote padrão. A comparação com a
@@ -286,7 +329,12 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 ## 5. Como mostrar o resultado
 
 O comando grava `analises/<data>-<playbook>-<modelo>-<hash>.resultado.json` e nunca sobrescreve
-um resultado anterior.
+um resultado anterior. `<data>` é a data e a hora em UTC, no formato `AAAAMMDD-HHMMSS`, e não a do
+horário de Brasília, que é a de `data_do_calculo`.
+
+O terminal mostra só o resumo: o arquivo gravado, a integridade, a cobertura por camada, as
+BLOQUEANTES e os limites declarados. O valor por ação e a conta ano a ano não aparecem no terminal:
+estão no arquivo de resultado, no bloco `resultado`. Abra o arquivo.
 
 **Sempre que mostrar o valor por ação** (ou por unit), mostre junto, no mesmo lugar e sem resumir:
 
@@ -296,7 +344,14 @@ um resultado anterior.
    cada uma, e o aviso de que o resultado não é confiável enquanto houver BLOQUEANTE aberta;
 4. cada item de `limites_declarados`, com o `texto` como está escrito (RF-509). São o que a conta não
    conferiu ou não modelou, e valem para todo resultado daquele playbook: não diga que um limite não
-   se aplica a este banco, nem que ele foi conferido por fora.
+   se aplica a este banco, nem que ele foi conferido por fora;
+5. a unidade do valor e a data-base dos fatos, que o arquivo de resultado não traz em campo
+   próprio (D-146). Tire as duas da procedência dos fatos, que o resultado grava em `fatos`: a
+   unidade, da frase da escala no `trecho_original`, e a data-base, do documento e do trecho. Se a
+   procedência não disser, diga que o resultado não informa, em vez de supor. `data_do_calculo` é o
+   dia em que o comando rodou, e não a data-base;
+6. quando o usuário disse que as premissas são de teste, essa informação, com o nome do arquivo de
+   entrada.
 
 E mais:
 
@@ -311,6 +366,14 @@ E mais:
 - Mostre as premissas como **informadas pelo usuário**, e os fatos com a procedência.
 - Ano com `aporte_implicito: true` é ano em que o dividendo calculado saiu negativo. Descreva o
   que aconteceu na conta, sem qualificar o ano.
+- Ano com dividendo maior que o lucro, e `aporte_implicito: false`, é o caso da convenção C7 do
+  arquivo de premissas da `ddm`: o capital exigido do ano ficou menor que o capital principal do
+  início, a retenção saiu negativa e o dividendo saiu maior que o lucro. Descreva isso na conta,
+  citando a C7, sem qualificar o ano.
+- `capital_exigido`, em cada ano, é o índice de capital principal projetado pelo usuário vezes o
+  RWA do fim do ano. Não é a exigência da norma, que é o fato `exigencia_capital_principal`. Diga
+  isso ao mostrar a conta. As regras duras saem só pelo `id`, em `regras_duras_executadas`, sem o
+  que cada uma comparou: a mensagem de cada regra está no playbook.
 - Se o usuário rodar mais de um conjunto de premissas, mostre os resultados lado a lado como
   conjuntos de premissas dele, sem destacar nenhum e sem dizer qual é o mais provável.
 
@@ -325,6 +388,9 @@ aquele cálculo, na ordem geral, playbook, nota de ativo e evento. Mostre as qua
   heurística levam o `id` no nome do arquivo. Nota de ativo e evento podem ter outro nome de
   arquivo, e se acham pelo campo `id` de dentro. Item de tipo `heuristica_do_playbook` está dentro
   do próprio playbook, em `heuristicas_de_leitura`.
+- Mostre o texto inteiro só do item que você ainda não mostrou naquela conversa (D-146). Do que já
+  mostrou, basta o `id` e o campo. Nota de ativo e evento saem sempre inteiros. Se a conversa foi
+  retomada ou resumida, ou se você não tem certeza de que mostrou, o item conta como não mostrado.
 - `campo` é a premissa ou o input a que o item se liga. `null` quer dizer que o item não está
   ligado a um campo, e não que vale para o cálculo inteiro: o alcance é o que o texto do item diz.
   Toda nota de ativo sai com `null`.
