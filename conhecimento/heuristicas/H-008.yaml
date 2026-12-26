@@ -3,7 +3,7 @@ playbooks: [bancos-b3]
 aplica_em: ["relatório trimestral de resultados"]
 onde_olhar: "Relatório trimestral de resultados (o nome varia: Análise do Desempenho no Banco do Brasil, Relatório de Análise Econômica e Financeira no Bradesco, Análise Gerencial da Operação no Itaú): o índice de eficiência, na tabela de destaques ou de indicadores e, em alguns bancos, também na parte de despesas. A fórmula muda de banco para banco e vem no glossário, em nota da tabela ou ao lado do gráfico. Há o índice do trimestre e o acumulado em doze meses."
 o_que_verificar: "Se o índice de eficiência sobe ou cai de um período para o outro, no mesmo banco e na mesma base, de trimestre ou de doze meses."
-por_que_importa: "O índice relaciona as despesas do banco com as receitas: quanto menor ele é, mais da receita sobra depois das despesas, e mais vira lucro. Quando o índice não sobe e o lucro cai, a causa está fora da relação entre despesa e receita, por exemplo no custo de crédito."
+por_que_importa: "O índice relaciona as despesas do banco com as receitas: quanto menor ele é, mais da receita sobra depois das despesas e, com o resto igual, mais vira lucro. Quando o índice não sobe e o lucro cai, a causa pode ser uma receita menor, com a despesa caindo junto, ou algo que o índice não mede, como o custo de crédito."
 severidade: informativo
 confianca: media
 campo_relacionado: roe_projetado_por_ano
