@@ -73,8 +73,11 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    - Tabela que é imagem dentro do PDF segue a regra do gráfico: o `trecho_original` leva o título
      e o rótulo, como impressos, e você diz ao usuário que leu da imagem.
    - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando os documentos entregues
-     não mostram unit (D-148). Diga ao usuário se você leu ou não o estatuto social, que é onde o
-     `onde_encontrar` aponta a composição. Com `null`, o resultado sai só por ação.
+     não mostram unit (D-148). Antes de mandar `null`, pergunte ao usuário, na confirmação dos
+     fatos, se o ticker do cálculo é de unit: não é parada separada. Diga também se você leu ou não
+     o estatuto social, que é onde o `onde_encontrar` aponta a composição. Se ele disser que o
+     ticker é de unit, `null` não vai: a composição vem do estatuto, e documento que falta se pede
+     como no passo 4. Com `null`, o resultado sai só por ação.
    - Em `bancos-b3`, três campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
      líquido dos controladores", a quantidade de ações, em "A quantidade de ações", e a exigência,
      em "A exigência de capital principal".
@@ -208,15 +211,34 @@ saiu.
 
 ### O mesmo número em duas escalas
 
-Quando o mesmo dado está impresso em dois lugares com arredondamentos diferentes, entra o que tem
-mais algarismos (D-148). A regra é fixa: você não escolhe entre os dois.
+Quando o mesmo dado está impresso em dois lugares com arredondamentos diferentes, entra o mais
+preciso (D-148). A regra é fixa: você não escolhe entre os dois.
 
-1. Ponha no campo o que tem mais algarismos, pelo rito de "A escala do número" quando a escala
-   muda. A procedência é a dele.
+**O mais preciso** é o de menor unidade de arredondamento, que é quanto vale o último algarismo
+impresso. Ela se lê assim:
+
+- pela frase da escala de cada lugar: reais antes de mil, mil antes de milhões, milhões antes de
+  bilhões;
+- na mesma escala, pelo número de casas decimais: o de mais casas é o mais preciso.
+
+Contar algarismos não serve. Um número escrito por extenso na unidade, terminado em zeros, tem mais
+algarismos e pode ser o menos preciso.
+
+1. Ponha no campo o mais preciso, pelo rito de "A escala do número" quando a escala muda. A
+   procedência é a dele.
 2. Mostre o outro ao lado, com o lugar de cada um: documento, página e trecho.
 3. Não faça pergunta separada. O usuário confirma os dois juntos, na confirmação da escala. Quando
    o número que entra não muda de escala, os dois são mostrados do mesmo jeito, e ele confirma junto
    dos outros fatos, antes de rodar.
+
+**Empate** é quando não dá para dizer qual dos dois é o mais preciso:
+
+- a unidade de arredondamento é a mesma nos dois; ou
+- a de um deles não está clara, como um número na unidade que termina em zeros, ou um lugar de
+  escala maior com casas decimais que chegam à unidade do outro.
+
+Com a mesma unidade e os mesmos algarismos, é repetição, e entra o do lugar que o `onde_encontrar`
+aponta primeiro. Nos outros casos de empate, mostre os dois e pergunte qual entra.
 
 **O mesmo dado** se reconhece pelo nome da linha, pela data e pelo perímetro impressos, e não por
 os números baterem. Dois números com nome de linha, data ou perímetro diferentes são dois dados,
@@ -232,7 +254,7 @@ e é fechada:
   arredondado por você, nem a diferença entre os dois.
 - Quando os dois números não são o mesmo depois do arredondamento, mostre os dois e pergunte qual
   entra.
-- Com número truncado, empate ou dúvida, pergunte.
+- Com número truncado, empate que não é repetição, ou dúvida, pergunte.
 - Ela é feita por você, na leitura, e não por script: a regra da seção 3 sobre script de conta
   continua inteira.
 
@@ -257,7 +279,8 @@ O campo se preenche por um de três caminhos, nesta ordem.
 **O balanço consolidado pelas normas do Banco Central imprime a linha dos controladores.** Ela
 entra como qualquer fato. A linha dos controladores de outro balanço, como o do IFRS, não é a do
 campo: ela aparece na lista acima e não entra. Se o documento não diz por qual norma o balanço foi
-feito, mostre a linha, diga isso e pergunte ao usuário.
+feito, mostre a linha, diga isso e pergunte ao usuário. Se ele mandar usar a linha, vale o que o
+caminho seguinte diz para a página que não imprime a base.
 
 **Esse balanço não imprime, e um quadro ou uma nota das demonstrações imprime.** Quando um quadro ou
 uma nota fora do balanço traz o patrimônio líquido dos controladores pelas normas do Banco Central,
@@ -278,6 +301,10 @@ caminho quando o próprio quadro ou a própria nota imprime a base contábil e o
 Quando a página não diz a base, ou diz a base e não diz o perímetro, a linha não entra por este
 caminho. Mostre a linha, diga o que a página não imprime, e pergunte ao usuário como ele quer
 seguir. Não ponha a linha no campo sem a resposta dele.
+
+Se ele mandar usar a linha, ela entra com a procedência dela. Diga, na confirmação e junto do
+resultado, que a página não imprime a base, ou o perímetro, e que a linha entrou por decisão do
+usuário. O `trecho_original` continua só com texto copiado do documento: essa frase não vai nele.
 
 **Nenhuma linha assim é impressa.** Quando o balanço consolidado pelas normas do Banco Central
 imprime só o total e a linha dos não controladores, o dos controladores é o total menos essa linha.
@@ -485,8 +512,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
   `pagina` é a página do arquivo PDF, com a impressa junto quando for diferente, ou o nome da aba,
   em anexo em planilha, e `trecho_original` leva o número como impresso, o cabeçalho da coluna com
   a data, quando a tabela tem, e, quando a escala mudou, a frase da escala.
-- `composicao_unit` vai como `null` quando os documentos entregues não mostram unit, e aí o
-  resultado sai só por ação.
+- `composicao_unit` vai como `null` quando os documentos entregues não mostram unit e o usuário,
+  perguntado, não disse que o ticker é de unit. Aí o resultado sai só por ação.
 - Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos. O ano 1 são os
   doze meses seguintes à data-base dos fatos, como diz "As premissas", na seção 2.
 - Quando o usuário diz que as premissas são de teste, o nome do arquivo de entrada leva "teste". O
@@ -540,7 +567,10 @@ estão no arquivo de resultado, no bloco `resultado`. Abra o arquivo.
      não informa, em vez de supor. `data_do_calculo` é o dia em que o comando rodou, e não a
      data-base;
 6. quando o usuário disse que as premissas são de teste, essa informação, com o nome do arquivo de
-   entrada.
+   entrada;
+7. quando a linha do patrimônio líquido entrou por decisão do usuário, de página que não imprime a
+   base ou o perímetro, essa informação, como diz "O patrimônio líquido dos controladores", na
+   seção 2.
 
 E mais:
 
