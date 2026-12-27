@@ -1,0 +1,4 @@
+id: M-038
+playbooks: [commodities-b3]
+campo_relacionado: cambio_normalizado_lp
+texto: "Quando a empresa tem dívida em dólar, a alta do dólar aumenta a dívida em reais no mesmo dia. A receita em dólar também cresce em reais, mas pelo câmbio médio do período, que demora a subir. Nesse intervalo, a dívida líquida sobre o Ebitda, medida em reais, sobe sem que a empresa tenha tomado dívida nova. Com o câmbio mantido, a receita em dólar acompanha a dívida em dólar: dívida e receita na mesma moeda protegem uma à outra."
