@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.12.2
-**Data:** 26 de dezembro de 2026
+**Versão:** 2.12.3
+**Data:** 27 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.12.2:** `commodities-b3` vai para 0.6.0: o input `capex_manutencao` ganha `ajuda`, texto aprovado pelo curador (D-150). A base ganha quatro mecanismos de cálculo ligados a `commodities-b3`, M-037 a M-040. Patch pelo critério da D-078: texto de `ajuda` dentro do playbook, sem estrutura nova de input nem de premissa.
 
 **Alterações desde 2.12.1:** `bancos-b3` vai para 0.11.1, com dois textos aprovados pelo curador depois dos testes de uso com Banco do Brasil e Bradesco (D-148). O `onde_encontrar` de `exigencia_capital_principal` passa a dizer onde cada um dos três bancos conferidos publica o total ou o adicional, e a `ajuda` de `acoes_ex_tesouraria` ganha, no começo, a frase da quantidade de ações que corresponde ao patrimônio líquido informado. Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa. Nenhum requisito muda de texto, e nenhum código de produção muda.
 
@@ -944,7 +946,7 @@ fonte: "Guia de Valuation Setorial, seção 1"
 
 ```yaml
 id: commodities-b3
-versao: 0.5.0
+versao: 0.6.0
 mercado: B3
 nome_exibicao: "Produtoras de Commodities (price takers)"
 
@@ -997,6 +999,7 @@ modos: null
 inputs_obrigatorios:
   - campo: capex_manutencao
     onde_encontrar: "DFC, investimentos; segregar manutenção de expansão"
+    ajuda: "O investimento de manutenção é o que a empresa gasta para manter funcionando o que ela já tem. O investimento em projeto novo é o que ela gasta para crescer: abrir fábrica, comprar terra ou equipamento novo. O de manutenção repõe o que o uso desgasta, e sem ele a produção de hoje não se mantém."
   - campo: divida_liquida
     onde_encontrar: "Balanço e notas de endividamento"
   - campo: ativos_produtivos

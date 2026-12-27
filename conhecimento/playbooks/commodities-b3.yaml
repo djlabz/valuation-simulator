@@ -1,5 +1,5 @@
 id: commodities-b3
-versao: 0.5.0
+versao: 0.6.0
 mercado: B3
 nome_exibicao: "Produtoras de Commodities (price takers)"
 
@@ -52,6 +52,7 @@ modos: null
 inputs_obrigatorios:
   - campo: capex_manutencao
     onde_encontrar: "DFC, investimentos; segregar manutenção de expansão"
+    ajuda: "O investimento de manutenção é o que a empresa gasta para manter funcionando o que ela já tem. O investimento em projeto novo é o que ela gasta para crescer: abrir fábrica, comprar terra ou equipamento novo. O de manutenção repõe o que o uso desgasta, e sem ele a produção de hoje não se mantém."
   - campo: divida_liquida
     onde_encontrar: "Balanço e notas de endividamento"
   - campo: ativos_produtivos
