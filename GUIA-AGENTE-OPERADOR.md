@@ -176,12 +176,37 @@ disse, antes de rodar. Número que o comando devolveu não muda de escala: mostr
 
 `patrimonio_liquido_inicial`, em `bancos-b3`, é o patrimônio líquido dos acionistas controladores, no
 balanço consolidado pelas normas do Banco Central (D-146). O comando aceita qualquer número nesse
-campo, sem aviso: o total, o do balanço em IFRS ou o do quadro de capital. Se os documentos trazem
-mais de um patrimônio líquido, mostre todos ao usuário, cada um com o nome da linha e o trecho.
+campo, sem aviso: o total, o do balanço em IFRS ou o do quadro de capital.
 
-Quando o balanço imprime a linha dos controladores, ela entra como qualquer fato. Quando imprime só
-o total e a linha dos não controladores, o dos controladores é o total menos essa linha. **Você não
-faz essa subtração.**
+Se os documentos trazem mais de um patrimônio líquido, mostre ao usuário os dos balanços, pelas
+normas do Banco Central e em IFRS, e o do quadro de capital, cada um com o nome da linha e o trecho
+(D-148). O do balanço individual entra na lista quando o documento traz, com o nome da coluna. O de
+controlada e o de coligada não entram. O mesmo número repetido em outro quadro, com os mesmos
+algarismos, não precisa ser listado.
+
+O campo se preenche por um de três caminhos, nesta ordem.
+
+**O balanço imprime a linha dos controladores.** Ela entra como qualquer fato.
+
+**O balanço não imprime, e um quadro ou uma nota das demonstrações imprime.** Quando um quadro ou
+uma nota fora do balanço traz o patrimônio líquido dos controladores pelas normas do Banco Central,
+no consolidado, essa linha entra como fato, com a procedência dela (D-148). Só entra por este
+caminho quando o próprio quadro ou a própria nota imprime a base contábil e o perímetro.
+
+1. Mostre ao usuário a linha e o trecho do mesmo quadro ou da mesma nota que diz a base contábil e
+   o perímetro, com o rótulo da base como impresso. Você não troca o rótulo por outro, nem diz que o
+   rótulo impresso quer dizer normas do Banco Central: quem confirma isso é o usuário.
+2. Mostre, ao lado, o total e a linha dos não controladores do balanço, cada um com o trecho. Não
+   confira a linha contra o total menos os não controladores: é conta, e fica com o usuário.
+3. Espere a confirmação do usuário antes de pôr a linha no campo. A procedência é a do quadro ou da
+   nota, e o `trecho_original` leva a linha, o trecho da base e do perímetro e a frase da escala.
+
+Quando a página não diz a base, ou diz a base e não diz o perímetro, a linha não entra por este
+caminho. Mostre a linha, diga o que a página não imprime, e pergunte ao usuário como ele quer
+seguir. Não ponha a linha no campo sem a resposta dele.
+
+**Nenhuma linha assim é impressa.** Quando o balanço imprime só o total e a linha dos não
+controladores, o dos controladores é o total menos essa linha. **Você não faz essa subtração.**
 
 1. Mostre ao usuário as duas linhas, cada uma com o trecho: o total e a participação dos não
    controladores.
