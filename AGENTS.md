@@ -31,7 +31,7 @@ Desde então, sem etapa de engine nova: decisões D-085 a D-120, a manutenção 
 
 Fora dos pacotes: `conhecimento/playbooks/` com os quatro playbooks, só estrutura verificável
 depois do expurgo, `seguradoras-b3` 0.1.0, com o mapa da `ddm` e o grupo opcional do capital disponível, duas ajudas de input aprovadas pelo curador e `multiplos_bloqueados` em `null` (D-142), e `bancos-b3` 0.11.1, com o mapa `campos_da_engine` da `ddm` (D-141) e o grupo do capital disponível, que é o capital principal (D-145), oito ajudas aprovadas pelo curador, cinco de premissa e três de input (D-131, D-145, D-146), o `uso` de três inputs dizendo que não entram no cálculo, conferido contra o comando por teste (D-146), o `onde_encontrar` dos dois inputs de capital principal com texto do curador (D-145), quatro `onde_encontrar` revistos depois do teste de uso com o Itaú (D-146), o `onde_encontrar` de `exigencia_capital_principal` e a `ajuda` de `acoes_ex_tesouraria` revistos depois dos testes de uso com Banco do Brasil e Bradesco (D-148), e o de cinco campos
-conferido em documento de Banco do Brasil e Bradesco (D-129), quatro deles revistos a partir do Itaú (D-130); os quatro playbooks declaram o `conceito` de premissa da D-138, com `commodities-b3` em 0.5.0 e `transmissao-energia-b3` em 0.10.0;
+conferido em documento de Banco do Brasil e Bradesco (D-129), quatro deles revistos a partir do Itaú (D-130); os quatro playbooks declaram o `conceito` de premissa da D-138, com `commodities-b3` em 0.6.0 e `transmissao-energia-b3` em 0.10.0;
 `conhecimento/heuristicas/` com onze heurísticas de leitura, H-001 a H-003 (D-131) e H-007 a H-010 (D-144) de bancos, e H-004 a H-006 (D-143) e H-011 (D-149) de seguradoras;
 `conhecimento/mecanismos/` com 36 mecanismos de cálculo, M-001 a M-036, textos aprovados
 pelo curador (D-112), 15 de escopo geral, os 14 da D-138 e o M-030 (D-144), 7 com lista só de `bancos-b3`, que são M-015, M-016, M-019, M-028, M-029, M-031 e M-032, 9 com lista só de `seguradoras-b3`, que são M-021 a M-027 (D-143), M-035 e M-036 (D-149), e 5 com lista de `bancos-b3` e `seguradoras-b3`, que são M-005, M-010 e M-017 (D-138, D-142), M-033 e M-034 (D-144); `conhecimento/fixtures-invalidas/` com 56 fixtures, contadas em
@@ -136,7 +136,7 @@ modos mínimos (a H-004 daqui é a de transmissão, de antes do expurgo, e não 
 
 ### Documentos
 
-- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.12.2 (D-148), com nome fixo e a versão só no
+- `docs/REQUISITOS-valuation-simulator.md`, fonte de verdade, versão 2.12.3 (D-150), com nome fixo e a versão só no
   cabeçalho (D-119); cópia com outro número no cabeçalho está desatualizada. 117 requisitos funcionais,
   13 não funcionais, e a seção 9 com os quatro playbooks byte a byte iguais aos de
   `conhecimento/playbooks/`, verificado por teste (D-065)
