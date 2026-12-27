@@ -1,6 +1,6 @@
 > # Nota de topo, D-108 e D-109, 22/11/2026
 >
-> **Versão em uso.** transcript-normalizer `v0.8.7`, com o extra `[ingest]`, fixada no
+> **Versão em uso.** transcript-normalizer `v0.8.9`, com o extra `[ingest]`, fixada no
 > `tools/ingest/uv.lock`, e a ingestão segue a última tag publicada (D-109). A nota de 07/10/2026
 > abaixo registra a `v0.8.1` da D-103 e fica como histórico.
 >
@@ -138,7 +138,7 @@ Num projeto cuja regra é que explicação inferida sem verificação não entra
 
 ## 3. A ferramenta
 
-**Desde a D-102,** a biblioteca transcript-normalizer, hoje fixada em `v0.8.7` (D-109; era `v0.8.1` pela D-103), usada só no subcomando `fetch`. Até a D-102 era `tools/baixar-legenda.py`; o comportamento dele está preservado abaixo da seção 3.1, como histórico. Baixa a legenda que a plataforma publica, sem IA em nenhum ponto do caminho.
+**Desde a D-102,** a biblioteca transcript-normalizer, hoje fixada em `v0.8.9` (D-109; era `v0.8.1` pela D-103 e `v0.8.7` até 27/12/2026), usada só no subcomando `fetch`. Até a D-102 era `tools/baixar-legenda.py`; o comportamento dele está preservado abaixo da seção 3.1, como histórico. Baixa a legenda que a plataforma publica, sem IA em nenhum ponto do caminho.
 
 ### 3.1. Comportamento
 
