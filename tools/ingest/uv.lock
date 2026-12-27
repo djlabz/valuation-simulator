@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -883,8 +883,8 @@ wheels = [
 
 [[package]]
 name = "transcript-normalizer"
-version = "0.8.7"
-source = { git = "https://github.com/Tatiwel/transcript-normalizer?rev=v0.8.7#cbb79051f83a57bc33d1ed654cfb9e8f32e31f1d" }
+version = "0.8.9"
+source = { git = "https://github.com/Tatiwel/transcript-normalizer?rev=v0.8.9#91834839483c85e7f673940913c6fa3e93662785" }
 dependencies = [
     { name = "platformdirs" },
     { name = "pyyaml" },
@@ -919,7 +919,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "transcript-normalizer", extras = ["ingest"], git = "https://github.com/Tatiwel/transcript-normalizer?rev=v0.8.7" }]
+requires-dist = [{ name = "transcript-normalizer", extras = ["ingest"], git = "https://github.com/Tatiwel/transcript-normalizer?rev=v0.8.9" }]
 
 [[package]]
 name = "wcwidth"
