@@ -5110,3 +5110,24 @@ pontos novos, mais finos.
 
 **O que muda.** `conhecimento/playbooks/bancos-b3.yaml` e a cópia dele na seção 9 dos requisitos.
 `GUIA-AGENTE-OPERADOR.md`. `AGENTS.md`. Em `tools/calcular/`, só os testes que citam a versão do playbook.
+
+**Acréscimo de 26/12/2026, na revisão da PR 46.** Aprovado pelo curador.
+
+1. No item 3, "o que tem mais algarismos" passa a valer como "o mais preciso": o de menor unidade de
+   arredondamento, pela frase da escala de cada lugar (reais antes de mil, mil antes de milhões) e, na
+   mesma escala, pelo número de casas decimais. Contar algarismos erra quando o número menos preciso
+   está escrito por extenso na unidade.
+2. Empate, no item 3, é quando não dá para dizer qual dos dois é o mais preciso: a unidade de
+   arredondamento é a mesma nos dois, ou a de um deles não está clara, como um número na unidade que
+   termina em zeros. Com a mesma unidade e os mesmos algarismos, é repetição, e entra o do lugar que o
+   `onde_encontrar` aponta primeiro. Nos outros casos de empate, o agente pergunta.
+3. No item 2, quando a página não diz a base ou o perímetro e o usuário manda usar a linha, ela entra
+   com a procedência dela, e o agente diz, na confirmação e junto do resultado, que a página não
+   imprime a base e que a linha entrou por decisão do usuário. O `trecho_original` continua só com
+   texto copiado do documento.
+4. No item 6, antes de mandar `composicao_unit` como `null`, o agente pergunta ao usuário, na
+   confirmação dos fatos, se o ticker do cálculo é de unit. Não é parada separada.
+
+**Motivo.** O item 1 é achado do CodeRabbit na PR 46: R$ 1.200.000.000 tem mais algarismos que R$ 1,24
+bilhão e é o menos preciso. Os itens 2, 3 e 4 fecham três achados baixos da inspeção da PR 46, que
+pediam palavra do curador.
