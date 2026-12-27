@@ -1,5 +1,5 @@
 id: bancos-b3
-versao: 0.11.0
+versao: 0.11.1
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -122,11 +122,12 @@ inputs_obrigatorios:
     onde_encontrar: >-
       Nota explicativa de gerenciamento de capital das demonstrações financeiras ou relatório
       de gerenciamento de riscos e capital (Pilar 3): índice de Capital Principal exigido, com
-      os adicionais incluídos. Alguns bancos publicam esse total, como o Banco do Brasil, na
-      coluna Regulatório do quadro de indicadores. Outros publicam só o adicional, como o
-      Bradesco, na linha ACP total, e o Itaú, na linha do percentual do adicional de Capital
-      Principal. Nesse caso, a exigência é o adicional somado ao mínimo de Capital Principal
-      da Resolução CMN 4.958/2021, art. 6º.
+      os adicionais incluídos. O Banco do Brasil publica esse total na coluna Regulatório do
+      quadro de indicadores da nota explicativa. O Bradesco publica o adicional na linha ACP
+      total da nota explicativa, e o total aparece em gráfico, na parte de Basileia do
+      relatório trimestral. O Itaú publica o adicional, na linha do percentual do adicional
+      de Capital Principal. Quando só o adicional é publicado, a exigência é o adicional
+      somado ao mínimo de Capital Principal da Resolução CMN 4.958/2021, art. 6º.
   - campo: npl_90_e_cobertura
     onde_encontrar: >-
       Relatório trimestral de resultados da companhia (o nome varia: Análise do Desempenho
@@ -153,7 +154,7 @@ inputs_obrigatorios:
          social e Ações em tesouraria.
       3. Composição da unit, quando a companhia tem unit: estatuto social, capítulo
          de emissão de units.
-    ajuda: "O número de ações do cálculo exclui as ações em tesouraria, porque elas não recebem dividendos. A unit é um pacote com mais de uma ação, como preferenciais e ordinárias juntas. O cálculo é feito por ação, e o valor da unit é o valor por ação vezes o número de ações dentro dela."
+    ajuda: "A quantidade de ações é a que corresponde ao patrimônio líquido informado, na mesma data: ação cujo dinheiro já está nesse patrimônio conta, mesmo que ainda não apareça no quadro da CVM. O número de ações do cálculo exclui as ações em tesouraria, porque elas não recebem dividendos. A unit é um pacote com mais de uma ação, como preferenciais e ordinárias juntas. O cálculo é feito por ação, e o valor da unit é o valor por ação vezes o número de ações dentro dela."
 
 premissas_do_usuario:
   - campo: base_nominal_ou_real

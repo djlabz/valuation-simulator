@@ -1,9 +1,11 @@
 # valuation-simulator
 ## Documento de Requisitos Funcionais
 
-**Versão:** 2.12.1
+**Versão:** 2.12.2
 **Data:** 26 de dezembro de 2026
 **Status:** Escopo fechado para v1.
+
+**Alterações desde 2.12.1:** `bancos-b3` vai para 0.11.1, com dois textos aprovados pelo curador depois dos testes de uso com Banco do Brasil e Bradesco (D-148). O `onde_encontrar` de `exigencia_capital_principal` passa a dizer onde cada um dos três bancos conferidos publica o total ou o adicional, e a `ajuda` de `acoes_ex_tesouraria` ganha, no começo, a frase da quantidade de ações que corresponde ao patrimônio líquido informado. Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa. Nenhum requisito muda de texto, e nenhum código de produção muda.
 
 **Alterações desde 2.12.0:** `bancos-b3` vai para 0.11.0, com textos aprovados pelo curador depois do teste de uso com o Itaú (D-146). `patrimonio_liquido_inicial` ganha `ajuda`, que diz que o campo é o patrimônio líquido dos controladores, no balanço consolidado pelas normas do Banco Central, e uma frase no `onde_encontrar`. `roe_projetado_por_ano` e `roe_sustentavel_projetado` ganham `ajuda`. `roe_historico_3a` e `indice_basileia_atual` passam a declarar `uso`, dizendo que não entram no cálculo, e um teste confere o `uso` de cada input de `bancos-b3` contra o que o comando consome. O `onde_encontrar` de `capital_principal_atual`, `rwa_atual` e `roe_historico_3a` é revisto. Patch pelo critério da D-078: conteúdo de playbook dentro do escopo, sem alteração de estrutura. Nenhum requisito muda de texto, e nenhum código de produção muda.
 
@@ -716,7 +718,7 @@ fonte: "Guia de Valuation Setorial, seção 2"
 
 ```yaml
 id: bancos-b3
-versao: 0.11.0
+versao: 0.11.1
 mercado: B3
 nome_exibicao: "Bancos e Serviços Financeiros"
 
@@ -839,11 +841,12 @@ inputs_obrigatorios:
     onde_encontrar: >-
       Nota explicativa de gerenciamento de capital das demonstrações financeiras ou relatório
       de gerenciamento de riscos e capital (Pilar 3): índice de Capital Principal exigido, com
-      os adicionais incluídos. Alguns bancos publicam esse total, como o Banco do Brasil, na
-      coluna Regulatório do quadro de indicadores. Outros publicam só o adicional, como o
-      Bradesco, na linha ACP total, e o Itaú, na linha do percentual do adicional de Capital
-      Principal. Nesse caso, a exigência é o adicional somado ao mínimo de Capital Principal
-      da Resolução CMN 4.958/2021, art. 6º.
+      os adicionais incluídos. O Banco do Brasil publica esse total na coluna Regulatório do
+      quadro de indicadores da nota explicativa. O Bradesco publica o adicional na linha ACP
+      total da nota explicativa, e o total aparece em gráfico, na parte de Basileia do
+      relatório trimestral. O Itaú publica o adicional, na linha do percentual do adicional
+      de Capital Principal. Quando só o adicional é publicado, a exigência é o adicional
+      somado ao mínimo de Capital Principal da Resolução CMN 4.958/2021, art. 6º.
   - campo: npl_90_e_cobertura
     onde_encontrar: >-
       Relatório trimestral de resultados da companhia (o nome varia: Análise do Desempenho
@@ -870,7 +873,7 @@ inputs_obrigatorios:
          social e Ações em tesouraria.
       3. Composição da unit, quando a companhia tem unit: estatuto social, capítulo
          de emissão de units.
-    ajuda: "O número de ações do cálculo exclui as ações em tesouraria, porque elas não recebem dividendos. A unit é um pacote com mais de uma ação, como preferenciais e ordinárias juntas. O cálculo é feito por ação, e o valor da unit é o valor por ação vezes o número de ações dentro dela."
+    ajuda: "A quantidade de ações é a que corresponde ao patrimônio líquido informado, na mesma data: ação cujo dinheiro já está nesse patrimônio conta, mesmo que ainda não apareça no quadro da CVM. O número de ações do cálculo exclui as ações em tesouraria, porque elas não recebem dividendos. A unit é um pacote com mais de uma ação, como preferenciais e ordinárias juntas. O cálculo é feito por ação, e o valor da unit é o valor por ação vezes o número de ações dentro dela."
 
 premissas_do_usuario:
   - campo: base_nominal_ou_real
