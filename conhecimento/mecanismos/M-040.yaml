@@ -1,0 +1,4 @@
+id: M-040
+playbooks: [commodities-b3]
+campo_relacionado: preco_normalizado_lp
+texto: "O custo caixa por unidade é quanto a empresa gasta para produzir cada tonelada ou cada barril. Quem vende commodity não escolhe o preço, e por isso a margem depende do custo: quando o custo sobe e o preço não, a margem cai. Entre empresas que vendem o mesmo produto pelo mesmo preço, a de menor custo caixa tem a maior margem e é a que suporta o preço mais baixo."
