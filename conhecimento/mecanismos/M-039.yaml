@@ -1,4 +1,4 @@
 id: M-039
 playbooks: [commodities-b3]
 campo_relacionado: preco_normalizado_lp
-texto: "O preço de uma commodity sobe e cai com a oferta e a demanda do mundo. Quando a oferta cresce mais do que a demanda, o preço cai para todas as empresas ao mesmo tempo, e o resultado de todas piora. Nesse período, os produtores de maior custo passam a vender com prejuízo, e atravessam o ciclo os de menor custo. O preço de um momento, alto ou baixo, não vale para sempre, e não se sabe de antemão quanto tempo ele dura."
+texto: "O preço de uma commodity sobe e cai com a oferta e a demanda do mundo. Quando a oferta cresce mais do que a demanda, o preço cai para todas as empresas ao mesmo tempo, e, com o custo igual, a margem de todas diminui. Quando o preço fica abaixo do custo de um produtor, ele vende com prejuízo, e isso acontece primeiro com os de maior custo: atravessam o ciclo os de menor custo. O preço de um momento, alto ou baixo, não vale para sempre, e não se sabe de antemão quanto tempo ele dura."
