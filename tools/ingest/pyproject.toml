@@ -11,4 +11,4 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-transcript-normalizer = { git = "https://github.com/Tatiwel/transcript-normalizer", rev = "v0.8.7" }
+transcript-normalizer = { git = "https://github.com/Tatiwel/transcript-normalizer", rev = "v0.8.9" }
