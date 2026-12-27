@@ -5274,3 +5274,8 @@ Não foram abertos: a apresentação institucional do 2T25, os fatos relevantes 
 2. Descartado: comparar o sha256 do arquivo instalado com o do publicado antes da troca. O instalado tinha as duas linhas de controle, e o sha256 não tinha como bater.
 3. A verificação do vídeo de referência compara o `legenda.txt`, que só o `fetch` produz. O que uma versão muda em revisão, em normalização e em pacote de termos não passa por ela. O limite fica declarado e não vira verificação nova, porque o texto normalizado não alimenta a extração (D-091, D-102).
 4. O `tools/ingest/uv.lock` passa o `av` de 18.1.0 para 18.1.1. A 18.1.0 foi retirada do índice do PyPI, com o motivo "Memory corruption (double free) when decoding audio with custom channel layouts. Upgrade to 18.1.1", e a transcrição de arquivo local decodifica áudio. A linha vinha da main, e a subida entra nesta PR porque o lock já estava sendo tocado.
+
+**Acréscimo à D-109, de 27/12/2026, na segunda rodada da revisão da PR 49.** Aprovado pelo curador.
+
+1. O item 3 do acréscimo anterior diz que só o `fetch` produz o `legenda.txt`, e não é assim: o `normalize` também grava o `legenda.txt`, quando converte `.srt` ou `.vtt`, como a própria D-109 diz. O que vale é: a verificação do vídeo de referência compara o `legenda.txt` que o `fetch` grava para o vídeo de referência. O que uma versão muda fora desse caminho, como a conversão de `.srt` ou `.vtt`, a revisão, a normalização e o pacote de termos, não passa por ela.
+2. O mesmo item cita a D-091 e a D-102. Quem diz que o dado extraído de vídeo sai sempre do `legenda.txt`, e nunca do `normalized.txt`, são a D-102 e a D-106. A D-091 fica fora da citação.
