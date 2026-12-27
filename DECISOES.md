@@ -4984,3 +4984,129 @@ de chegar junto com o pedido do valor. Foi a ordem do teste de uso com o Itaú.
 
 **O que muda.** `GUIA-AGENTE-OPERADOR.md` e a linha do guidance nas questões abertas do `AGENTS.md`. A
 questão continua aberta para o app.
+
+### D-148. Os testes de uso com Banco do Brasil e Bradesco acertam o guia do agente operador e o `bancos-b3`: quantidade de ações que corresponde ao patrimônio, linha dos controladores fora do balanço, o mesmo número em duas escalas e esclarecimentos do fluxo (aplica a D-146 e a D-147; revisa os itens 1 e 5 da D-146 e o item 1 da D-147)
+
+**Decisão.** Aprovada pelo curador em 26/12/2026.
+
+1. **A quantidade de ações corresponde ao patrimônio líquido informado:** mesma data-base e mesmo
+   perímetro, o consolidado.
+   - Quando o quadro Composição do Capital do ITR e a nota explicativa de Patrimônio Líquido trazem
+     quantidades diferentes, de total ou de tesouraria, o agente mostra as linhas das duas fontes e o
+     motivo que o documento imprime. Ele não soma nem subtrai linhas.
+   - Ação subscrita cujo dinheiro já está no patrimônio líquido da data-base conta, mesmo que ainda não
+     esteja no quadro. Ação cujo dinheiro ainda não entrou nesse patrimônio não conta. A quantidade que
+     resulta disso é informada pelo usuário, a partir das linhas mostradas.
+   - Quando o documento não permite saber se o dinheiro já está no patrimônio, o agente diz isso e o
+     usuário decide.
+   - Tesouraria: quando a nota separa a do banco e a do consolidado, entra a do consolidado, como fato, e
+     o agente mostra as duas.
+   - A procedência cita todas as linhas usadas, de cada subcampo, com a página de cada uma.
+2. **Linha dos controladores impressa fora do balanço.** Quando as demonstrações da companhia imprimem,
+   em quadro ou nota fora do balanço, o patrimônio líquido dos controladores pelas normas do Banco
+   Central, no consolidado, essa linha entra como fato, com a procedência dela, desde que o próprio
+   quadro ou a própria nota imprima a base contábil e o perímetro. Quando a página não diz a base, a
+   linha não entra por esse caminho: o agente mostra e pergunta. O rótulo da base sai como impresso. O
+   agente mostra essa linha ao lado do total e da linha dos não controladores do balanço, e o usuário
+   confirma. O rito da subtração da D-146, item 1, fica para quando nenhuma linha assim é impressa. O
+   agente mostra os patrimônios líquidos dos balanços, pelas normas do Banco Central e em IFRS, e o do
+   quadro de capital. Repetição do mesmo número em outro quadro não precisa ser listada.
+3. **O mesmo número em duas escalas.** Quando o mesmo dado está impresso em dois lugares com
+   arredondamentos diferentes, entra o que tem mais algarismos. O agente mostra o outro ao lado, com o
+   lugar de cada um, e não faz pergunta separada: o usuário confirma na confirmação da escala. Quando os
+   dois números não são o mesmo depois do arredondamento, o agente mostra os dois e pergunta. Comparar
+   os dois números para saber se são o mesmo dado é a segunda exceção à regra de que o agente não faz
+   conta, ao lado da mudança de escala, e é fechada. A comparação serve só para decidir se o agente
+   pergunta, e o resultado dela não entra no arquivo nem é mostrado como número. O mesmo dado se
+   reconhece pelo nome da linha, pela data e pelo perímetro impressos, e não por os números baterem. Com
+   número truncado, empate ou dúvida, o agente pergunta.
+4. **Zero à direita.** Percentual entra como fração sem os zeros à direita: "8,00%" entra como `0.08`.
+   Isso não é diferença entre o valor e o trecho.
+5. **Textos de `bancos-b3`, aprovados pelo curador.**
+   - `exigencia_capital_principal`, `onde_encontrar`: o trecho depois de "com os adicionais incluídos." passa a "O Banco do Brasil publica esse total na coluna Regulatório do quadro de indicadores da nota explicativa. O Bradesco publica o adicional na linha ACP total da nota explicativa, e o total aparece em gráfico, na parte de Basileia do relatório trimestral. O Itaú publica o adicional, na linha do percentual do adicional de Capital Principal. Quando só o adicional é publicado, a exigência é o adicional somado ao mínimo de Capital Principal da Resolução CMN 4.958/2021, art. 6º."
+   - `acoes_ex_tesouraria`, `ajuda`: frase nova no começo, com o resto igual: "A quantidade de ações é a que corresponde ao patrimônio líquido informado, na mesma data: ação cujo dinheiro já está nesse patrimônio conta, mesmo que ainda não apareça no quadro da CVM."
+6. **Esclarecimentos do guia.**
+   - Playbook e modelo: o agente propõe o playbook pelo ticker e pelos exemplos da detecção, confere os
+     sinais fortes quando tiver os documentos, e a confirmação do usuário pode vir junto com a dos fatos.
+     Quando o playbook habilita mais de um modelo e o comando roda um só, o agente diz isso.
+   - ITR: a "página 1" do playbook é a impressa. Quando a CVM tem mais de uma versão do ITR da mesma
+     data, vale a mais recente, e o agente diz qual usou.
+   - Fonte autorizada que falha ou pede captcha: o agente diz e pergunta ao usuário. Não contorna
+     captcha.
+   - Tabela que é imagem dentro do PDF segue a regra do gráfico: rótulo como impresso, e o agente diz que
+     leu da imagem.
+   - `composicao_unit` vai como `null` quando os documentos entregues não mostram unit. O agente diz se
+     leu ou não o estatuto.
+   - A norma só é conferida no site do Banco Central quando o trecho do art. 6º é usado. Em vigor quer
+     dizer norma não revogada e artigo com o mesmo texto.
+   - Fato externo: o comando não pede nenhum. O agente só busca quando o usuário pede, e pergunta qual
+     série.
+   - Heurística, na etapa dos fatos: o agente mostra os indicadores que o `onde_olhar` e o
+     `o_que_verificar` nomeiam, no corte que eles nomeiam. Série apontada por mais de uma heurística
+     aparece uma vez, com os `id`. A procedência é por tabela ou gráfico, e não por número. Coluna
+     impressa sai como impressa, sem conferência por conta.
+   - Heurística, ao pedir a premissa: o texto dela são o `onde_olhar`, o `o_que_verificar` e o
+     `por_que_importa`, com o `id`.
+   - Nota de ativo: é mostrada antes da primeira premissa, junto dos itens sem campo.
+   - R-101: não tem validador escrito, e por isso não aparece em `regras_duras_executadas`. A lista traz
+     só as regras que rodaram.
+   - Data-base: o `trecho_original` leva o cabeçalho da coluna com a data, quando a tabela tem.
+   - Conta aberta: todo número sai como o comando devolveu. Formatação, só a pedido do usuário, e dita
+     como formatação.
+   - Premissas informadas antes dos fatos: o agente faz a etapa dos fatos do mesmo jeito, mostra o que o
+     guia manda antes de cada premissa e confirma as frações numa parada só. Número que o usuário informa
+     na escala do documento é confirmado uma vez.
+   - `documento`, na procedência: nome da companhia, título do documento e data-base.
+   - Anexo em planilha de um relatório é lido como o PDF, com o nome da aba no lugar da página.
+   - Exigência de capital principal: quando os documentos trazem o total e o adicional, entra o total
+     impresso, com o adicional mostrado ao lado. A soma com o mínimo da norma fica para quando só o
+     adicional é publicado.
+   - O aviso sobre relatório de período anterior vale também para trimestre anterior do mesmo
+     exercício.
+7. **Questões abertas que entram no `AGENTS.md`.**
+   - Três leituras dos agentes operadores que o chat de arquitetura não conferiu em documento, e que por
+     isso não entraram em texto de playbook: o total da exigência em texto no Pilar 3 do Bradesco; a
+     linha "Atribuível ao controlador em BRGAAP" na nota de conciliação das demonstrações em IFRS do
+     Banco do Brasil; e o balanço consolidado do formulário ITR ser o do IFRS, nos dois bancos.
+   - `roe_sustentavel_projetado` continua sem `conceito` e sem mecanismo ligado. É conhecimento, com
+     fluxo próprio.
+   - A procedência de `acoes_ex_tesouraria` é uma só para três subcampos.
+   - O arquivo de premissas da `ddm`, que o guia manda ler, traz números dos bancos conferidos.
+8. **Versões.** `bancos-b3` vai a 0.11.1 e os requisitos vão a 2.12.2. A `ddm` fica em 0.3.0. Nenhum
+   código de produção muda, e o valor do exemplo sintético não muda.
+
+**Motivo.** Em 26/12/2026, depois da D-146 e da D-147, dois agentes operadores calcularam o Banco do
+Brasil e o Bradesco com documentos do 3T26, seguindo só o guia, com premissas de teste. Os dois cálculos
+saíram certos: o chat de arquitetura rodou as mesmas entradas e os valores bateram em todas as casas. Os
+pontos graves do teste do Itaú não voltaram: os campos pedidos, o rito do patrimônio dos controladores, a
+linha certa do Pilar 3, a escala e os números das heurísticas antes das premissas. Cada diário trouxe 37
+pontos novos, mais finos.
+- No Bradesco, o quadro do ITR de 30/09/2026 traz 10.592.012.028 ações, e a nota 27 traz mais 604.852.753
+  de um aumento de capital homologado em 08/10/2026. O patrimônio de 30/09/2026 já inclui R$ 9.720.055 mil
+  desse aumento, e não inclui as sobras, leiloadas em 02/10/2026. Com as premissas de teste, usar a
+  quantidade do quadro deixa o valor por ação 5,6% maior, sem nenhum erro na tela. Conferido pelo chat no
+  Relatório de Análise Econômica e Financeira do 3T26, páginas 52, 64, 121 e 122.
+- No Banco do Brasil, a nota 23 traz 21.813.262 ações em tesouraria no banco e 21.911.376 no consolidado,
+  que inclui ações em poder de duas controladas. Conferido pelo chat nas demonstrações do 3T26.
+- O Bradesco imprime o total da exigência, 8,00%, em gráfico na página 23 do mesmo relatório, e o
+  playbook dizia que ele publica só o adicional.
+- A regra de perguntar a cada número impresso em duas escalas gerou duas perguntas no Banco do Brasil e
+  três no Bradesco, sem decisão nenhuma dentro delas.
+
+**Descartado.**
+- Sempre a quantidade do quadro do ITR: deixa fora ação cujo dinheiro já está no patrimônio.
+- Sempre a quantidade depois do aumento inteiro: põe dentro ação cujo dinheiro ainda não entrou.
+- O agente fazer a conta das ações: soma e subtração ficam com o usuário (D-146).
+- Mudar o `onde_encontrar` de `acoes_ex_tesouraria`: o mesmo texto está em `seguradoras-b3`. A regra vai
+  na `ajuda` e no guia.
+- Citar no playbook o total do Bradesco no Pilar 3 e a linha do Banco do Brasil em IFRS: o chat não abriu
+  esses documentos.
+- Deixar o agente escolher livremente entre os dois arredondamentos: a regra fixa, o de mais algarismos,
+  com o outro à vista, não deixa escolha.
+- Mudar texto de heurística, ligar item a `roe_sustentavel_projetado` ou mexer no formato do resultado:
+  conhecimento e código, com fluxo próprio.
+- Versão 0.12.0 do playbook: os dois textos mudam campo que já existe, sem atributo novo, e a prática do
+  projeto para isso é patch.
+
+**O que muda.** `conhecimento/playbooks/bancos-b3.yaml` e a cópia dele na seção 9 dos requisitos.
+`GUIA-AGENTE-OPERADOR.md`. `AGENTS.md`. Em `tools/calcular/`, só os testes que citam a versão do playbook.
