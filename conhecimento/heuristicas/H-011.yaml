@@ -1,0 +1,9 @@
+id: H-011
+playbooks: [seguradoras-b3]
+aplica_em: ["relatório mensal com dados da Susep"]
+onde_olhar: "Relatório mensal que o grupo publica no site de relações com investidores, feito com os dados públicos da Susep e divulgado cerca de dois meses depois do mês a que se refere (na Porto Seguro, o Reporte Setorial Mensal - SUSEP; na Caixa Seguridade, o Desempenho Mensal SUSEP; na BB Seguridade, o informativo mensal de desempenho): prêmios por ramo, no mês e no acumulado do ano, do grupo e do mercado sem o grupo. Parte dos relatórios traz também a sinistralidade e o comissionamento por ramo. O relatório soma as companhias do grupo que ele mesmo lista, e os números seguem o padrão contábil da Susep, que o próprio relatório avisa que pode divergir do relatório trimestral."
+o_que_verificar: "Se os prêmios de cada ramo sobem ou caem no grupo e no mercado sem o grupo, no mês e no acumulado do ano, e, quando o relatório traz, se a sinistralidade e o comissionamento sobem ou caem."
+por_que_importa: "O relatório mensal sai antes do trimestral e mostra para onde vão o prêmio e a sinistralidade. Quando o ramo cai no grupo e também no mercado, a queda é do ramo, e quando cai só no grupo, é do grupo. O número é do grupo e está em outro padrão contábil, e o cálculo é de uma companhia só: ele mostra a direção, e não o valor que entra na projeção do ROE."
+severidade: informativo
+confianca: media
+campo_relacionado: roe_projetado_por_ano
