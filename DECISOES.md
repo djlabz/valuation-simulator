@@ -5131,3 +5131,75 @@ pontos novos, mais finos.
 **Motivo.** O item 1 é achado do CodeRabbit na PR 46: R$ 1.200.000.000 tem mais algarismos que R$ 1,24
 bilhão e é o menos preciso. Os itens 2, 3 e 4 fecham três achados baixos da inspeção da PR 46, que
 pediam palavra do curador.
+
+## Sessão de 27/12/2026
+
+### D-149. O vídeo de seguradoras de julho: três itens de conhecimento com texto aprovado, o relatório mensal com dados da Susep como documento de heurística, e a conferência do que mudou em vídeo com meses de idade (aplica a D-112, a D-117, a D-137, a D-143 e a D-144)
+
+**Decisão.** Os três textos foram aprovados pelo curador em 27/12/2026, item por item (D-112).
+
+1. **Os três itens**, do vídeo Bq06JkjOzN8, com os itens do inventário de origem:
+
+   | Item | Forma | Onde entra | Origem |
+   |---|---|---|---|
+   | H-011 | heurística | `seguradoras-b3`, `roe_projetado_por_ano` | I-001, I-010, I-011, I-013, I-020, I-024, I-034, I-035, I-043, I-046, I-060, com apoio de I-045 |
+   | M-035 | mecanismo | `seguradoras-b3`, `roe_projetado_por_ano` | I-027, I-042 |
+   | M-036 | mecanismo | `seguradoras-b3`, `roe_projetado_por_ano` | I-031, I-033, com apoio de I-038 |
+
+2. **O que não vem da fala (item 3 da D-144).**
+   - Na H-011 vêm dos documentos: o padrão contábil da Susep, a soma das companhias do grupo, o fato
+     de só parte dos relatórios trazer sinistralidade e comissionamento, e o nome de cada relatório.
+     A fala diz que três relatórios mensais consolidam o trimestral. Os três documentos dizem que a
+     base contábil é outra, e o texto segue os documentos.
+   - No M-036, "com o resto igual" é condição tirada da conta, como no M-025.
+   - No M-035 nada vem de fora da fala. Ficam fora o nome das companhias, a palavra "obrigatório",
+     que não foi conferida, e o contraste com o seguro de automóvel, que a fala dá sem número.
+3. **`aplica_em` ganha um documento novo**, "relatório mensal com dados da Susep". O campo é texto
+   livre, e o schema não muda.
+4. **Vídeo com meses de idade.** O relatório de candidatos ganha uma seção com o que mudou desde a
+   publicação do vídeo: regra, tributo e documento. Cada ponto diz se foi lido em documento ou em
+   página de notícia. Número do período, cotação e projeção vencem por natureza e já não entravam.
+5. **A edição da BB Seguridade.** O informativo aberto na conferência é de outubro/2024. Antes do
+   commit da H-011, a edição mais recente é aberta. Se o nome ou a estrutura forem diferentes do
+   texto aprovado, a H-011 volta ao curador, e os dois mecanismos seguem.
+6. **Guardados deste vídeo**, que não entram e ficam registrados:
+   - cinco características de empresa (o ramo principal de BBSE3, CXSE3 e PSSA3): seriam candidatas
+     a nota de ativo (D-137), e as três são holdings, que o comando não calcula (D-133);
+   - a queda das contribuições de previdência depois do IOF: circunstância com data, sem mecanismo
+     dito na fala;
+   - quem comprou com o P/L mais alto da história da empresa teve retorno menor: critério de preço
+     de compra (RP-001, D-113);
+   - comparar empresas do mesmo setor para montar a carteira: critério de carteira (RP-002);
+   - o valuation comparativo por P/L fica sem forma de saída, como material para a decisão sobre
+     `multiplos_bloqueados` de `seguradoras-b3`, que está em `null` (D-142).
+
+**Conferência nos documentos**, feita pelo chat de arquitetura em 27/12/2026, sem conferência às
+cegas por outra IA:
+
+- Porto Seguro, Reporte Setorial Mensal - SUSEP, julho/2026, sha256
+  `0045926d77234b9281287ecc70362a4074fe576d037236e8e27676bd45b68e64`: prêmio direto, prêmio ganho,
+  sinistralidade e comissionamento por segmento, do grupo e do Mercado Ex-Porto, no mês e no
+  acumulado; quatro companhias listadas; aviso do padrão contábil da Susep na página 2;
+- Caixa Seguridade, Desempenho Mensal SUSEP, abril/2026, sha256
+  `1c73715292c238e639b15b5a92e26ea402b98466163fb0a357cd30996f0b0faa`: prêmio emitido e
+  sinistralidade por ramo, da companhia e do mercado sem ela, sem comissionamento; o texto que liga
+  o prêmio do habitacional à carteira de crédito imobiliário da Caixa, na página 3; aviso do padrão
+  contábil na página 5;
+- BB Seguridade, Informativo Mensal, Dados Susep, outubro/2024, sha256
+  `3c7d56d423e63f9e8ad8c96db8fedf67d248626ec9abefb703e1be02cda6b30e`: prêmio emitido por ramo,
+  contribuições, reservas e arrecadação, da companhia e do Mercado Ex-BBSE, sem sinistralidade e
+  sem comissionamento; aviso do padrão contábil na página 3.
+
+A edição de maio/2026, que o vídeo mostra, não foi lida em nenhuma das três.
+
+**Motivo.** A base tinha três heurísticas de seguradoras, todas sobre o relatório trimestral, e
+nenhum item sobre o relatório mensal, o canal de venda pelo banco ou o comissionamento. O vídeo tem
+cinco meses, e o curador pediu que se conferisse o que mudou: os relatórios continuam publicados, e
+a regra de IOF citada na fala pode mudar em 2027, o que confirmou tratar tributo como circunstância
+com data, e não como mecanismo.
+
+**Descartado.** Pôr o relatório mensal como `onde_encontrar`: ele não é fonte de nenhum input do
+playbook (D-143). Nomear Banco do Brasil e Caixa no M-035: nenhum mecanismo da base nomeia companhia.
+Registrar o IOF como evento: evento se liga a um ativo do cálculo, e as três são holdings.
+
+**Versões.** Nenhum playbook, schema, regra ou requisito muda. `seguradoras-b3` fica em 0.1.0.
