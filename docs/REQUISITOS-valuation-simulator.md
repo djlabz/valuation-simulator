@@ -5,7 +5,7 @@
 **Data:** 27 de dezembro de 2026
 **Status:** Escopo fechado para v1.
 
-**Alterações desde 2.12.2:** `commodities-b3` vai para 0.6.0: o input `capex_manutencao` ganha `ajuda`, texto aprovado pelo curador (D-150). A base ganha quatro mecanismos de cálculo ligados a `commodities-b3`, M-037 a M-040. Patch pelo critério da D-078: texto de `ajuda` dentro do playbook, sem estrutura nova de input nem de premissa.
+**Alterações desde 2.12.2:** `commodities-b3` vai para 0.6.0: o input `capex_manutencao` ganha `ajuda`, texto aprovado pelo curador (D-150). A base ganha três mecanismos de cálculo ligados a `commodities-b3`, M-037, M-039 e M-040. Patch pelo critério da D-078: texto de `ajuda` dentro do playbook, sem estrutura nova de input nem de premissa.
 
 **Alterações desde 2.12.1:** `bancos-b3` vai para 0.11.1, com dois textos aprovados pelo curador depois dos testes de uso com Banco do Brasil e Bradesco (D-148). O `onde_encontrar` de `exigencia_capital_principal` passa a dizer onde cada um dos três bancos conferidos publica o total ou o adicional, e a `ajuda` de `acoes_ex_tesouraria` ganha, no começo, a frase da quantidade de ações que corresponde ao patrimônio líquido informado. Patch pelo critério da D-078: texto de campo dentro do escopo, sem tipo novo de item, sem estrutura nova de input nem de premissa. Nenhum requisito muda de texto, e nenhum código de produção muda.
 
