@@ -49,10 +49,11 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
      for diferente, vai junto, dita como impressa.
    - Valor entra em reais e quantidade em unidades. Quando o documento traz o número em outra
      escala, ou o dado é percentual, siga "A escala do número", abaixo.
-   - Percentual entra com os algarismos que o documento imprime, sem refazer arredondamento.
-   - Se o mesmo dado, percentual ou valor, aparece com outro arredondamento ou em outra escala em
-     outro quadro ou em outro documento, mostre os trechos e pergunte ao usuário qual entra. Não
-     escolha o mais redondo nem o mais detalhado por conta própria.
+   - Percentual entra com os algarismos que o documento imprime, sem refazer arredondamento, e sem
+     os zeros à direita: "8,00%" entra como `0.08` (D-148).
+   - Se o mesmo dado, percentual ou valor, está impresso em dois lugares com arredondamentos
+     diferentes, em outro quadro ou em outro documento, siga "O mesmo número em duas escalas",
+     abaixo. A regra é fixa, e a escolha não é sua.
    - Número que só existe em gráfico: o `trecho_original` leva o título do gráfico e o rótulo, como
      impressos, e você diz ao usuário que o número veio de gráfico. Número sem rótulo impresso,
      estimado pela altura da barra ou pela posição na linha, não é fato e não entra.
@@ -161,9 +162,10 @@ O `trecho_original` leva o número como impresso e a frase da escala.
 
 Mudar de escala é deslocar a vírgula ou acrescentar zeros, sem trocar nenhum algarismo, e vale também
 para o percentual escrito como fração: o percentual como impresso vai ao lado da fração, e o usuário
-confirma do mesmo jeito. Qualquer outra operação continua proibida. Converter moeda, anualizar um
-trimestre, somar ou subtrair linhas, arredondar e completar algarismo que o documento não imprime
-são outras operações, e não mudança de escala.
+confirma do mesmo jeito. Zero à direita que o percentual imprime não vai na fração: "8,00%" entra
+como `0.08`, e isso não é diferença entre o valor e o trecho (D-148). Qualquer outra operação
+continua proibida. Converter moeda, anualizar um trimestre, somar ou subtrair linhas, arredondar e
+completar algarismo que o documento não imprime são outras operações, e não mudança de escala.
 
 Se o cabeçalho não diz a escala, ou diz uma e o número parece estar em outra, não suponha: mostre o
 trecho e pergunte ao usuário.
@@ -171,6 +173,36 @@ trecho e pergunte ao usuário.
 O rito vale para número que entra no arquivo de entrada, e para mais nada. Premissa que o usuário
 informa em percentual também passa por ele: mostre a fração que vai no arquivo ao lado do que ele
 disse, antes de rodar. Número que o comando devolveu não muda de escala: mostre como saiu.
+
+### O mesmo número em duas escalas
+
+Quando o mesmo dado está impresso em dois lugares com arredondamentos diferentes, entra o que tem
+mais algarismos (D-148). A regra é fixa: você não escolhe entre os dois.
+
+1. Ponha no campo o que tem mais algarismos, pelo rito de "A escala do número" quando a escala
+   muda. A procedência é a dele.
+2. Mostre o outro ao lado, com o lugar de cada um: documento, página e trecho.
+3. Não faça pergunta separada. O usuário confirma os dois juntos, na confirmação da escala.
+
+**O mesmo dado** se reconhece pelo nome da linha, pela data e pelo perímetro impressos, e não por
+os números baterem. Dois números com nome de linha, data ou perímetro diferentes são dois dados,
+mesmo que arredondem para o mesmo número: mostre os dois e pergunte.
+
+**A comparação.** Para saber se os dois números são o mesmo depois do arredondamento, você compara
+um com o outro. É a segunda exceção à regra de que você não faz conta, ao lado da mudança de escala,
+e é fechada:
+
+- Serve só para decidir se você pergunta.
+- O resultado dela não entra no arquivo nem é mostrado como número. Você não mostra número
+  arredondado por você, nem a diferença entre os dois.
+- Quando os dois números não são o mesmo depois do arredondamento, mostre os dois e pergunte qual
+  entra.
+- Com número truncado, empate ou dúvida, pergunte.
+- Ela é feita por você, na leitura, e não por script: a regra da seção 3 sobre script de conta
+  continua inteira.
+
+O rito vale para número que entra no arquivo de entrada. Número que uma heurística aponta sai como
+publicado em cada lugar, como diz "Os números que as heurísticas apontam".
 
 ### O patrimônio líquido dos controladores
 
@@ -182,7 +214,8 @@ Se os documentos trazem mais de um patrimônio líquido, mostre ao usuário os d
 normas do Banco Central e em IFRS, e o do quadro de capital, cada um com o nome da linha e o trecho
 (D-148). O do balanço individual entra na lista quando o documento traz, com o nome da coluna. O de
 controlada e o de coligada não entram. O mesmo número repetido em outro quadro, com os mesmos
-algarismos, não precisa ser listado.
+algarismos, não precisa ser listado. Com outro arredondamento, ele aparece uma vez, pelo rito de "O
+mesmo número em duas escalas".
 
 O campo se preenche por um de três caminhos, nesta ordem.
 
@@ -322,6 +355,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
   página. Se precisar instalar ferramenta para ler, instale fora do projeto e diga ao usuário.
 - Mudar a escala de um número que entra no arquivo de entrada, pelo rito de "A escala do número",
   na seção 2.
+- Comparar dois números impressos do mesmo dado, só para decidir se pergunta, pelo rito de "O mesmo
+  número em duas escalas", na seção 2.
 - Consultar a busca de normas do Banco Central para conferir o trecho do art. 6º da Resolução CMN
   4.958/2021, sem pedir autorização ao usuário, como diz "A exigência de capital principal".
 - Rodar `bun install --frozen-lockfile`, `bun run calcular`, `bun run levantamento` e
@@ -340,7 +375,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - **Calcular de cabeça**, nem parte da conta, nem conferência "por fora". Isso inclui upside,
   diferença para a cotação, média entre cenários e qualquer outro número que o comando não
   devolveu. Soma, subtração e razão entre números do documento também são conta, e ficam com o
-  usuário. A única exceção é a mudança de escala, com o rito da seção 2.
+  usuário. As exceções são duas, e fechadas, cada uma com o rito da seção 2: a mudança de escala e
+  a comparação de "O mesmo número em duas escalas", que serve só para decidir se você pergunta.
 - **Escrever script que faz conta com número do documento, ou importar engine**, inclusive pelo
   caminho do arquivo. Script que soma, converte, arredonda ou compara números é script de conta,
   mesmo quando também lê o documento. O cálculo passa só pelo comando, que roda os validadores de
@@ -389,7 +425,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Valor financeiro vai **entre aspas**, como texto decimal, nunca como número JSON sem aspas.
   Contagem, como `horizonte_anos`, vai como número.
 - Percentual vai como fração decimal, com a vírgula duas casas à esquerda e os mesmos algarismos
-  do documento, e o comando não converte. É mudança de escala, com o rito da seção 2.
+  do documento, sem os zeros à direita, e o comando não converte. É mudança de escala, com o rito
+  da seção 2.
 - Valor vai em reais e quantidade em unidades. Em `bancos-b3`, patrimônio líquido, capital
   principal e RWA vão os três em reais, e o valor por ação sai em reais por ação. O comando não
   confere a unidade: é a confirmação da escala pelo usuário que segura isso.
@@ -442,8 +479,9 @@ estão no arquivo de resultado, no bloco `resultado`. Abra o arquivo.
      controladores, por subtração, a exigência, por soma, e a quantidade de ações, pelo rito de "A
      quantidade de ações", não bate com nenhuma das linhas do trecho, e isso não é divergência.
      Diga que o valor foi informado pelo usuário a partir das linhas do trecho.
-   - Fora desse caso, se o `valor` de um fato não bate com o trecho pelo rito da escala, diga isso,
-     em vez de afirmar a unidade.
+   - Zero à direita que o percentual do trecho imprime e a fração não leva não é divergência.
+   - Fora desses casos, se o `valor` de um fato não bate com o trecho pelo rito da escala, diga
+     isso, em vez de afirmar a unidade.
    - A data-base sai do documento e do trecho. Se a procedência não disser, diga que o resultado
      não informa, em vez de supor. `data_do_calculo` é o dia em que o comando rodou, e não a
      data-base;
