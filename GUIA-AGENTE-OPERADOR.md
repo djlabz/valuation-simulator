@@ -57,8 +57,9 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
      impressos, e você diz ao usuário que o número veio de gráfico. Número sem rótulo impresso,
      estimado pela altura da barra ou pela posição na linha, não é fato e não entra.
    - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando a companhia não tem unit.
-   - Em `bancos-b3`, dois campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
-     líquido dos controladores", e a exigência, em "A exigência de capital principal".
+   - Em `bancos-b3`, três campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
+     líquido dos controladores", a quantidade de ações, em "A quantidade de ações", e a exigência,
+     em "A exigência de capital principal".
    - Os números que as heurísticas de leitura apontam são mostrados neste passo, e não no das
      premissas (D-147). Siga "Os números que as heurísticas apontam", abaixo.
 6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte, data e o nome
@@ -193,6 +194,44 @@ faz essa subtração.**
    | `documento` | o documento do balanço |
    | `pagina` | a página de cada uma das duas linhas |
    | `trecho_original` | as duas linhas, cada uma copiada como está, e a frase da escala |
+
+### A quantidade de ações
+
+`acoes_ex_tesouraria`, em `bancos-b3`, é a quantidade de ações que corresponde ao patrimônio líquido
+informado: a mesma data-base e o mesmo perímetro, o consolidado (D-148). O comando não confere a
+quantidade contra o patrimônio, e aceita qualquer uma, sem aviso.
+
+O `onde_encontrar` do campo aponta o quadro Composição do Capital do ITR ou do DFP e, para
+conferência, a nota explicativa de Patrimônio Líquido. Leia os dois, e confira a data de cada um
+contra a data-base do patrimônio líquido. Se um deles é de outra data, diga isso ao usuário.
+
+Quando o quadro e a nota trazem as mesmas quantidades, de total e de tesouraria, o campo entra
+como qualquer fato. Quando trazem quantidades diferentes, de total ou de tesouraria:
+
+1. Mostre ao usuário as linhas das duas fontes, cada uma com o trecho e a página, e o motivo da
+   diferença que o documento imprime, copiado como está. Se o documento não imprime o motivo, diga
+   isso. **Você não soma nem subtrai linhas.**
+2. **Total.** Ação subscrita cujo dinheiro já está no patrimônio líquido da data-base conta, mesmo
+   que ainda não esteja no quadro. Ação cujo dinheiro ainda não entrou nesse patrimônio não conta.
+   - Mostre o trecho em que o documento diz o que já entrou no patrimônio da data-base. Quem diz
+     isso é o documento, e não você: sem trecho, vale o passo 3.
+   - Diga a regra e peça que o usuário informe a quantidade, a partir das linhas mostradas. Você
+     não informa a quantidade, nem aponta qual das linhas é a certa.
+   - A regra vale ação por ação. Quando o documento diz que parte do dinheiro entrou e parte não,
+     mostre as linhas de cada parte.
+3. Quando o documento não permite saber se o dinheiro já está no patrimônio, diga isso ao usuário,
+   e é ele quem decide a quantidade.
+4. **Tesouraria.** Quando a nota separa as ações em tesouraria do banco e as do consolidado, entra
+   a do consolidado, como fato, e você mostra as duas. Nesse caso a fonte do fato é a nota, e não o
+   quadro, e você diz isso ao usuário. Quando a nota não separa e a quantidade dela é diferente da
+   do quadro, mostre as duas linhas e pergunte qual entra.
+5. A procedência cita todas as linhas usadas, de cada subcampo, com a página de cada uma:
+
+   | Campo | O que vai |
+   |---|---|
+   | `documento` | cada documento usado |
+   | `pagina` | a página de cada linha, com o nome do subcampo a que ela serve |
+   | `trecho_original` | as linhas de cada subcampo, cada uma copiada como está, com o nome do subcampo antes, e a frase da escala, quando houver |
 
 ### A exigência de capital principal
 
@@ -374,10 +413,10 @@ estão no arquivo de resultado, no bloco `resultado`. Abra o arquivo.
    - Confira a unidade por dimensão, e não entre todos os fatos. Em `bancos-b3`, patrimônio
      líquido, capital principal e RWA vão em reais, e a quantidade de ações, em unidades. A
      exigência de capital principal é fração do RWA e não tem unidade: não a compare com as outras.
-   - Fato que o usuário informou a partir de duas linhas, como o patrimônio líquido dos
-     controladores, por subtração, e a exigência, por soma, não bate com nenhuma das duas linhas do
-     trecho, e isso não é divergência. Diga que o valor foi informado pelo usuário a partir das
-     duas linhas.
+   - Fato que o usuário informou a partir de mais de uma linha, como o patrimônio líquido dos
+     controladores, por subtração, a exigência, por soma, e a quantidade de ações, pelo rito de "A
+     quantidade de ações", não bate com nenhuma das linhas do trecho, e isso não é divergência.
+     Diga que o valor foi informado pelo usuário a partir das linhas do trecho.
    - Fora desse caso, se o `valor` de um fato não bate com o trecho pelo rito da escala, diga isso,
      em vez de afirmar a unidade.
    - A data-base sai do documento e do trecho. Se a procedência não disser, diga que o resultado
