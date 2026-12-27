@@ -5210,3 +5210,52 @@ Registrar o IOF como evento: evento se liga a um ativo do cálculo, e as três s
 2. Na H-011, a primeira frase do `por_que_importa` passa a ser "O relatório mensal sai antes do trimestral e mostra para onde vai o prêmio e, quando o relatório traz, a sinistralidade." O bloco é lido sozinho no alerta, e nem todo relatório traz sinistralidade, como o `onde_olhar` já dizia.
 3. A revisão automática da PR apontou que a H-011 não declara `fonte`, e a RF-106 manda preencher o campo quando a heurística se apoia em documento da companhia. O apontamento vale para as onze heurísticas da base, que nomeiam relatório de companhia no `onde_olhar` sem `fonte`. Não se corrige uma só: fica como questão aberta no `AGENTS.md`, para decisão própria.
 4. O inventário e o relatório de candidatos do vídeo foram feitos pelo chat de arquitetura e ficam em `ingest/runs/Bq06JkjOzN8/`, fora do versionamento (D-117), com sha256 `20ee71044ff270c2e3d21f34d3be817a05032d3b4a84b0b29ed606ed0858d14e` e `548b9a8820adececd4a742a8fc6909dbfbd00657fd23867b9ab02197c1d5349a`.
+
+### D-150. Os cinco vídeos da Klabin: quatro mecanismos de cálculo de `commodities-b3` e a `ajuda` de `capex_manutencao`, com texto aprovado; as heurísticas esperam conferência em segunda companhia, e a Klabin não é decidida como ativo do playbook (aplica a D-112, a D-117, a D-137, a D-143, a D-144 e a D-149; RNF-013, RF-121)
+
+**Decisão.** O curador escolheu cinco vídeos do canal Geração Dividendos sobre a Klabin, de 10/09/2025 a 14/12/2026 (runs VDPGTyFcfFE, 8bnEftcy0MU, n705Lgn1fA8, OuhJIzzI554 e Z7W370hrnCY). O chat de arquitetura fez o inventário e o relatório de candidatos de cada um e uma consolidação, em 27/12/2026. O vídeo OuhJIzzI554 trata de opções e não rendeu candidato.
+
+1. **Os cinco itens**, com texto aprovado pelo curador em 27/12/2026 (D-112):
+
+   | Item | Forma | Onde entra | Origem |
+   |---|---|---|---|
+   | M-037 | mecanismo | `commodities-b3`, `cambio_normalizado_lp` | n705Lgn1fA8 I-009; Z7W370hrnCY I-033; 8bnEftcy0MU I-008 |
+   | M-038 | mecanismo | `commodities-b3`, `cambio_normalizado_lp` | Z7W370hrnCY I-044; VDPGTyFcfFE I-020 |
+   | M-039 | mecanismo | `commodities-b3`, `preco_normalizado_lp` | Z7W370hrnCY I-039 e I-041; n705Lgn1fA8 I-019; VDPGTyFcfFE I-014 |
+   | M-040 | mecanismo | `commodities-b3`, `preco_normalizado_lp` | 8bnEftcy0MU I-018 e I-011 |
+   | `ajuda` de `capex_manutencao` | explicação de campo | `commodities-b3`, input | Z7W370hrnCY I-011; 8bnEftcy0MU I-031 |
+
+2. **O que não vem da fala (item 3 da D-144).**
+   - No M-037, "a maior parte do custo": a fala diz que o custo é todo em real, e o Release de Resultados 4T25 da Klabin cita contratos em dólar nas despesas. A parte do custo em real não foi achada em documento.
+   - No M-038, "com o câmbio mantido" é condição tirada da conta, como no M-036.
+   - No M-039, a frase dos produtores de maior custo vem de fala que cita pesquisa de um banco, de segunda mão, e entra sem o percentual.
+   - No M-040 e na `ajuda`, nada vem de fora da fala.
+3. **Texto de setor.** Os cinco textos não nomeiam companhia nem levam número. Tudo foi dito sobre uma companhia só, por um autor só, e o que sustenta os textos é a conferência no documento, e não a repetição do autor (D-144).
+4. **As heurísticas ficam para depois.** Cinco temas da consolidação foram aprovados sem texto: o volume contra o preço, o caixa pelo quadro de fluxo de caixa livre, a variação do valor justo dos ativos biológicos, as paradas programadas de manutenção e a leitura da dívida. O `onde_olhar` deles só foi conferido em documento da Klabin. Entram depois de conferidos em pelo menos mais uma companhia dos exemplos do playbook, em decisão própria.
+5. **A Klabin não é decidida como ativo do `commodities-b3`.** Em 2025 a celulose foi 28% da receita líquida, e 63% da receita veio do mercado interno (Release de Resultados 4T25; contas do chat de arquitetura). O playbook pede receita atrelada a cotação internacional e poder de precificação nenhum. A decisão espera a engine `fcff_normalizado` e a leitura da apresentação institucional.
+6. **Guardados.** Dezessete características de empresa, com o tema nota de ativo, e duas circunstâncias com data, com o tema evento: o estoque de madeira e a ocorrência de Otacílio Costa. O método do autor para a empresa, com payout sobre o Ebitda ajustado, preço teto projetivo e conta de retorno, fica para o caderno de estudo, em etapa própria, e não entra no app (D-113, D-115).
+7. **Anotado para a etapa da engine.** O horizonte do `commodities-b3` é derivado da vida útil da reserva, e floresta plantada se replanta. A observação é do chat de arquitetura, não vem dos vídeos, e vale também para a produtora de celulose dos exemplos do playbook.
+8. **Onde estão os inventários.** Em `ingest/runs/<run>/`, fora do versionamento (D-117), com sha256:
+   - `Z7W370hrnCY/inventario.md`: `c74e307516fc5edea968354df8f12eab4453593a48a13ef0f6d68ca45c1d6e51`
+   - `Z7W370hrnCY/relatorio-candidatos.md`: `16276f4d6072b327c8afa9ed9ac11808d5ec9c8c169de38990073f137785fe2e`
+   - `Z7W370hrnCY/consolidacao-klabin.md`: `201a19433301dee8ff105ec7644c384b5c3bb5cd8d1c6e8e87c508ea9cec9d7a`
+   - `OuhJIzzI554/inventario.md`: `5276b6f2dc6a53532a2695f5c55035c399ed772b67ba3f5e6a474dbbf4ec17d1`
+   - `n705Lgn1fA8/inventario.md`: `f98d6ee2bf1593e177e4f8e503110e46caefd3bcc7c39d6967eee20daa577d16`
+   - `n705Lgn1fA8/relatorio-candidatos.md`: `40a81ed6b9996b0af17ef665f69da4bfde0e8d63020546619345ee7290542caa`
+   - `8bnEftcy0MU/inventario.md`: `331d06a86ce3cbac5ea3afd3c7c0a1dbdc9df77edcf0b36c5ed68f67eeb985ab`
+   - `8bnEftcy0MU/relatorio-candidatos.md`: `a946ed6ba41464c9be56abaacfaf107e55ba90ebd457fae8c5b3a5f36a12439d`
+   - `VDPGTyFcfFE/inventario.md`: `c0506e9235b87951d90705244d3573a9389e9f568570b5addd9fa640a4921c4e`
+   - `VDPGTyFcfFE/relatorio-candidatos.md`: `2a45b5f8fa56e899f61f272ebea734abe61510b687052f22986fc6692b877c3f`
+
+**Conferência nos documentos**, feita pelo chat de arquitetura em 27/12/2026, sem conferência às cegas por outra IA:
+
+- Klabin, Release de Resultados 4T25, 55 páginas, sha256 `aa2104dcdba80ea099fad095969cda2bbf98bd9fb2137e22ee74e85a0f389793`: o custo caixa total por tonelada; o dólar médio por trimestre; a receita por negócio e por mercado; o endividamento por moeda, com 82% em moeda estrangeira; a frase de que a alavancagem medida em dólar é a que melhor reflete o perfil da companhia; contratos em dólar nas despesas; a linha "Capex de Manutenção" na tabela de ROIC;
+- Klabin, Release de Resultados 2T26, 44 páginas, sha256 `63e3093ff1fed5cd806b1146dafe6918a37feaef30c7b52382f8e84fa404347d`: o Ebitda ajustado e o dólar médio do 1T26 e do 2T26; o endividamento por moeda; a unit com uma ação ordinária e quatro preferenciais.
+
+Não foram abertos: a apresentação institucional do 2T25, os fatos relevantes de 07/02/2024 e de 13/02/2026, o release do 1T26 e o resultado do 3T26.
+
+**Motivo.** O `commodities-b3` não tinha mecanismo nem heurística próprios: a R-201, a R-202 e a R-203 existiam sem item que dissesse por que o preço e o câmbio do momento não se projetam e por que o preço se compara com o custo caixa. Os cinco vídeos repetem os mesmos mecanismos com o dólar em alta e em queda, e o argumento de preço do autor mudou de um vídeo para o outro, o que confirma aproveitar o raciocínio e nunca a tese (D-113).
+
+**Descartado.** Decidir agora se a Klabin entra no playbook. Redigir as heurísticas com conferência em uma companhia só. Ligar o M-038 a `divida_liquida`, que é input, e não premissa. Escrever que o custo é todo em real. Mudar o `onde_encontrar` de `capex_manutencao` para citar a tabela de ROIC, vista só na Klabin. Levar para texto a igualdade entre dólar mais uma taxa e IPCA mais uma taxa, o Ebitda tratado como caixa e o ativo biológico tratado como não recorrente, que são erros do autor apontados nas Notas. Transcrever o vídeo do terceiro trimestre de 2026, que o vídeo de 14/12/2026 cita.
+
+**Versões.** `commodities-b3` vai de 0.5.0 a 0.6.0: o input `capex_manutencao` ganha o atributo `ajuda`, como os campos de `bancos-b3` na D-146. Os requisitos vão de 2.12.2 a 2.12.3, patch pelo critério da D-078: texto de `ajuda` dentro do playbook, sem estrutura nova de input nem de premissa. Nenhum schema, regra ou engine muda.
