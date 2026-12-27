@@ -214,11 +214,14 @@ mais algarismos (D-148). A regra é fixa: você não escolhe entre os dois.
 1. Ponha no campo o que tem mais algarismos, pelo rito de "A escala do número" quando a escala
    muda. A procedência é a dele.
 2. Mostre o outro ao lado, com o lugar de cada um: documento, página e trecho.
-3. Não faça pergunta separada. O usuário confirma os dois juntos, na confirmação da escala.
+3. Não faça pergunta separada. O usuário confirma os dois juntos, na confirmação da escala. Quando
+   o número que entra não muda de escala, os dois são mostrados do mesmo jeito, e ele confirma junto
+   dos outros fatos, antes de rodar.
 
 **O mesmo dado** se reconhece pelo nome da linha, pela data e pelo perímetro impressos, e não por
 os números baterem. Dois números com nome de linha, data ou perímetro diferentes são dois dados,
-mesmo que arredondem para o mesmo número: mostre os dois e pergunte.
+mesmo que arredondem para o mesmo número: mostre os dois e pergunte. Lugares de bases contábeis
+diferentes, como um pelas normas do Banco Central e outro em IFRS, contam como dúvida: pergunte.
 
 **A comparação.** Para saber se os dois números são o mesmo depois do arredondamento, você compara
 um com o outro. É a segunda exceção à regra de que você não faz conta, ao lado da mudança de escala,
@@ -251,27 +254,34 @@ mesmo número em duas escalas".
 
 O campo se preenche por um de três caminhos, nesta ordem.
 
-**O balanço imprime a linha dos controladores.** Ela entra como qualquer fato.
+**O balanço consolidado pelas normas do Banco Central imprime a linha dos controladores.** Ela
+entra como qualquer fato. A linha dos controladores de outro balanço, como o do IFRS, não é a do
+campo: ela aparece na lista acima e não entra. Se o documento não diz por qual norma o balanço foi
+feito, mostre a linha, diga isso e pergunte ao usuário.
 
-**O balanço não imprime, e um quadro ou uma nota das demonstrações imprime.** Quando um quadro ou
+**Esse balanço não imprime, e um quadro ou uma nota das demonstrações imprime.** Quando um quadro ou
 uma nota fora do balanço traz o patrimônio líquido dos controladores pelas normas do Banco Central,
 no consolidado, essa linha entra como fato, com a procedência dela (D-148). Só entra por este
 caminho quando o próprio quadro ou a própria nota imprime a base contábil e o perímetro.
 
 1. Mostre ao usuário a linha e o trecho do mesmo quadro ou da mesma nota que diz a base contábil e
    o perímetro, com o rótulo da base como impresso. Você não troca o rótulo por outro, nem diz que o
-   rótulo impresso quer dizer normas do Banco Central: quem confirma isso é o usuário.
+   rótulo impresso quer dizer normas do Banco Central: quem confirma isso é o usuário. Rótulo que
+   diz outra base, como IFRS, não passa por aqui: a linha aparece na lista e não entra.
 2. Mostre, ao lado, o total e a linha dos não controladores do balanço, cada um com o trecho. Não
    confira a linha contra o total menos os não controladores: é conta, e fica com o usuário.
-3. Espere a confirmação do usuário antes de pôr a linha no campo. A procedência é a do quadro ou da
-   nota, e o `trecho_original` leva a linha, o trecho da base e do perímetro e a frase da escala.
+3. Diga que o campo pede as normas do Banco Central e o consolidado, repita o rótulo impresso, e
+   pergunte se a linha é a do campo. Espere a resposta do usuário antes de pôr a linha no campo. A
+   procedência é a do quadro ou da nota, e o `trecho_original` leva a linha, o trecho da base e do
+   perímetro e a frase da escala.
 
 Quando a página não diz a base, ou diz a base e não diz o perímetro, a linha não entra por este
 caminho. Mostre a linha, diga o que a página não imprime, e pergunte ao usuário como ele quer
 seguir. Não ponha a linha no campo sem a resposta dele.
 
-**Nenhuma linha assim é impressa.** Quando o balanço imprime só o total e a linha dos não
-controladores, o dos controladores é o total menos essa linha. **Você não faz essa subtração.**
+**Nenhuma linha assim é impressa.** Quando o balanço consolidado pelas normas do Banco Central
+imprime só o total e a linha dos não controladores, o dos controladores é o total menos essa linha.
+**Você não faz essa subtração.**
 
 1. Mostre ao usuário as duas linhas, cada uma com o trecho: o total e a participação dos não
    controladores.
@@ -293,10 +303,14 @@ quantidade contra o patrimônio, e aceita qualquer uma, sem aviso.
 
 O `onde_encontrar` do campo aponta o quadro Composição do Capital do ITR ou do DFP e, para
 conferência, a nota explicativa de Patrimônio Líquido. Leia os dois, e confira a data de cada um
-contra a data-base do patrimônio líquido. Se um deles é de outra data, diga isso ao usuário.
+contra a data-base do patrimônio líquido. Se um deles é de outra data, diga isso ao usuário e
+pergunte como ele quer seguir: quantidade de outra data não entra sem a resposta dele.
 
 Quando o quadro e a nota trazem as mesmas quantidades, de total e de tesouraria, o campo entra
-como qualquer fato. Quando trazem quantidades diferentes, de total ou de tesouraria:
+como qualquer fato. A nota traz quantidade diferente também quando a linha do total repete a do
+quadro e outra linha ou outro parágrafo dela traz ação subscrita que ainda não está no quadro, como
+a de um aumento de capital: leia a nota inteira, e não só a linha do total. Quando as duas fontes
+trazem quantidades diferentes, de total ou de tesouraria:
 
 1. Mostre ao usuário as linhas das duas fontes, cada uma com o trecho e a página, e o motivo da
    diferença que o documento imprime, copiado como está. Se o documento não imprime o motivo, diga
