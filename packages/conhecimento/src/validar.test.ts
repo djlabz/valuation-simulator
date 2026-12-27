@@ -2575,6 +2575,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
           ['H-004', 'roe_projetado_por_ano', 'lista'],
           ['H-005', 'roe_projetado_por_ano', 'lista'],
           ['H-006', 'roe_projetado_por_ano', 'lista'],
+          ['H-011', 'roe_projetado_por_ano', 'lista'],
         ],
       },
     ],

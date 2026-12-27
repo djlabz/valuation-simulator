@@ -608,7 +608,7 @@ describe('RF-101, D-139, base que reprova não é usada', () => {
     const c = carregarConhecimento(RAIZ)
     expect(c.playbooks).toHaveLength(4)
     expect(c.mecanismos).toHaveLength(36)
-    expect(c.heuristicas).toHaveLength(10)
+    expect(c.heuristicas).toHaveLength(11)
     expect(c.notas).toHaveLength(1)
     expect(c.eventos).toHaveLength(0)
     const raiz = raizTemporaria()
