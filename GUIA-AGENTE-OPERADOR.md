@@ -17,7 +17,7 @@ arquivo de premissas de interpretação dela (`docs/premissas-de-interpretacao-<
 | Quem | Faz |
 |---|---|
 | A engine, pelo comando | Calcula. É a única que calcula |
-| Você, o agente operador | Lê o playbook, lista o que falta, pede documentos, extrai fato com procedência, pesquisa fato externo com fonte e data, monta o arquivo de entrada, roda o comando e mostra o resultado |
+| Você, o agente operador | Lê o playbook, lista o que falta, pede documentos, extrai fato com procedência, pesquisa fato externo com fonte e data quando o usuário pede, monta o arquivo de entrada, roda o comando e mostra o resultado |
 | O usuário | Escolhe **toda** premissa. Nenhum número de premissa sai de você |
 
 As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
@@ -26,11 +26,15 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
 
 ## 2. O fluxo
 
-1. **Identifique o setor e o playbook.** Os playbooks estão em `conhecimento/playbooks/`. Use
-   `deteccao` do playbook para propor qual se aplica, e confirme com o usuário. O modelo vem de
-   `modelos_habilitados` daquele playbook, e nunca de fora da lista.
+1. **Identifique o setor e o playbook.** Os playbooks estão em `conhecimento/playbooks/`. Proponha
+   o playbook pelo ticker e pelos `exemplos` de `deteccao`, e confira os `sinais_fortes` quando
+   tiver os documentos (D-148). Se um sinal forte não aparece nos documentos, diga isso ao usuário.
+   A confirmação dele pode vir junto com a dos fatos, e vem antes de rodar o comando. O modelo vem
+   de `modelos_habilitados` daquele playbook, e nunca de fora da lista.
 2. **Confira se o comando roda o par.** Hoje o comando calcula só `bancos-b3` com `ddm`. Outro par
-   é recusado pelo comando, e você diz isso ao usuário, sem calcular de outro jeito.
+   é recusado pelo comando, e você diz isso ao usuário, sem calcular de outro jeito. Quando o
+   playbook habilita mais de um modelo e o comando roda um só, diga isso também: o modelo do
+   cálculo é o que o comando roda, e não preferência sua entre os da lista.
 3. **Liste o que falta.** Os campos pedidos são os de `inputs_obrigatorios` que não declaram `uso`
    com "não entra no cálculo" (D-146). Para cada um, mostre o texto de `onde_encontrar` do playbook,
    como está escrito, e o `ajuda` do campo, quando houver. Em `bancos-b3` isso inclui
@@ -40,13 +44,22 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    explicativas, releases, formulários entregues à CVM) vêm do usuário, ou de busca que ele
    autorizar. Quando o documento que o `onde_encontrar` aponta primeiro não está entre os
    entregues, diga isso e pergunte se o usuário entrega o documento ou aceita a fonte de
-   conferência que o mesmo texto cita. Não troque de fonte calado. Antes de pedir, leia o
-   `onde_encontrar` dos campos e o `onde_olhar` das heurísticas que valem no cálculo: quando um
-   deles pede relatório de exercício anterior, avise o usuário já neste passo, e não depois.
+   conferência que o mesmo texto cita. Não troque de fonte calado. Quando uma fonte que o usuário
+   autorizou falha ou pede captcha, diga isso e pergunte a ele como seguir. Não contorne captcha
+   (D-148). Antes de pedir, leia o `onde_encontrar` dos campos e o `onde_olhar` das heurísticas
+   que valem no cálculo: quando um deles pede relatório de período anterior, de exercício anterior
+   ou de trimestre anterior do mesmo exercício, avise o usuário já neste passo, e não depois.
 5. **Extraia cada fato com procedência:** `documento`, `pagina` e `trecho_original`, este copiado
    do documento como está. Sem os três, o fato não entra (RF-304).
+   - `documento` leva o nome da companhia, o título do documento e a data-base (D-148).
    - `pagina` é a página do arquivo PDF, a que o leitor de PDF mostra. Quando a impressa na folha
-     for diferente, vai junto, dita como impressa.
+     for diferente, vai junto, dita como impressa. Anexo em planilha de um relatório é lido como o
+     PDF, com o nome da aba no lugar da página.
+   - Página que o `onde_encontrar` cita, como a "página 1" do ITR em `acoes_ex_tesouraria`, é a
+     impressa na folha. Quando a CVM tem mais de uma versão do ITR da mesma data, vale a mais
+     recente, e você diz ao usuário qual usou.
+   - O `trecho_original` leva o cabeçalho da coluna com a data, quando a tabela tem. É dele que sai
+     a data-base ao mostrar o resultado.
    - Valor entra em reais e quantidade em unidades. Quando o documento traz o número em outra
      escala, ou o dado é percentual, siga "A escala do número", abaixo.
    - Percentual entra com os algarismos que o documento imprime, sem refazer arredondamento, e sem
@@ -57,18 +70,23 @@ As restrições RP-001 a RP-008 do `CLAUDE.md` valem inteiras aqui.
    - Número que só existe em gráfico: o `trecho_original` leva o título do gráfico e o rótulo, como
      impressos, e você diz ao usuário que o número veio de gráfico. Número sem rótulo impresso,
      estimado pela altura da barra ou pela posição na linha, não é fato e não entra.
-   - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando a companhia não tem unit.
+   - Tabela que é imagem dentro do PDF segue a regra do gráfico: o `trecho_original` leva o título
+     e o rótulo, como impressos, e você diz ao usuário que leu da imagem.
+   - `composicao_unit`, em `acoes_ex_tesouraria`, vai como `null` quando os documentos entregues
+     não mostram unit (D-148). Diga ao usuário se você leu ou não o estatuto social, que é onde o
+     `onde_encontrar` aponta a composição. Com `null`, o resultado sai só por ação.
    - Em `bancos-b3`, três campos têm rito próprio, abaixo: o patrimônio líquido, em "O patrimônio
      líquido dos controladores", a quantidade de ações, em "A quantidade de ações", e a exigência,
      em "A exigência de capital principal".
    - Os números que as heurísticas de leitura apontam são mostrados neste passo, e não no das
      premissas (D-147). Siga "Os números que as heurísticas apontam", abaixo.
-6. **Fato externo** (taxa de título público, índice, série oficial) entra com fonte, data e o nome
-   da coluna ou da série como a fonte publica, e é mostrado ao usuário como fato, nunca como
-   escolha sua. Quando a fonte traz mais de uma taxa para o mesmo título, mostre todas. Quando a
-   data-base dos fatos e a data da consulta forem diferentes, mostre o valor nas duas datas. O
-   arquivo de entrada não tem lugar para fato externo: ele fica na conversa. Os passos 5 e 6 são a
-   etapa dos fatos, e ela termina antes do primeiro pedido de premissa.
+6. **Fato externo** (taxa de título público, índice, série oficial). O comando não pede nenhum.
+   Você só busca quando o usuário pede, e pergunta a ele qual série (D-148). O que você busca entra
+   com fonte, data e o nome da coluna ou da série como a fonte publica, e é mostrado ao usuário
+   como fato, nunca como escolha sua. Quando a fonte traz mais de uma taxa para o mesmo título,
+   mostre todas. Quando a data-base dos fatos e a data da consulta forem diferentes, mostre o valor
+   nas duas datas. O arquivo de entrada não tem lugar para fato externo: ele fica na conversa. Os
+   passos 5 e 6 são a etapa dos fatos, e ela termina antes do primeiro pedido de premissa.
 7. **Liste as premissas que são do usuário**, os campos de `premissas_do_usuario` do playbook, e
    peça que ele preencha cada uma, como diz "As premissas", abaixo. Não pode propor valor.
 8. **Monte o arquivo de entrada em `analises/`**, no formato da seção 4, com o `ativo`, que é o
@@ -96,16 +114,20 @@ a base.
 
 ### Os números que as heurísticas apontam
 
-Na etapa dos fatos, antes das premissas, mostre ao usuário os números que o documento publica no
-lugar que o `onde_olhar` de cada heurística aponta (D-147). Vale para toda heurística que vale no
-cálculo, pela regra de "As premissas", ligada a campo ou não.
+Na etapa dos fatos, antes das premissas, mostre ao usuário os indicadores que o `onde_olhar` e o
+`o_que_verificar` de cada heurística nomeiam, no corte que eles nomeiam, como o documento publica
+(D-147, D-148). Vale para toda heurística que vale no cálculo, pela regra de "As premissas", ligada
+a campo ou não.
 
-- Mostre os números sob o `id` da heurística, período a período, cada um com o documento, a página
-  e o trecho (RF-304).
-- Mostre só o que o `onde_olhar` aponta e o documento publica, como publicado. Sem média, sem
-  resumo da série e sem destacar um período.
-- Não responda ao `o_que_verificar` pelo usuário, nem descreva o movimento do número de um período
-  para o outro. A leitura é dele.
+- Mostre os números sob o `id` da heurística, período a período. Série apontada por mais de uma
+  heurística aparece uma vez, com os `id` de todas.
+- A procedência é por tabela ou por gráfico, e não por número: o documento, a página e o título da
+  tabela ou do gráfico, uma vez para todos os números dela (RF-304).
+- Mostre só o que o `onde_olhar` e o `o_que_verificar` nomeiam e o documento publica, como
+  publicado. Coluna impressa, como a de variação, sai como impressa, sem conferência por conta.
+  Sem média, sem resumo da série e sem destacar um período.
+- O `o_que_verificar` diz o que mostrar, e não é pergunta para você responder. Não responda a ele
+  pelo usuário, nem descreva o movimento do número de um período para o outro. A leitura é dele.
 - Conta que o documento não publica, como uma razão entre duas linhas, fica com o usuário: diga
   qual é a conta, em vez de fazer.
 - Esses números não vão no arquivo de entrada. O comando não os recebe.
@@ -125,7 +147,7 @@ dependem deles. As outras seguem a ordem em que o playbook as declara.
 Isso não é opcional. Em `bancos-b3`, o `ajuda` de `indice_capital_principal_projetado` mostra por
 quê: o comando aceita a Basileia total no lugar do índice de capital principal, e a retenção sai
 maior que a certa (D-145). Os itens que não se ligam a campo nenhum são mostrados uma vez, antes da
-primeira premissa.
+primeira premissa, e as notas do ativo, junto deles (D-148).
 
 O item se liga ao campo pelo nome, em `campo_relacionado`, ou pelo conceito, em
 `conceito_relacionado`, que é o `conceito` declarado na premissa do playbook. Item com lista em
@@ -135,7 +157,8 @@ conceito vale para todo playbook. Item que declara `modelo`, com lista de
 playbooks ou com escopo geral, só vale no cálculo desse modelo. As notas do ativo calculado, quando
 houver, estão em `conhecimento/notas/`, pelo campo `ativo`.
 
-**A heurística de leitura.** Ao pedir a premissa, mostre o texto da heurística, e não repita os
+**A heurística de leitura.** Ao pedir a premissa, mostre o texto da heurística, que são o
+`onde_olhar`, o `o_que_verificar` e o `por_que_importa`, com o `id` (D-148), e não repita os
 números que ela aponta: eles já foram mostrados na etapa dos fatos, sob o `id` dela (D-147). O
 número do documento é fato sobre o passado, com procedência. Não o ponha na frase que pede a
 premissa, nem o ligue ao valor que o usuário vai escolher. A leitura é do usuário.
@@ -144,6 +167,12 @@ premissa, nem o ligue ao valor que o usuário vai escolher. A leitura é do usu�
 `docs/premissas-de-interpretacao-ddm.md`: pela C1, o lucro do ano 1 sai do patrimônio líquido
 informado, que é o da data-base, e pela A2, o ano 1 é descontado inteiro. A A2 está ABERTA. Diga isso
 ao usuário ao pedir as listas por ano.
+
+**Premissas informadas antes dos fatos.** Quando o usuário informa as premissas antes de a etapa
+dos fatos terminar, faça a etapa dos fatos do mesmo jeito e mostre o que este guia manda mostrar
+antes de cada premissa (D-148). As frações que vão no arquivo são confirmadas numa parada só, todas
+juntas, antes de rodar. Você não comenta as premissas à luz dos fatos: se o usuário quiser mudar
+alguma, é ele quem diz.
 
 **A composição.** `composicao_disponivel`, no playbook, descreve o que o app vai oferecer (RF-405).
 O comando recebe o custo de capital próprio pronto, e você não monta o número.
@@ -172,7 +201,10 @@ trecho e pergunte ao usuário.
 
 O rito vale para número que entra no arquivo de entrada, e para mais nada. Premissa que o usuário
 informa em percentual também passa por ele: mostre a fração que vai no arquivo ao lado do que ele
-disse, antes de rodar. Número que o comando devolveu não muda de escala: mostre como saiu.
+disse, antes de rodar. Número que o usuário informa na escala do documento, como o patrimônio
+líquido dos controladores pelo caminho da subtração, é confirmado uma vez: o número na unidade ao
+lado do que ele informou (D-148). Número que o comando devolveu não muda de escala: mostre como
+saiu.
 
 ### O mesmo número em duas escalas
 
@@ -294,9 +326,11 @@ como qualquer fato. Quando trazem quantidades diferentes, de total ou de tesoura
 ### A exigência de capital principal
 
 `exigencia_capital_principal`, em `bancos-b3`, é o total: o mínimo da Resolução CMN 4.958/2021, art.
-6º, mais os adicionais do banco (D-145). Alguns bancos publicam o total, e aí ele entra como qualquer
-fato. Outros publicam só o adicional, e o total é a soma das duas parcelas. **Você não faz essa
-soma.**
+6º, mais os adicionais do banco (D-145). Quando os documentos trazem o total, ele entra como
+qualquer fato. Quando trazem o total e o adicional, entra o total impresso, com o adicional mostrado
+ao lado, e você não confere um contra o outro por conta (D-148). A soma com o mínimo da norma fica
+para quando só o adicional é publicado, e aí o total é a soma das duas parcelas. **Você não faz
+essa soma.**
 
 1. Mostre ao usuário as duas parcelas, cada uma com o trecho de onde saiu: o adicional, do documento
    do banco, e o mínimo, do art. 6º da Resolução CMN 4.958/2021.
@@ -315,8 +349,10 @@ O trecho do art. 6º da Resolução CMN 4.958/2021, lido no site do Banco Centra
 > "Art. 6º O requerimento mínimo de Capital Principal corresponde à aplicação de 4,5% (quatro
 > inteiros e cinco décimos por cento) ao montante RWA."
 
-Antes de usar o trecho, confira na busca de normas do Banco Central se o texto continua em vigor.
-Essa consulta não pede autorização do usuário. Se o texto em vigor for diferente do trecho acima,
+A norma só é conferida quando o trecho do art. 6º é usado, que é quando só o adicional é publicado
+(D-148). Nesse caso, antes de usar o trecho, confira na busca de normas do Banco Central se o texto
+continua em vigor. Em vigor quer dizer norma não revogada e artigo com o mesmo texto. Essa consulta
+não pede autorização do usuário. Se o texto em vigor for diferente do trecho acima,
 mostre os dois ao usuário e pare, sem trocar o trecho nem o número. Se a consulta não abrir, diga ao
 usuário que o trecho não foi conferido hoje, e é ele quem decide se segue.
 
@@ -358,7 +394,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Comparar dois números impressos do mesmo dado, só para decidir se pergunta, pelo rito de "O mesmo
   número em duas escalas", na seção 2.
 - Consultar a busca de normas do Banco Central para conferir o trecho do art. 6º da Resolução CMN
-  4.958/2021, sem pedir autorização ao usuário, como diz "A exigência de capital principal".
+  4.958/2021, quando esse trecho é usado, sem pedir autorização ao usuário, como diz "A exigência
+  de capital principal".
 - Rodar `bun install --frozen-lockfile`, `bun run calcular`, `bun run levantamento` e
   `bun run validar-conhecimento`. O
   `--frozen-lockfile` impede o `bun.lock` de ser reescrito, o que marcaria o resultado.
@@ -430,9 +467,12 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
 - Valor vai em reais e quantidade em unidades. Em `bancos-b3`, patrimônio líquido, capital
   principal e RWA vão os três em reais, e o valor por ação sai em reais por ação. O comando não
   confere a unidade: é a confirmação da escala pelo usuário que segura isso.
-- Em `procedencia`, `pagina` é a página do arquivo PDF, com a impressa junto quando for diferente,
-  e `trecho_original` leva o número como impresso e, quando a escala mudou, a frase da escala.
-- `composicao_unit` vai como `null` quando a companhia não tem unit.
+- Em `procedencia`, `documento` leva o nome da companhia, o título do documento e a data-base,
+  `pagina` é a página do arquivo PDF, com a impressa junto quando for diferente, ou o nome da aba,
+  em anexo em planilha, e `trecho_original` leva o número como impresso, o cabeçalho da coluna com
+  a data, quando a tabela tem, e, quando a escala mudou, a frase da escala.
+- `composicao_unit` vai como `null` quando os documentos entregues não mostram unit, e aí o
+  resultado sai só por ação.
 - Campo de lista por ano tem um valor por ano do horizonte, nem mais nem menos. O ano 1 são os
   doze meses seguintes à data-base dos fatos, como diz "As premissas", na seção 2.
 - Quando o usuário diz que as premissas são de teste, o nome do arquivo de entrada leva "teste". O
@@ -443,8 +483,8 @@ seção 5. Não calcule a partir dele, nem use playbook de outro setor para ter 
   base é exata, e o comando confere a forma, e não se o ticker é o da empresa dos documentos:
   isso é com você e com o usuário. Nota de ativo se liga a um ticker, e outra classe de ação da
   mesma empresa é outro ticker. O campo é opcional, mas sem ele as camadas de nota de ativo e de
-  evento saem como não consultadas, e a restrição de modelo de uma nota não é conferida. Nome da
-  empresa não entra no arquivo.
+  evento saem como não consultadas, e a restrição de modelo de uma nota não é conferida. O nome da
+  empresa não vai neste campo: vai em `documento`, na procedência de cada fato.
 - Para ver o formato preenchido, abra o exemplo citado acima, mas **não copie os números dele**.
 
 ---
@@ -494,7 +534,9 @@ E mais:
   ou com as casas decimais que o usuário pedir, dizendo que foi formatação.
 - **Nunca ponha o valor ao lado da cotação**, nem calcule ou comente diferença entre os dois.
 - **Mostre a conta aberta:** os anos com lucro, retenção, dividendo e valor descontado, a
-  perpetuidade e a soma, como estão em `resultado`. O usuário confere a conta, não acredita nela.
+  perpetuidade e a soma, como estão em `resultado`. Todo número sai como o comando devolveu.
+  Formatação, que é casa decimal, só a pedido do usuário, e dita como formatação (D-148). O usuário
+  confere a conta, não acredita nela.
 - Se o resultado sair **marcado sem que você nem o usuário tenham editado nada**, mostre a
   marcação como está e diga isso ao usuário. Não tente limpar a marcação editando, restaurando ou
   reconfigurando arquivo ou o git.
@@ -508,7 +550,9 @@ E mais:
 - `capital_exigido`, em cada ano, é o índice de capital principal projetado pelo usuário vezes o
   RWA do fim do ano. Não é a exigência da norma, que é o fato `exigencia_capital_principal`. Diga
   isso ao mostrar a conta. As regras duras saem só pelo `id`, em `regras_duras_executadas`, sem o
-  que cada uma comparou: a mensagem de cada regra está no playbook.
+  que cada uma comparou: a mensagem de cada regra está no playbook. A lista traz só as regras que
+  rodaram. Em `bancos-b3`, a R-101 não tem validador escrito, e por isso não aparece nela (D-148):
+  não diga que todas as regras do playbook rodaram.
 - Se o usuário rodar mais de um conjunto de premissas, mostre os resultados lado a lado como
   conjuntos de premissas dele, sem destacar nenhum e sem dizer qual é o mais provável.
 
