@@ -2568,6 +2568,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
           ['M-030', 'roe_projetado_por_ano', 'conceito'],
           ['M-033', 'base_nominal_ou_real', 'lista'],
           ['M-034', 'crescimento_perpetuidade', 'lista'],
+          ['M-035', 'roe_projetado_por_ano', 'lista'],
         ]),
         heuristicas: [
           ['H-004', 'roe_projetado_por_ano', 'lista'],
