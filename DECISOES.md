@@ -5203,3 +5203,10 @@ playbook (D-143). Nomear Banco do Brasil e Caixa no M-035: nenhum mecanismo da b
 Registrar o IOF como evento: evento se liga a um ativo do cálculo, e as três são holdings.
 
 **Versões.** Nenhum playbook, schema, regra ou requisito muda. `seguradoras-b3` fica em 0.1.0.
+
+**Acréscimo de 27/12/2026, na revisão da PR 47.** Aprovado pelo curador.
+
+1. A conferência do item 5 foi feita em 27/12/2026, antes do commit da H-011, na edição de outubro/2026 do informativo da BB Seguridade, 3 páginas, sha256 `9bbf55789b2570d5d444139fb1b18fbca092f776622583d3550569bbaa3c2f4e`, por extração mecânica do texto. O título impresso é "Informativo Mensal | Dados Susep", e o nome "Informativo Mensal de Desempenho" está no comunicado ao mercado de 14/12/2026 e na página do site de relações com investidores. O documento diz que usa só os dados públicos da Susep, traz os prêmios emitidos por ramo, no mês e no acumulado, da companhia e do mercado sem ela, lista as companhias do grupo e avisa do padrão contábil. Não traz sinistralidade nem comissionamento.
+2. Na H-011, a primeira frase do `por_que_importa` passa a ser "O relatório mensal sai antes do trimestral e mostra para onde vai o prêmio e, quando o relatório traz, a sinistralidade." O bloco é lido sozinho no alerta, e nem todo relatório traz sinistralidade, como o `onde_olhar` já dizia.
+3. A revisão automática da PR apontou que a H-011 não declara `fonte`, e a RF-106 manda preencher o campo quando a heurística se apoia em documento da companhia. O apontamento vale para as onze heurísticas da base, que nomeiam relatório de companhia no `onde_olhar` sem `fonte`. Não se corrige uma só: fica como questão aberta no `AGENTS.md`, para decisão própria.
+4. O inventário e o relatório de candidatos do vídeo foram feitos pelo chat de arquitetura e ficam em `ingest/runs/Bq06JkjOzN8/`, fora do versionamento (D-117), com sha256 `20ee71044ff270c2e3d21f34d3be817a05032d3b4a84b0b29ed606ed0858d14e` e `548b9a8820adececd4a742a8fc6909dbfbd00657fd23867b9ab02197c1d5349a`.
