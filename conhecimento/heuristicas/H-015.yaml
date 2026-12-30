@@ -1,8 +1,8 @@
 id: H-015
 playbooks: [commodities-b3]
-aplica_em: ["release de resultados"]
+aplica_em: ["relatório trimestral de resultados"]
 onde_olhar: "Quadro de fluxo de caixa livre do release de resultados, que parte do Ebitda ajustado e desconta o investimento, os arrendamentos, os juros, o imposto, a variação do capital de giro e os dividendos, e a medida ajustada que a companhia publica logo abaixo, que devolve os dividendos e o investimento que não é de manutenção (na Suzano, o quadro de fluxo de caixa livre, com a linha do capex total sem a manutenção, e a geração de caixa operacional, que é o Ebitda ajustado menos o capex de manutenção). Conferido só em release de companhia de celulose e papel."
 o_que_verificar: "Quanto do investimento do período é manutenção e quanto é projeto novo, e a diferença entre o fluxo de caixa livre e a medida ajustada."
-por_que_importa: "O fluxo de caixa livre de um período cai quando a empresa investe em projeto novo ou paga dividendo, e sobe quando ela deixa de fazer isso, sem que a operação tenha mudado. O investimento de manutenção é um dos dados do cálculo, e o quadro mostra quanto do investimento do período é manutenção."
+por_que_importa: "O quadro subtrai o investimento para chegar ao fluxo de caixa livre, e o fluxo cai quando o investimento sobe. Em um período com projeto novo ou com dividendo pago, o fluxo de caixa livre cai sem que a operação tenha mudado. O dado que o cálculo pede é o investimento de manutenção, e o investimento total do período, com o projeto novo dentro, é maior do que ele: informar o total no lugar leva ao cálculo um investimento que a operação não repete."
 severidade: informativo
 confianca: media
