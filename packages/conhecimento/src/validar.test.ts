@@ -2545,6 +2545,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
         heuristicas: [
           ['H-012', 'preco_normalizado_lp', 'lista'],
           ['H-013', null, 'lista'],
+          ['H-014', null, 'lista'],
         ],
       },
     ],
