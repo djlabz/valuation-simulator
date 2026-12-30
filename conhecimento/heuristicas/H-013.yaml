@@ -1,6 +1,6 @@
 id: H-013
 playbooks: [commodities-b3]
-aplica_em: ["release de resultados"]
+aplica_em: ["relatório trimestral de resultados"]
 onde_olhar: "Linha da variação do valor justo dos ativos biológicos, em companhia que tem floresta plantada, e a conciliação do Ebitda ajustado, que mostra se a linha foi retirada dele (na Suzano, a linha de atualização do valor justo do ativo biológico, dentro das outras receitas e despesas operacionais, e o anexo do Ebitda). A linha pode aparecer em todo período ou só em alguns. Conferido só em release de companhia de celulose e papel."
 o_que_verificar: "Quanto do resultado do período é a variação do valor justo dos ativos biológicos, e se o Ebitda ajustado que a companhia publica já vem sem ela."
 por_que_importa: "A variação do valor justo da floresta entra no resultado do período sem entrada nem saída de caixa: o lucro sobe ou cai com ela, e o caixa não muda. O modelo deste setor é de fluxo de caixa, e uma medida de resultado que inclui essa linha traz uma parcela que não é caixa."
