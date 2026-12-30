@@ -5279,3 +5279,34 @@ Não foram abertos: a apresentação institucional do 2T25, os fatos relevantes 
 
 1. O item 3 do acréscimo anterior diz que só o `fetch` produz o `legenda.txt`, e não é assim: o `normalize` também grava o `legenda.txt`, quando converte `.srt` ou `.vtt`, como a própria D-109 diz. O que vale é: a verificação do vídeo de referência compara o `legenda.txt` que o `fetch` grava para o vídeo de referência. O que uma versão muda fora desse caminho, como a conversão de `.srt` ou `.vtt`, a revisão, a normalização e o pacote de termos, não passa por ela.
 2. O mesmo item cita a D-091 e a D-102. Quem diz que o dado extraído de vídeo sai sempre do `legenda.txt`, e nunca do `normalized.txt`, são a D-102 e a D-106. A D-091 fica fora da citação.
+
+## Sessão de 30/12/2026
+
+### D-151. As heurísticas de leitura de `commodities-b3` vindas dos vídeos da Klabin: quatro com texto aprovado, conferidas no release da Suzano, e as paradas de manutenção guardadas (aplica a D-112, a D-131 e a D-150; RNF-013)
+
+**Decisão.** A D-150, no item 4, deixou as heurísticas dos cinco vídeos da Klabin para depois de uma conferência em pelo menos mais uma companhia dos exemplos do playbook. Em 30/12/2026 o chat de arquitetura conferiu os seis temas no Release de Resultados do 3T26 da Suzano e no do 2T26 da Klabin e propôs a redação. Os textos foram aprovados pelo curador em 30/12/2026, item por item (D-112).
+
+1. **Os quatro itens**, todos com lista só de `commodities-b3`, severidade `informativo` e confiança `media`, escolhida pelo curador (D-131):
+
+   | Item | Tema | Campo | Origem |
+   |---|---|---|---|
+   | H-012 | volume vendido contra preço médio | `preco_normalizado_lp` | n705Lgn1fA8 I-018; 8bnEftcy0MU I-009 e I-030 |
+   | H-013 | variação do valor justo dos ativos biológicos | sem campo | n705Lgn1fA8 I-032 e I-034 |
+   | H-014 | dívida em moeda estrangeira e a razão entre dívida líquida e Ebitda, em reais e em dólar | sem campo | Z7W370hrnCY I-044; n705Lgn1fA8 I-023; 8bnEftcy0MU I-020 e I-021; VDPGTyFcfFE I-020 |
+   | H-015 | quadro de fluxo de caixa livre | sem campo | n705Lgn1fA8 I-036; Z7W370hrnCY I-030, I-036 e I-037; 8bnEftcy0MU I-023 |
+
+   Na proposta de 30/12/2026 a H-014 e a H-015 tinham os números H-015 e H-016. Com as paradas de manutenção guardadas (item 6), a numeração ficou seguida.
+2. **Documentos da conferência** (D-131, item 1). Suzano, Release de Resultados 3T26, 50 páginas, sha256 `28a5c033d4c4343ab9c671f12da25175c8e00bf629bb4dabd93be56d1b031d56`. Klabin, Release de Resultados 2T26, 44 páginas, sha256 `63e3093ff1fed5cd806b1146dafe6918a37feaef30c7b52382f8e84fa404347d`. Onde cada tema está: H-012, Suzano p. 5 e 6, Klabin p. 3, 20 e 21; H-013, Suzano p. 24 e 47, Klabin p. 20 e 22; H-014, Suzano p. 30 a 32, Klabin p. 3 e 27; H-015, Suzano p. 34 e 35, Klabin p. 25. A conferência foi feita pelo chat de arquitetura, por extração mecânica do texto dos dois PDFs, com a página de cada tema na proposta, e o curador aprovou os textos em cima dela.
+3. **Alcance.** A conferência foi em release de duas companhias de celulose e papel, e cada `onde_olhar` diz isso. O playbook cobre também petróleo e minério, e ali nada foi conferido.
+4. **Nome de companhia.** Os textos citam só a Suzano, que é exemplo do playbook. A Klabin não é citada, porque o item 5 da D-150 continua sem decisão. O que os textos descrevem é o que os dois releases têm em comum.
+5. **O que não vem da fala.** Na H-012, "linha de produto" e "a mistura de produtos e de mercados", que vêm dos documentos, e a frase do preço de longo prazo, que vem do playbook. Na H-013, a conciliação do Ebitda ajustado e "em todo período ou só em alguns", que vêm dos documentos, e "o modelo deste setor é de fluxo de caixa", que vem do playbook. Na H-014, a condição do caixa na mesma moeda e do derivativo, que é a correção apontada na revisão da PR 48 para o M-038, e a ligação com a dívida líquida, que vem do playbook. Na H-015, a medida ajustada e o dividendo dentro do quadro, que vêm dos documentos, e a ligação com o investimento de manutenção, que vem do playbook.
+6. **Guardados.** As paradas programadas de manutenção (n705Lgn1fA8 I-038; 8bnEftcy0MU I-023): a fala diz que a parada piorou o resultado do trimestre e não diz o efeito no cálculo, e pela D-131 item assim não vira heurística. Os dois documentos publicam o custo caixa por tonelada com o efeito da parada e sem ele (Suzano, p. 7 e 8; Klabin, p. 16), o que fica como material para quando o tema voltar. O resto do tema da dívida, que é o cronograma de amortização, a cobertura pelo caixa e o teto de alavancagem: as falas dizem o efeito sobre a despesa financeira, e não sobre a dívida líquida, que é o dado do playbook.
+7. **Dois achados de localização, para decisão própria.** O `onde_encontrar` de `capex_manutencao` aponta a demonstração dos fluxos de caixa, e nos dois releases a separação entre manutenção e expansão já vem feita fora dela (Suzano, p. 34; Klabin, p. 25). O `onde_encontrar` de `divida_liquida` aponta o balanço e as notas, e nos dois releases a dívida líquida vem pronta na seção de endividamento (Suzano, p. 30; Klabin, p. 27). Ficam como questão aberta.
+8. **`fonte`.** As quatro entram sem `fonte` (D-108, D-131), e por isso sem número em `o_que_verificar` e em `por_que_importa` (D-111). A questão aberta das heurísticas sem `fonte` passa a valer para quinze.
+9. **Arquivo de trabalho**, fora do versionamento, em `ingest/runs/Z7W370hrnCY/`: `proposta-redacao-lote2.md`, sha256 `2b25de3be79766a4dcae8a4c9fb5484b8c13471b84e5cecad37196bbb90d0ec6`, com a fala de origem, a página e o contraexemplo numérico de cada texto.
+
+**Motivo.** O `commodities-b3` tinha mecanismos e nenhuma heurística. As quatro dizem onde ler, no release, o que o M-037, o M-039, o M-040 e a `ajuda` de `capex_manutencao` explicam. A H-014 traz de volta o tema do M-038 na forma certa: leitura de indicador, com a condição da exposição líquida.
+
+**Descartado.** Citar a Klabin no texto. Pôr as paradas de manutenção com a ligação feita só pelo playbook. Ligar a H-014 a `cambio_normalizado_lp`: a premissa é o câmbio da receita no longo prazo, e a leitura é sobre a dívida na data do balanço. Mudar agora os dois `onde_encontrar`. Confiança proposta pelo agente.
+
+**Versões.** Nenhum playbook, schema, regra ou requisito muda. `commodities-b3` fica em 0.6.0 e os requisitos em 2.12.3.
