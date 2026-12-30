@@ -2542,7 +2542,10 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
           ['M-039', 'preco_normalizado_lp', 'lista'],
           ['M-040', 'preco_normalizado_lp', 'lista'],
         ]),
-        heuristicas: [['H-012', 'preco_normalizado_lp', 'lista']],
+        heuristicas: [
+          ['H-012', 'preco_normalizado_lp', 'lista'],
+          ['H-013', null, 'lista'],
+        ],
       },
     ],
     // D-142: seguradoras-b3 nasce com os itens de escopo geral, pelos quatro conceitos
