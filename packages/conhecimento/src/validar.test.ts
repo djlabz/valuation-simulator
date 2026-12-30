@@ -2547,6 +2547,7 @@ describe('D-138, o que cada playbook do repositório recebe', () => {
           ['H-013', null, 'lista'],
           ['H-014', null, 'lista'],
           ['H-015', null, 'lista'],
+          ['H-016', null, 'lista'],
         ],
       },
     ],
