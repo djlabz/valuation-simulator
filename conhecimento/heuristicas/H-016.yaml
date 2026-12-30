@@ -1,0 +1,8 @@
+id: H-016
+playbooks: [commodities-b3]
+aplica_em: ["relatório trimestral de resultados"]
+onde_olhar: "Calendário ou seção de paradas programadas de manutenção do release de resultados, e o quadro de custo caixa de produção por tonelada, que a companhia publica com o efeito das paradas e sem ele (na Suzano, o calendário de paradas programadas para manutenção e o custo caixa de celulose sem parada, ao lado do efeito parada). Conferido só em release de companhia de celulose e papel."
+o_que_verificar: "Se houve parada programada de manutenção no período, e a diferença entre o custo caixa por tonelada com o efeito da parada e sem ele."
+por_que_importa: "No período da parada a fábrica produz menos e gasta com a manutenção, e o custo por tonelada produzida sobe. O dado que o cálculo pede é o custo caixa por unidade: informar o de um período com parada leva ao cálculo um custo maior do que o de um período sem parada."
+severidade: informativo
+confianca: media
