@@ -1,0 +1,9 @@
+id: H-012
+playbooks: [commodities-b3]
+aplica_em: ["release de resultados"]
+onde_olhar: "Parte do release de resultados que traz, por linha de produto e período a período, o volume vendido, o preço médio e a receita líquida (na Suzano, a seção de volume de vendas e receita de celulose, com o preço líquido médio em dólar e em reais). O texto ou o gráfico que explica a variação da receita ou do Ebitda separa o efeito do volume, do preço e do câmbio. Conferido só em release de companhia de celulose e papel."
+o_que_verificar: "Se a receita de uma linha de produto muda junto com o volume vendido dessa linha, ou mais, ou menos do que ele, e quanto da diferença a companhia atribui ao preço em dólar e quanto ao câmbio."
+por_que_importa: "A receita é o volume vendido vezes o preço médio. Com o volume em alta e a receita subindo menos do que ele, o preço médio em reais caiu, e nesse preço entram o preço em dólar, o câmbio e a mistura de produtos e de mercados. O volume é o que a empresa produz e vende, e o preço em dólar é o que ela não controla. A leitura separa as duas coisas na receita do período, e o preço que entra no cálculo é o de longo prazo."
+severidade: informativo
+confianca: media
+campo_relacionado: preco_normalizado_lp
