@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Confianca, texto } from './comum'
+import { Confianca, texto, textoSemProbabilidade } from './comum'
 import { Heuristica } from './heuristica'
 
 /**
@@ -13,6 +13,9 @@ import { Heuristica } from './heuristica'
  * metade, que é "restringe mas não amplia", o schema não tem como fazer sozinho,
  * porque depende da lista do playbook do setor, que a nota não conhece. Essa
  * parte é validação cruzada do CLI, ver validar.ts.
+ *
+ * A `justificativa` não qualifica probabilidade de desfecho (RP-007, D-153). A
+ * mensagem cita a RF-109, que exige o campo, e a RF-116, que o exibe (D-074).
  */
 export const Nota = z.strictObject({
   id: texto('id', 'RF-109'),
@@ -37,7 +40,7 @@ export const Nota = z.strictObject({
     .optional(),
   heuristicas_extras: z.array(texto('heuristicas_extras', 'RF-109')).optional(),
   heuristicas: z.array(Heuristica).optional(),
-  justificativa: texto('justificativa', 'RF-116'),
+  justificativa: textoSemProbabilidade('justificativa', 'RF-109, RF-116'),
   confianca: Confianca,
   fonte: texto('fonte', 'RF-116'),
 })

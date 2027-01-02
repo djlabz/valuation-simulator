@@ -3,6 +3,7 @@ import {
   Confianca,
   FaixaReferencia,
   texto,
+  textoSemProbabilidade,
   textoSemValorDePremissa,
   textoSemValorNemProbabilidade,
 } from './comum'
@@ -144,7 +145,10 @@ export const PremissaDoUsuario = z.strictObject(
   }
 })
 
-/** RF-105: modo de granularidade reduzida exige aviso obrigatório. */
+/**
+ * RF-105: modo de granularidade reduzida exige aviso obrigatório, e o aviso não
+ * qualifica probabilidade de desfecho (RP-007, D-153).
+ */
 export const ModoGranularidade = z
   .strictObject({
     id: texto('id', 'RF-105'),
@@ -152,7 +156,7 @@ export const ModoGranularidade = z
     precisao: z.enum(['alta', 'reduzida'], {
       error: 'RF-105: precisao é alta ou reduzida',
     }),
-    aviso_obrigatorio: texto('aviso_obrigatorio', 'RF-105').optional(),
+    aviso_obrigatorio: textoSemProbabilidade('aviso_obrigatorio', 'RF-105').optional(),
     inputs: z.array(texto('inputs', 'RF-105')).optional(),
   })
   .superRefine((modo, ctx) => {
