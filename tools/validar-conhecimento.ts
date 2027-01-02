@@ -100,8 +100,9 @@ function imprimirProblemas(problemas: Problema[]): void {
 function main(argumentos: string[]): number {
   if (argumentos.length > 0) {
     const problemas: Problema[] = []
-    // o arquivo que não carrega é reportado uma vez, por mais alvos que o carreguem
-    const reportados = new Set<string>()
+    // o arquivo que não carrega é reportado uma vez, por mais alvos que o carreguem.
+    // O alvo já nasce na lista: quem reporta a leitura dele é o `validarArquivo`
+    const reportados = new Set<string>(argumentos.map((alvo) => resolve(alvo)))
     const carregar = (pasta: PastaCarregada): PastaCarregada => {
       for (const problema of pasta.naoLidos) {
         if (reportados.has(problema.arquivo)) continue
