@@ -286,7 +286,9 @@ export const textoSemValorDePremissa = (campo: string, requisito: string) =>
 
 /**
  * Texto que também não pode qualificar probabilidade de desfecho (RP-007). Usado
- * no evento (RF-111) e nos blocos de alerta da heurística (RF-106, RF-116).
+ * no evento (RF-111) e nos blocos de alerta da heurística (RF-106, RF-116), e, desde
+ * a D-153, na `justificativa` da nota de ativo (RF-109), no `aviso` da faixa de
+ * referência (RF-113) e no `aviso_obrigatorio` do modo de granularidade (RF-105).
  */
 export const textoSemProbabilidade = (campo: string, requisito: string) =>
   textoBase(campo, requisito).superRefine((valor, ctx) => {
@@ -404,8 +406,9 @@ export const FaixaReferencia = z.strictObject(
     base: texto('faixa_referencia.base', 'RF-113'),
     confianca: Confianca,
     atualizado_em: anoMes('faixa_referencia.atualizado_em', 'RF-113'),
-    // exibido como contexto de escala, bloco 3 de RF-116
-    aviso: texto('faixa_referencia.aviso', 'RF-116').optional(),
+    // exibido como contexto de escala, bloco 3 de RF-116, e não qualifica
+    // probabilidade de desfecho (RP-007, D-153)
+    aviso: textoSemProbabilidade('faixa_referencia.aviso', 'RF-113, RF-116').optional(),
   },
   {
     error:

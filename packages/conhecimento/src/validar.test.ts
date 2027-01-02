@@ -16,14 +16,22 @@ import { describe, expect, it } from 'vitest'
 import { Evento } from './evento'
 import { Heuristica, HeuristicaEmArquivo } from './heuristica'
 import { Mecanismo } from './mecanismo'
+import { Nota } from './nota'
 import {
   InputObrigatorio,
+  ModoGranularidade,
   PAPEIS_DA_ENGINE,
   PAPEIS_OPCIONAIS_DA_ENGINE,
   Playbook,
   PremissaDoUsuario,
 } from './playbook'
-import { PADROES_DE_PROBABILIDADE, paraBuscaGlobal, texto, textoInterno } from './comum'
+import {
+  FaixaReferencia,
+  PADROES_DE_PROBABILIDADE,
+  paraBuscaGlobal,
+  texto,
+  textoInterno,
+} from './comum'
 import {
   EXCECOES_NA_RAIZ,
   itensQueSeAplicam,
@@ -925,6 +933,120 @@ describe('RP-007 e D-125, filtro de probabilidade em mecanismo, heurística e aj
     for (const texto of ['O desfecho e esperado', 'O desfecho provavelmente se confirma']) {
       expect(Mecanismo.safeParse({ ...mecanismoValido(), texto }).success, texto).toBe(true)
     }
+  })
+})
+
+describe('RP-007 e D-153, o filtro de probabilidade vale para a justificativa da nota, o aviso da faixa e o aviso do modo', () => {
+  const NOTA = join(FIXTURES, 'notas', 'justificativa-qualifica-probabilidade.yaml')
+  const FAIXA = join(FIXTURES, 'playbooks', 'faixa-aviso-qualifica-probabilidade.yaml')
+  const MODO = join(FIXTURES, 'playbooks', 'modo-aviso-qualifica-probabilidade.yaml')
+
+  // a primeira é a frase medida na inspeção de 29/11/2026, que passava na faixa
+  const FRASES = ['A reversao e improvavel', 'Ha chance de reversao', 'A decisao deve reverter']
+  const LIMPO = 'Texto sintetico de fixture, sem afirmacao sobre setor ou empresa'
+
+  const notaBase = (): Record<string, unknown> => carregar(NOTA) as Record<string, unknown>
+  // n_observacoes é contagem, e os números são de fixture, sem observação real
+  const faixaBase = (): Record<string, unknown> => ({
+    minimo: '0.09',
+    maximo: '0.14',
+    n_observacoes: 7,
+    base: 'base de fixture, sem observação real',
+    confianca: 'media',
+    atualizado_em: '2026-08',
+  })
+  const modoBase = (): Record<string, unknown> => ({
+    id: 'unico',
+    label: 'Modo unico',
+    precisao: 'reduzida',
+  })
+  const mensagensDe = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
+    r.success ? [] : (r.error?.issues ?? []).map((i) => i.message)
+
+  it('recusa na justificativa da nota, pela fixture, citando RF-109, RF-116 e RP-007', () => {
+    expect(mensagens(NOTA, 'notas')).toEqual([
+      'RF-109, RF-116, RP-007: justificativa qualifica probabilidade ("chance de"). ' +
+        'Texto de conhecimento descreve fato e mecanismo, e quem pondera desfecho é o usuário',
+    ])
+  })
+
+  it('recusa no aviso da faixa de referência, pela fixture, citando RF-113, RF-116 e RP-007', () => {
+    expect(mensagens(FAIXA, 'playbooks')).toEqual([
+      'RF-113, RF-116, RP-007: faixa_referencia.aviso qualifica probabilidade ("chance de"). ' +
+        'Texto de conhecimento descreve fato e mecanismo, e quem pondera desfecho é o usuário',
+    ])
+  })
+
+  it('recusa no aviso_obrigatorio do modo, pela fixture, citando RF-105 e RP-007', () => {
+    expect(mensagens(MODO, 'playbooks')).toEqual([
+      'RF-105, RP-007: aviso_obrigatorio qualifica probabilidade ("chance de"). ' +
+        'Texto de conhecimento descreve fato e mecanismo, e quem pondera desfecho é o usuário',
+    ])
+  })
+
+  it('cada fixture passa, corrigida a única violação', () => {
+    expect(Nota.safeParse({ ...notaBase(), justificativa: LIMPO }).success).toBe(true)
+    const daFaixa = carregar(FAIXA) as {
+      premissas_do_usuario: { faixa_referencia: Record<string, unknown> }[]
+    }
+    const faixa = daFaixa.premissas_do_usuario[0]?.faixa_referencia
+    expect(faixa?.['aviso']).toBeDefined()
+    if (faixa !== undefined) faixa['aviso'] = LIMPO
+    expect(Playbook.safeParse(daFaixa).success).toBe(true)
+    const doModo = carregar(MODO) as { modos: Record<string, unknown>[] }
+    const modo = doModo.modos[0]
+    expect(modo?.['aviso_obrigatorio']).toBeDefined()
+    if (modo !== undefined) modo['aviso_obrigatorio'] = LIMPO
+    expect(Playbook.safeParse(doModo).success).toBe(true)
+  })
+
+  it('recusa cada frase nos três campos, direto no schema, com uma mensagem só', () => {
+    for (const frase of FRASES) {
+      const daNota = mensagensDe(Nota.safeParse({ ...notaBase(), justificativa: frase }))
+      expect(daNota, frase).toHaveLength(1)
+      expect(daNota[0], frase).toContain('RF-109, RF-116, RP-007: justificativa qualifica')
+      const daFaixa = mensagensDe(FaixaReferencia.safeParse({ ...faixaBase(), aviso: frase }))
+      expect(daFaixa, frase).toHaveLength(1)
+      expect(daFaixa[0], frase).toContain('RF-113, RF-116, RP-007: faixa_referencia.aviso qualifica')
+      const doModo = mensagensDe(
+        ModoGranularidade.safeParse({ ...modoBase(), aviso_obrigatorio: frase }),
+      )
+      expect(doModo, frase).toHaveLength(1)
+      expect(doModo[0], frase).toContain('RF-105, RP-007: aviso_obrigatorio qualifica')
+    }
+  })
+
+  it('texto que não qualifica desfecho passa nos três campos', () => {
+    expect(Nota.safeParse({ ...notaBase(), justificativa: LIMPO }).success).toBe(true)
+    expect(FaixaReferencia.safeParse({ ...faixaBase(), aviso: LIMPO }).success).toBe(true)
+    expect(FaixaReferencia.safeParse(faixaBase()).success).toBe(true)
+    expect(ModoGranularidade.safeParse({ ...modoBase(), aviso_obrigatorio: LIMPO }).success).toBe(
+      true,
+    )
+  })
+
+  it('o filtro valorativo continua valendo nos três campos, e a mensagem cita os dois requisitos (D-074)', () => {
+    const valorativo = 'Texto sintetico de fixture com papel barato'
+    expect(mensagensDe(Nota.safeParse({ ...notaBase(), justificativa: valorativo }))).toEqual([
+      expect.stringContaining('RF-109, RF-116, RP-004, D-061: justificativa usa vocabulário valorativo'),
+    ])
+    expect(mensagensDe(FaixaReferencia.safeParse({ ...faixaBase(), aviso: valorativo }))).toEqual([
+      expect.stringContaining(
+        'RF-113, RF-116, RP-004, D-061: faixa_referencia.aviso usa vocabulário valorativo',
+      ),
+    ])
+    expect(
+      mensagensDe(ModoGranularidade.safeParse({ ...modoBase(), aviso_obrigatorio: valorativo })),
+    ).toEqual([
+      expect.stringContaining('RF-105, RP-004, D-061: aviso_obrigatorio usa vocabulário valorativo'),
+    ])
+  })
+
+  it('a proteção da RF-105 continua reprovando modo reduzido sem aviso, e só por isso', () => {
+    expect(mensagensDe(ModoGranularidade.safeParse(modoBase()))).toEqual([
+      'RF-105: modo unico tem precisao reduzida e precisa de aviso_obrigatorio, ' +
+        'exibido antes da seleção',
+    ])
   })
 })
 
