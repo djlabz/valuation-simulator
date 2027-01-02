@@ -5466,3 +5466,13 @@ O filtro do T-20 foi testado pelo chat no clone antes desta decisão, nos três 
 **Descartado.** Usar a redação sugerida pelo outro modelo, em qualquer item: texto do projeto é escrito aqui e aprovado pelo curador. Fazer as cinco etapas numa PR só: as etapas 2 a 5 pedem texto de guia, de resultado ou de conhecimento, cada uma com aprovação própria. Criar regra dura numerada para o T-23 e o T-24: a engine já trata valor inicial que não é positivo como erro de estrutura de entrada, e os dois casos são do mesmo tipo. Tornar `nao_confundir_com` opcional nos requisitos: tiraria uma proteção contra playbook errado. Aplicar o filtro do T-20 só em `nota.justificativa`: a questão aberta é uma só, os outros dois campos não têm conteúdo hoje, e o teste acima passou com os três.
 
 **Versões.** Os requisitos vão de 2.12.4 a 2.12.5, patch pelo critério da D-078, pelas três frases do T-20. Nenhum playbook, mecanismo, heurística ou nota muda. O número de fixtures inválidas muda, e os testes que o afirmam sobem no mesmo commit.
+
+**Acréscimo à D-153, de 02/01/2027, da abertura da etapa.** Aprovado pelo curador.
+
+1. As três frases novas dos requisitos, do T-20, entram depois de um ponto. A RF-105, a RF-109 e a RF-113 terminam sem ponto final, e a frase nova de cada uma vem separada da anterior por ponto e espaço.
+2. A mensagem do filtro cita o requisito que exige o campo e o que o exibe, os dois (D-074): `justificativa` passa a citar a RF-109 e a RF-116, e `faixa_referencia.aviso`, a RF-113 e a RF-116. `aviso_obrigatorio` continua citando a RF-105.
+3. No T-21, a seção repetida se reconhece do mesmo jeito que o leitor já acha a primeira: pela linha sem os espaços das pontas.
+4. No T-22, os exemplos se reconhecem pelo conteúdo do bloco: o de nota tem `ativo` e `justificativa` no primeiro nível, e o de evento, `ativo` e `validade_ate`.
+5. Em "Versões", a frase sobre os testes que afirmam o número de fixtures inválidas não se aplica. A abertura procurou e não achou teste que afirme esse número, nem teste que afirme a versão dos requisitos. O número medido vai para o `AGENTS.md`.
+6. No T-28, a D-139 é citada como o `AGENTS.md` a cita. O texto da D-139 registra o adiamento da mutação em `tools/calcular/` para uma PR própria. O `AGENTS.md` registra a inclusão, e o `stryker.config.json` a mostra.
+7. Os números do teste do T-20 que o Motivo traz são do ambiente do chat. Na máquina do curador, a `main` passa com 1172 testes, medidos na abertura.
