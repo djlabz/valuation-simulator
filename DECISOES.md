@@ -5377,3 +5377,92 @@ Não foram abertos: a apresentação institucional do 2T25, os fatos relevantes 
 2. **"Número", nos itens 3 e 5 do segundo acréscimo, é o da D-111**: percentual, número decimal e valor em reais. O "90 dias" do nome do indicador de inadimplência, que o item 2 registra em H-001, H-002, H-007 e H-010, não é nenhum dos três e não pede `fonte`. A D-131 usa a palavra do mesmo jeito, citando a D-111.
 3. **Limite do critério.** O critério olha o que o texto afirma, e não em quantos documentos a afirmação geral foi conferida.
 4. O título da D-152 fala em origem do conteúdo. O critério que vale é o do segundo acréscimo, item 1.
+
+## Sessão de 02/01/2027
+
+### D-153. A triagem do teste de uso com o Santander e da análise por outro modelo, e os consertos que não pedem escolha de regra (aplica a D-118, a D-123, a D-125 e a D-139; RP-007, RF-105, RF-109, RF-113)
+
+**Decisão.**
+
+1. **O que foi feito.** Em 27/12/2026, uma sessão do Claude Code fez o teste de uso do `GUIA-AGENTE-OPERADOR.md` com o Santander Brasil (SANB11), data-base 30/09/2026, e escreveu um diário com 24 pontos, A-01 a A-24. Em 02/01/2027, a pedido do curador, outro modelo (GPT, pelo aplicativo Codex) fez três tarefas, cada uma num clone separado do commit `c93f5b7`, sem acesso ao diário nem ao resultado de 27/12: o mesmo cálculo com as mesmas premissas de teste (V1), o mesmo cálculo sem premissa nenhuma (V2) e uma análise do repositório (V3).
+2. **O que saiu.** O V1 chegou a `15.11649481891900229576597543981116` por ação, o valor de 27/12, com a integridade sem marcação. O V2 parou no pedido de base e de horizonte, citou a seção 1 do guia e não gravou entrada nem resultado. O V3 entregou 29 itens, 14 marcados como problema.
+3. **Como o resultado foi tratado.** Nenhum item entra no projeto por ter sido dito pelo outro modelo, e texto dele não é usado como texto do projeto. O chat de arquitetura conferiu cada item no clone: os trechos de guia, de playbook e de código citados; as cinco provas do V3 (P1, P2, P4, P5 e P6), repetidas com a mesma saída; e o cálculo do V1, repetido com `calcular_exit=0` e o mesmo valor. Os fatos do banco foram lidos nas Demonstrações Financeiras em BRGAAP, versão 2 reapresentada, de 30/09/2026. O ITR, o informe de resultados, o estatuto e as demonstrações em IFRS não foram abertos pelo chat.
+4. **A triagem tem 36 itens, T-01 a T-36**, com os destinos abaixo, aprovados pelo curador em 02/01/2027. Só a etapa 1 muda arquivo por esta decisão. Cada uma das outras etapas entra por decisão própria, com o texto dela.
+
+   | ID | Origem | Assunto | Destino |
+   |---|---|---|---|
+   | T-01 | A-08, V1, V2 | Linha do patrimônio líquido impressa sem a palavra "controladores" | Etapa 2, guia, e frase no `onde_encontrar` |
+   | T-02 | A-01, V1, V2 | Arquivo de exemplo na lista do "Não pode" e indicado na seção 4, que não mostra o objeto da unit | Etapa 2, guia |
+   | T-03 | A-06, V1 | "Vale a mais recente" escrito só para o ITR | Etapa 2, guia |
+   | T-04 | A-03, A-15, V1, V2 | Heurística que pede documento que falta ou aponta parte que o relatório não tem | Etapa 2, guia |
+   | T-05 | A-04, A-12, A-19 | Estatuto social: versão, data-base e alcance da autorização de busca | Etapa 2, guia |
+   | T-06 | A-20, V2 | Quantidade de ações impressa no estatuto | Etapa 2, guia |
+   | T-07 | A-09 | Empate e repetição se aplicam ao mesmo caso | Etapa 2, guia |
+   | T-08 | A-05 | Fonte autorizada que falha, com outras autorizadas | Etapa 2, guia |
+   | T-09 | A-18 | Ordem das paradas com premissas informadas antes | Etapa 2, guia |
+   | T-10 | A-24 | Reconhecer o caso da C7 sem comparar números | Etapa 2, guia |
+   | T-11 | A-17 | Fato da companhia posterior à data-base que aparece na busca | Etapa 2, guia |
+   | T-12 | A-21, A-23 | Forma do `trecho_original` de linha de tabela, e data-base do trecho | Pendência que já existe, da emenda de procedência |
+   | T-13 | A-07 | Balanço consolidado do formulário ITR em IFRS | Etapa 5, conhecimento |
+   | T-14 | A-02, A-16, A-11 | Nome do relatório, cortes e exigência do Santander nos textos de bancos | Etapa 5, conhecimento |
+   | T-15 | A-17 | Oferta pública de permuta como candidata ao primeiro evento | Etapa 4, depois do T-19 |
+   | T-16 | V1, V2 | Adicional de 10% das preferenciais e a convenção C6 | Etapa 3 |
+   | T-17 | Revisão da PR 51 | Norma citada ou afirmada em texto de playbook | Etapa 5 |
+   | T-18 | V3 | Nota que aponta para playbook inexistente passa no validador | Etapa 1 |
+   | T-19 | V3 | Schema de evento: data impossível e `mecanismo` opcional | Etapa 4 |
+   | T-20 | V3, `AGENTS.md` | Filtro de probabilidade em `nota.justificativa` e nos dois avisos | Etapa 1 |
+   | T-21 | V3 | Duas seções `## BLOQUEANTE` | Etapa 1 |
+   | T-22 | V3 | Teste que procura `NA-007` e `EV-023` | Etapa 1 |
+   | T-23 | V3 | Base de exigência projetada negativa | Etapa 3 |
+   | T-24 | V3 | Crescimento na perpetuidade menor ou igual a −100% | Etapa 3 |
+   | T-25 | V3 | Erro genérico quando engine e playbook descasam | Sem ação |
+   | T-26 | V3 | Frase da natureza do resultado | Etapa 3 |
+   | T-27 | V3 | `nao_confundir_com` (RF-204) | Etapa 2, no guia, e etapa 5, nos playbooks |
+   | T-28 | V3 | Alcance da mutação em dois documentos, e um comentário de código | Etapa 1 |
+   | T-29 | Chat | O teste do Santander e a triagem não aparecem no `AGENTS.md` | Etapa 1 |
+   | T-30 | A-10 | RWA com um algarismo diferente em dois lugares | Sem ação: o guia cobre |
+   | T-31 | A-13 | Terceira quantidade "em circulação" na nota de patrimônio líquido | Sem ação: o guia cobre |
+   | T-32 | A-14 | "#Error" no quadro do ITR | Sem ação |
+   | T-33 | A-22 | Resultado marcado por outra sessão no mesmo checkout | Prática, no item 7 |
+   | T-34 | V1 | Cache, temporários e formato do diário | Sem ação: vieram do prompt do teste |
+   | T-35 | V3 | Faixa de referência (RF-113), validadores que faltam (RF-506) e seções 2.1 e 8 dos requisitos | Sem ação: já registrados |
+   | T-36 | V3 | Cinco alternativas de engenharia | Sem ação: opinião |
+
+5. **Direções aprovadas para as etapas seguintes.** Ficam registradas aqui, e o texto de cada uma entra pela decisão da etapa.
+   - T-06: a regra de "O mesmo número em duas escalas" vale entre os lugares que o `onde_encontrar` aponta para aquele subcampo.
+   - T-07: lugar com a escala que não está clara pede pergunta ao usuário, mesmo com os mesmos algarismos.
+   - T-08: quando uma fonte autorizada falha e há outra autorizada, o agente segue para a outra, diz a falha na primeira parada e não repete o pedido com outro cabeçalho.
+   - T-23 e T-24: a entrada recusa crescimento da base de exigência e crescimento na perpetuidade menores ou iguais a −100%, do mesmo jeito que já recusa valor inicial que não é positivo. A R-104 não muda.
+   - T-27: a RF-204 fica como está. O guia passa a mostrar o campo na confirmação. `commodities-b3` e `seguradoras-b3` ganham o campo com texto aprovado pelo curador, e o schema só o torna obrigatório depois disso.
+6. **Etapa 1, o que muda agora.**
+   - **T-18.** A conferência de que o playbook de uma nota existe passa a valer para toda nota que declara `playbook`, com ou sem restrição de modelos. Hoje ela só roda quando a nota restringe modelos.
+   - **T-20.** `nota.justificativa`, `faixa_referencia.aviso` e `modos.aviso_obrigatorio` passam pelo filtro de probabilidade de desfecho (RP-007), o mesmo da D-125. A RF-109, a RF-113 e a RF-105 ganham, cada uma, a frase que diz isso. A questão aberta "Campos de texto exibidos sem o filtro de probabilidade", do `AGENTS.md`, fica resolvida.
+   - **T-21.** O leitor das BLOQUEANTES recusa arquivo de premissas com mais de uma seção `## BLOQUEANTE`, pelo mesmo erro de leitura que já impede o comando de gravar resultado (D-123).
+   - **T-22.** O teste que separa os exemplos de nota e de evento dos playbooks passa a ler do documento de requisitos os `id` desses exemplos, em vez de trazer `NA-007` e `EV-023` escritos, e reprova quando não acha exemplo de nota ou de evento. O título do teste "idêntico byte a byte" passa a dizer que a comparação não conta as quebras de linha do fim.
+   - **T-28.** A linha "Mutation testing" do `CLAUDE.md` e a linha `bun run mutation` do `GUIA-DE-USO.md` passam a dizer as quatro áreas: `shared`, `conhecimento`, `dominio` e `tools/calcular/` (D-077, D-139). O comentário de `PAPEIS_OPCIONAIS_DA_ENGINE`, em `packages/conhecimento/src/playbook.ts`, deixa de dizer que `bancos-b3` não declara o grupo do capital disponível: declara, com o capital principal (D-145).
+   - **T-29.** O `AGENTS.md` registra o teste de uso com o Santander, a análise de 02/01/2027, as etapas 2 a 5 como questões abertas, cada uma com os itens dela, e as práticas do item 7.
+7. **Práticas para os próximos testes de uso.**
+   - Teste de uso roda em clone próprio, e não em pasta em que outra sessão trabalha. Em 27/12 o resultado saiu marcado porque outra sessão trocou de branch na mesma pasta.
+   - As premissas de teste não repetem os números de `tools/calcular/exemplo-ddm-sintetico.json`. As de 27/12 e de 02/01 eram os mesmos números do exemplo, e as premissas de um arquivo copiado do exemplo não se distinguiriam das informadas pelo usuário.
+   - O prompt do teste não dispensa confirmação de fato com frase geral. A frase "considere confirmado o que você me mostrar" foi lida de dois jeitos: no patrimônio líquido e na quantidade de ações, o V1 seguiu e o V2 perguntou.
+8. **Arquivos de trabalho**, fora do git, em `analises/` do clone principal:
+
+   | Arquivo | sha256 |
+   |---|---|
+   | `atrito-sanb11-3t26.md` | `972da54f5e09e91e99fde9511366c55e8a43846c26b1a9b4bb15263fd53eb040` |
+   | `triagem-teste-santander-e-analise-codex.md` | `f76c7abbe04e52eb045297ebffef7b10c2e2b1b106d5c5fa45c3e9e187f15050` |
+   | Relatório da sessão do V1 | `626561445df48463c8735cc8e43a1a8a419cb75f514673ecc98d7e91cad510ed` |
+   | Entrada do V1 | `f0f3d90719c08136a2256763d2cf62677ad2ac6b379d875ebe3879885f53976e` |
+   | Relatório da sessão do V2 | `5d415ecf35f7fbfdbdac85aafe5345b17e544d1361c94dce48ed6e358261c9f5` |
+   | Relatório de análise do V3 | `535667251c5eacb5b9cb27755e2133092d5d84edb841fe30851c45b6db025c65` |
+   | Santander, Demonstrações Financeiras em BRGAAP, versão 2 reapresentada, 30/09/2026 | `b2c37805b860e2477be5e00c41279b7f1b256c514814f2b3996822910a263ba8` |
+
+   O sha256 da entrada do V1 é o mesmo que o comando gravou no resultado dele.
+
+**Motivo.** O diário de 27/12 e os dois cálculos de 02/01 pararam nos mesmos trechos do guia, lidos por agentes que não se viram. O T-01 apareceu nos três, e o T-02, o T-03 e o T-04 em pelo menos dois. Os itens do V3 levados à etapa 1 são defeitos reproduzidos, sem conteúdo afetado hoje: a NA-001 aponta para playbook que existe e passa no filtro de probabilidade, não há evento nem faixa na base, e o arquivo de premissas tem uma seção BLOQUEANTE só. O T-20 tinha prazo, "antes de a primeira faixa, nota ou modo com aviso entrar", registrado na inspeção de 29/11/2026, e a NA-001 entrou em 13/12/2026 sem o filtro.
+
+O filtro do T-20 foi testado pelo chat no clone antes desta decisão, nos três campos, contra a base inteira, as fixtures e os exemplos dos requisitos: `typecheck_exit=0`, `validar_exit=0` e `vitest_exit=1`, com `3 failed | 1166 passed | 3 skipped (1172)`. Os três que falham são os de `tools/calcular/integridade.test.ts` que já falham na `main` no ambiente do chat, por causa do git de lá.
+
+**Descartado.** Usar a redação sugerida pelo outro modelo, em qualquer item: texto do projeto é escrito aqui e aprovado pelo curador. Fazer as cinco etapas numa PR só: as etapas 2 a 5 pedem texto de guia, de resultado ou de conhecimento, cada uma com aprovação própria. Criar regra dura numerada para o T-23 e o T-24: a engine já trata valor inicial que não é positivo como erro de estrutura de entrada, e os dois casos são do mesmo tipo. Tornar `nao_confundir_com` opcional nos requisitos: tiraria uma proteção contra playbook errado. Aplicar o filtro do T-20 só em `nota.justificativa`: a questão aberta é uma só, os outros dois campos não têm conteúdo hoje, e o teste acima passou com os três.
+
+**Versões.** Os requisitos vão de 2.12.4 a 2.12.5, patch pelo critério da D-078, pelas três frases do T-20. Nenhum playbook, mecanismo, heurística ou nota muda. O número de fixtures inválidas muda, e os testes que o afirmam sobem no mesmo commit.
