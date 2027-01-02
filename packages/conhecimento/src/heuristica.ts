@@ -59,9 +59,11 @@ const camposDeHeuristica = {
   acao_do_agente: texto('acao_do_agente', 'RF-106').optional(),
   severidade: SeveridadeHeuristica,
   confianca: Confianca,
-  // D-108: opcional. Preenchida quando a heurística se apoia em documento da
-  // companhia ou em norma; presente, continua não vazia e passa pelo filtro
-  // de RP-004 (D-061, D-062), porque vira tela pelo bloco 1 do alerta (RF-116)
+  // D-108, D-152: opcional. Preenchida quando o o_que_verificar ou o
+  // por_que_importa vem de documento da companhia ou de norma; heurística de
+  // material de autor fica sem ela. Presente, continua não vazia e passa pelo
+  // filtro de RP-004 (D-061, D-062), porque vira tela pelo bloco 1 do alerta
+  // (RF-116)
   fonte: texto('fonte', 'RF-106, RF-116').optional(),
   // RF-107: vincula a heurística a uma premissa, e o alerta aparece junto ao campo
   campo_relacionado: texto('campo_relacionado', 'RF-107').optional(),
