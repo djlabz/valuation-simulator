@@ -1815,6 +1815,24 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
     ])
   })
 
+  // classificação dos sobreviventes de mutação do segundo acréscimo: só playbook que
+  // não carrega torna a leitura dos playbooks incompleta
+  it('na pasta, mecanismo de YAML malformado não torna incompleta a leitura dos playbooks, e a nota continua ouvindo "não existe" (D-153)', () => {
+    const raiz = conhecimentoDescartavel()
+    writeFileSync(join(raiz, 'mecanismos', 'M-950.yaml'), 'id: [\n')
+    mkdirSync(join(raiz, 'notas'))
+    const fixture = readFileSync(join(FIXTURES, 'notas', 'playbook-inexistente.yaml'), 'utf8')
+    writeFileSync(join(raiz, 'notas', 'NA-950.yaml'), fixture.replace('id: NA-902', 'id: NA-950'))
+    const { problemas } = validarPasta(raiz)
+    expect(problemas.map((p) => [basename(p.arquivo), p.campo])).toEqual([
+      ['M-950.yaml', '(yaml)'],
+      ['NA-950.yaml', 'playbook'],
+    ])
+    expect(problemas[1]?.mensagem).toBe(
+      'RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe',
+    )
+  })
+
   it('a NA-001, que declara playbook e não restringe modelos, continua sem problema (D-153)', () => {
     const nota = join(CONHECIMENTO, 'notas', 'NA-001.yaml')
     const documento = carregar(nota) as Record<string, unknown>
