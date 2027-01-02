@@ -1739,6 +1739,82 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
     ])
   })
 
+  // Segundo acréscimo à D-153, item 2: "não existe" só se afirma com a leitura
+  // inteira. Com playbook que não carregou, ou sem `id` legível, o playbook da nota
+  // pode ser justamente esse
+  const foraDosLidos = (id: string) =>
+    `RF-109: nota aponta para playbook ${id}, que não está entre os playbooks lidos. ` +
+    'Há playbook que não pôde ser lido ou que não tem id legível'
+
+  it('com playbook sem id legível, a nota que aponta para fora dos lidos não ouve "não existe" (D-153)', () => {
+    const playbooks = [
+      ...commodities(),
+      { caminho: 'sem-id.yaml', documento: { modelos_habilitados: ['ddm'] } },
+    ]
+    const nota = { id: 'NA-902', playbook: 'bancos-b3' }
+    expect(validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], playbooks)).toEqual([
+      { arquivo: 'sem-id.yaml', campo: 'modelos_habilitados', mensagem: DEFEITO_DA_LISTA },
+      { arquivo: 'memoria', campo: 'playbook', mensagem: foraDosLidos('bancos-b3') },
+    ])
+  })
+
+  it('com playbook que não pôde ser lido, a nota que aponta para fora dos lidos não ouve "não existe" (D-153)', () => {
+    const nota = { id: 'NA-902', playbook: 'quebrado' }
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], playbooksDoRepositorio(), [
+        'quebrado.yaml',
+      ]),
+    ).toEqual([{ arquivo: 'memoria', campo: 'playbook', mensagem: foraDosLidos('quebrado') }])
+  })
+
+  it('a leitura incompleta não muda nada para a nota cujo playbook foi lido (D-153)', () => {
+    const cruzar = (nota: unknown) =>
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities(), [
+        'quebrado.yaml',
+      ]).map((p) => p.mensagem)
+    expect(cruzar({ id: 'NA-902', playbook: 'commodities-b3' })).toEqual([])
+    expect(cruzar(notaRestritiva('commodities-b3', 'ddm'))).toEqual([
+      'RF-109, D-020: nota inclui o modelo ddm, que o playbook commodities-b3 não habilita. ' +
+        'Nota restringe a lista, nunca amplia',
+    ])
+  })
+
+  it('com a lista de não lidos vazia e todo playbook com id, a mensagem continua "não existe" (D-153)', () => {
+    const nota = { id: 'NA-902', playbook: 'playbook-que-nao-existe' }
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities(), []).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual(['RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe'])
+  })
+
+  it('na pasta, playbook de YAML malformado é reportado, e a nota que aponta para ele não ouve "não existe" (D-153)', () => {
+    const raiz = conhecimentoDescartavel()
+    writeFileSync(join(raiz, 'playbooks', 'quebrado.yaml'), 'id: [\n')
+    mkdirSync(join(raiz, 'notas'))
+    const fixture = readFileSync(join(FIXTURES, 'notas', 'playbook-inexistente.yaml'), 'utf8')
+    writeFileSync(
+      join(raiz, 'notas', 'NA-950.yaml'),
+      fixture.replace('id: NA-902', 'id: NA-950').replace('playbook: playbook-que-nao-existe', 'playbook: quebrado'),
+    )
+    const { problemas } = validarPasta(raiz)
+    expect(problemas.map((p) => [basename(p.arquivo), p.campo])).toEqual([
+      ['quebrado.yaml', '(yaml)'],
+      ['NA-950.yaml', 'playbook'],
+    ])
+    expect(problemas[1]?.mensagem).toBe(foraDosLidos('quebrado'))
+  })
+
+  it('na pasta, com todo playbook lido, a nota que aponta para playbook que não existe continua ouvindo "não existe" (D-153)', () => {
+    const raiz = conhecimentoDescartavel()
+    mkdirSync(join(raiz, 'notas'))
+    const fixture = readFileSync(join(FIXTURES, 'notas', 'playbook-inexistente.yaml'), 'utf8')
+    writeFileSync(join(raiz, 'notas', 'NA-950.yaml'), fixture.replace('id: NA-902', 'id: NA-950'))
+    expect(validarPasta(raiz).problemas.map((p) => p.mensagem)).toEqual([
+      'RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe',
+    ])
+  })
+
   it('a NA-001, que declara playbook e não restringe modelos, continua sem problema (D-153)', () => {
     const nota = join(CONHECIMENTO, 'notas', 'NA-001.yaml')
     const documento = carregar(nota) as Record<string, unknown>

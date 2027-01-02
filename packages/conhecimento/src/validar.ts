@@ -260,12 +260,21 @@ function examinarArquivo(
  * legível e lista de modelos ilegível é reportado no próprio playbook, e a nota que
  * aponta para ele não recebe mensagem nem tem os modelos comparados: não há lista
  * contra a qual comparar, e a união dos outros playbooks não é a lista dele.
+ *
+ * "Não existe" só se afirma com a leitura inteira (segundo acréscimo à D-153, item
+ * 2). Quando algum playbook não pôde ser lido, que é o que `playbooksNaoLidos` traz,
+ * ou não tem `id` legível, o playbook da nota pode ser justamente esse, e a mensagem
+ * diz que ele não está entre os playbooks lidos.
  */
 export function validarNotasContraPlaybooks(
   notas: { caminho: string; documento: unknown }[],
   playbooks: { caminho: string; documento: unknown }[],
+  playbooksNaoLidos: readonly string[] = [],
 ): Problema[] {
   const problemas: Problema[] = []
+  // há playbook cujo `id` a checagem não conhece: arquivo que não carregou, ou
+  // documento sem `id` legível
+  let leituraIncompleta = playbooksNaoLidos.length > 0
   const modelosPorPlaybook = new Map<string, string[]>()
   const todosOsModelos = new Set<string>()
   // os `id` legíveis, tenha o playbook lista de modelos legível ou não
@@ -286,6 +295,7 @@ export function validarNotasContraPlaybooks(
       })
       const soOId = IdDePlaybook.safeParse(documento)
       if (soOId.success) idsLidos.add(soOId.data.id)
+      else leituraIncompleta = true
       continue
     }
     idsLidos.add(identidade.data.id)
@@ -312,7 +322,10 @@ export function validarNotasContraPlaybooks(
       problemas.push({
         arquivo: caminho,
         campo: 'playbook',
-        mensagem: `RF-109: nota aponta para playbook ${analisada.data.playbook}, que não existe`,
+        mensagem: leituraIncompleta
+          ? `RF-109: nota aponta para playbook ${analisada.data.playbook}, que não está entre os ` +
+            'playbooks lidos. Há playbook que não pôde ser lido ou que não tem id legível'
+          : `RF-109: nota aponta para playbook ${analisada.data.playbook}, que não existe`,
       })
       continue
     }
@@ -823,6 +836,7 @@ export function validarPasta(raiz: string): Resultado {
   const problemas: Problema[] = []
   const documentos: DocumentoLido[] = []
   const porTipo = new Map<TipoItem, { caminho: string; documento: unknown }[]>()
+  const playbooksNaoLidos: string[] = []
 
   let entradas: string[]
   try {
@@ -900,7 +914,12 @@ export function validarPasta(raiz: string): Resultado {
       // `documentos` é o mesmo que passou pelo schema
       const examinado = examinarArquivo(arquivo, entrada)
       problemas.push(...examinado.problemas)
-      if (examinado.documento === undefined) continue
+      if (examinado.documento === undefined) {
+        // o arquivo já está reportado acima. A checagem das notas precisa saber que
+        // houve playbook que não carregou, para não afirmar que ele não existe
+        if (entrada === 'playbooks') playbooksNaoLidos.push(arquivo)
+        continue
+      }
       doTipo.push({ caminho: arquivo, documento: examinado.documento.valor })
       documentos.push({ tipo: entrada, caminho: arquivo, documento: examinado.documento.valor })
     }
@@ -909,7 +928,9 @@ export function validarPasta(raiz: string): Resultado {
   }
 
   const playbooks = porTipo.get('playbooks') ?? []
-  problemas.push(...validarNotasContraPlaybooks(porTipo.get('notas') ?? [], playbooks))
+  problemas.push(
+    ...validarNotasContraPlaybooks(porTipo.get('notas') ?? [], playbooks, playbooksNaoLidos),
+  )
   // heurística em arquivo próprio tem checagem forte, contra os playbooks que
   // declara; evento continua com a fraca, contra a união de todos (D-131)
   problemas.push(...validarCamposRelacionados(porTipo.get('eventos') ?? [], playbooks))
