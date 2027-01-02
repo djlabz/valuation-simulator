@@ -5336,3 +5336,21 @@ Não foram abertos: a apresentação institucional do 2T25, os fatos relevantes 
 
 1. O `por_que_importa` da H-016 muda. A revisão automática apontou que o texto afirmava que a parada aumenta o custo por tonelada, e que num número consolidado a direção não decorre só da produção menor e do gasto da manutenção: a parada de um ativo de custo alto pode baixar a média. O texto novo deixa de afirmar a direção e diz o que o documento publica: o custo caixa por tonelada sem o efeito das paradas e com ele, e a diferença entre os dois como o efeito que a companhia atribui às paradas. Conferido no release da Suzano do 3T26: o quadro empilha o efeito parada sobre o custo caixa sem parada (p. 7), e a nota diz que o número sem parada exclui o efeito das paradas gerais para manutenção e das paradas administrativas (p. 8). No release da Klabin do 2T26, o custo caixa por tonelada vem excluindo e incluindo os efeitos da parada geral, e a nota lista o custo direto, o de ociosidade e o dos insumos de repartida (p. 16).
 2. A frase nova vem do documento, e não da fala. A fala de origem diz que o trimestre com parada tem custo maior, e o texto deixa de repetir essa direção. O critério do item 1 do acréscimo de 30/12/2026 continua atendido: a fala diz o efeito da parada sobre uma medida que a companhia publica, e o playbook dá o nome do dado que a leitura alcança.
+
+## Sessão de 01/01/2027
+
+### D-152. A `fonte` da heurística é a origem do conteúdo, e heurística de material de autor fica sem ela (emenda a RF-106; confirma a D-108 e a D-131)
+
+**Decisão.**
+
+1. **O que "se apoia" quer dizer.** A `fonte` da heurística de leitura é preenchida quando o `o_que_verificar` ou o `por_que_importa` vem de documento da companhia ou de norma. Heurística que vem de material de autor fica sem `fonte`, ainda que o `aplica_em` e o `onde_olhar` tenham sido conferidos em documento da companhia, como a D-131 exige.
+2. **As dezesseis heurísticas da base ficam como estão**, sem `fonte`. Nenhum arquivo de `conhecimento/` muda.
+3. **O registro da conferência do endereço fica fora do item**, na decisão que aprovou o item ou em registro de conferência em `docs/pesquisa/`. Onde está hoje: H-002, em `CONFERENCIA-bancos-carteira-e-custo-de-credito-3T26.md`; H-003, em `CONFERENCIA-bancos-margem-financeira-e-custo-de-credito-3T26.md`; H-004 a H-006, na D-143; H-007 a H-010, na D-144; H-011, no acréscimo à D-149, item 1; H-012 a H-016, na D-151, item 2, e nos acréscimos dela. A H-001 não tem registro que a cite pelo `id`: onde os três bancos publicam a inadimplência e a cobertura está em `CONFERENCIA-bancos-bb-bradesco-3T26.md` e em `CONFERENCIA-itau-3T26.md`, feitos para o input `npl_90_e_cobertura` (D-129, D-130).
+4. **A RF-106 muda de texto**, e os requisitos vão a 2.12.4.
+5. **Campo próprio para o registro da conferência fica como candidata**, junto da emenda de procedência (RF-304, RF-309; D-105): um campo separado da `fonte`, que guarde em que documento o `aplica_em` e o `onde_olhar` foram conferidos, sem aparecer como fonte do alerta e sem liberar número no texto.
+
+**Motivo.** A RF-106 manda preencher a `fonte` quando a heurística se apoia em documento da companhia, e a D-131 manda deixar vazia. A revisão automática apontou a diferença na PR 47 e na PR 50. Nas dezesseis, o conteúdo vem da fala do autor, que não carrega registro de origem (D-108), e só o endereço vem de documento. A `fonte` faz duas coisas no app: é exibida junto do alerta (RF-116), e, preenchida, faz o validador aceitar percentual, número decimal e valor em reais em `o_que_verificar` e em `por_que_importa` (D-111). Preenchê-la com o documento da conferência mostraria ao usuário, como origem da leitura, um documento que não diz o que a heurística diz, e tiraria das heurísticas de autor a rede contra número de premissa, que a D-131 manteve de propósito.
+
+**Descartado.** Preencher a `fonte` nas dezesseis com os documentos da conferência: pelos dois efeitos acima, e porque põe empresa e trimestre em texto de setor. Criar o campo novo agora: pede schema, requisito e a reconstrução do documento e da página das onze heurísticas anteriores à D-151.
+
+**Versões.** Os requisitos vão de 2.12.3 a 2.12.4, patch pelo critério da D-078. Nenhum playbook, schema, regra ou item de conhecimento muda.
