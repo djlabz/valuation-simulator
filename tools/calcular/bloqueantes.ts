@@ -3,8 +3,8 @@
  * interpretação de uma engine (D-105, D-123).
  *
  * O arquivo é markdown escrito à mão, então a leitura é estreita e falha fechada:
- * seção ausente, seção sem item ou item sem estado lançam, e o comando não grava
- * resultado. Lista vazia por defeito de leitura diria que o resultado é
+ * seção ausente, seção repetida (D-153), seção sem item ou item sem estado lançam,
+ * e o comando não grava resultado. Lista vazia por defeito de leitura diria que o resultado é
  * confiável, que é o erro que este módulo existe para não cometer.
  *
  * O formato lido é o que os dois arquivos de premissas já usam:
@@ -40,9 +40,21 @@ const CONFERIDA = /^\**CONFERIDA\b/
 
 export function lerBloqueantes(texto: string, arquivo: string): PremissaBloqueante[] {
   const linhas = texto.split(/\r?\n/)
-  const inicio = linhas.findIndex((linha) => linha.trim() === TITULO_DA_SECAO)
-  if (inicio === -1) {
+  const secoes = linhas.flatMap((linha, indice) => (linha.trim() === TITULO_DA_SECAO ? [indice] : []))
+  const inicio = secoes[0]
+  if (inicio === undefined) {
     throw new ErroDeLeituraDePremissas(arquivo, `seção "${TITULO_DA_SECAO}" não encontrada`)
+  }
+  // Seção repetida aborta (D-153): a segunda é título de nível dois e fechava a
+  // primeira, e as premissas dela ficavam de fora da lista em silêncio. A repetição
+  // se reconhece como a primeira, pela linha sem os espaços das pontas
+  if (secoes.length > 1) {
+    const numeros = secoes.map((indice) => String(indice + 1))
+    const ultima = numeros.pop() as string
+    throw new ErroDeLeituraDePremissas(
+      arquivo,
+      `seção "${TITULO_DA_SECAO}" aparece mais de uma vez, nas linhas ${numeros.join(', ')} e ${ultima}`,
+    )
   }
   const fimRelativo = linhas.slice(inicio + 1).findIndex((linha) => /^## /.test(linha))
   const secao = fimRelativo === -1 ? linhas.slice(inicio + 1) : linhas.slice(inicio + 1, inicio + 1 + fimRelativo)
