@@ -81,6 +81,52 @@ describe('D-123, falha fechada', () => {
     )
   })
 
+  // D-153, T-21: a segunda seção fechava a primeira, por ser título de nível dois, e
+  // as premissas dela ficavam de fora da lista em silêncio
+  it('segunda seção BLOQUEANTE lança, e a premissa aberta dela não some da lista (D-153)', () => {
+    const texto = `${SECAO('### B1. Uma\n**Estado:** CONFERIDA.')}\n## BLOQUEANTE\n\n### B2. Outra\n**Estado:** ABERTA.\n`
+    expect(() => bloqueantesAbertas(texto, 'x.md')).toThrow(ErroDeLeituraDePremissas)
+    expect(() => lerBloqueantes(texto, 'x.md')).toThrow(
+      'x.md: seção "## BLOQUEANTE" aparece mais de uma vez, nas linhas 3 e 14. ' +
+        'Sem a lista de BLOQUEANTES o resultado não sai (D-123)',
+    )
+  })
+
+  it('segunda seção colada na primeira, sem outra seção no meio, também lança (D-153)', () => {
+    const texto = '## BLOQUEANTE\n\n### B1. Uma\n**Estado:** ABERTA.\n\n## BLOQUEANTE\n\n### B2. Outra\n**Estado:** ABERTA.\n'
+    expect(() => lerBloqueantes(texto, 'x.md')).toThrow(/aparece mais de uma vez, nas linhas 1 e 6\./)
+  })
+
+  it('a seção repetida se reconhece como a primeira, pela linha sem os espaços das pontas (D-153)', () => {
+    const comEspacoNoFim = `${SECAO('### B1. Uma\n**Estado:** ABERTA.')}\n## BLOQUEANTE  \n\n### B2. Outra\n**Estado:** ABERTA.\n`
+    expect(() => lerBloqueantes(comEspacoNoFim, 'x.md')).toThrow(/aparece mais de uma vez, nas linhas 3 e 14\./)
+    // a linha indentada que vem antes é a que o leitor acharia como a seção
+    const indentadaAntes = `  ## BLOQUEANTE\n\n${SECAO('### B1. Uma\n**Estado:** ABERTA.')}`
+    expect(() => lerBloqueantes(indentadaAntes, 'x.md')).toThrow(/aparece mais de uma vez, nas linhas 1 e 5\./)
+  })
+
+  it('três seções BLOQUEANTE lançam com as três linhas na mensagem (D-153)', () => {
+    const texto = '## BLOQUEANTE\n### B1. Uma\n**Estado:** ABERTA.\n## BLOQUEANTE\n## BLOQUEANTE\n'
+    expect(() => lerBloqueantes(texto, 'x.md')).toThrow(/aparece mais de uma vez, nas linhas 1, 4 e 5\./)
+  })
+
+  it('título que só contém a palavra, ou de outro nível, não conta como seção repetida (D-153)', () => {
+    const texto = SECAO('### B1. Uma\n**Estado:** ABERTA.') + '\n## BLOQUEANTE da outra engine\n\n# BLOQUEANTE\n\ntexto com ## BLOQUEANTE no meio\n'
+    expect(lerBloqueantes(texto, 'x.md').map((p) => p.id)).toEqual(['B1'])
+  })
+
+  it('os três arquivos de premissas reais têm uma seção BLOQUEANTE só e continuam lidos (D-153)', () => {
+    for (const arquivo of [
+      ARQUIVO_DDM,
+      'docs/premissas-de-interpretacao-ddm-seguradoras.md',
+      'docs/premissas-de-interpretacao-fcff-por-concessao.md',
+    ]) {
+      const texto = readFileSync(join(RAIZ, arquivo), 'utf8')
+      expect(texto.split(/\r?\n/).filter((l) => l.trim() === '## BLOQUEANTE'), arquivo).toHaveLength(1)
+      expect(lerBloqueantes(texto, arquivo).length, arquivo).toBeGreaterThan(0)
+    }
+  })
+
   it('seção sem nenhuma premissa lança', () => {
     expect(() => bloqueantesAbertas(SECAO('texto solto, sem item'), 'x.md')).toThrow(/sem nenhuma premissa/)
   })
