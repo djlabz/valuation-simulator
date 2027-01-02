@@ -2,7 +2,7 @@
 ## Documento de Requisitos Funcionais
 
 **Versão:** 2.12.4
-**Data:** 1 de janeiro de 2027
+**Data:** 2 de janeiro de 2027
 **Status:** Escopo fechado para v1.
 
 **Alterações desde 2.12.3:** a RF-106 passa a dizer quando a `fonte` da heurística de leitura é preenchida: quando o `o_que_verificar` ou o `por_que_importa` afirma fato de uma companhia determinada ou disposição de norma. Texto que diz em termos gerais o que um tipo de documento publica fica sem `fonte`, venha a redação de material de autor ou da conferência em documento (D-152, com o segundo acréscimo). O aceite da Etapa do Conhecimento, na seção 8, passa a dizer a procedência por tipo de item: nota de ativo e evento declaram a `fonte`, heurística de leitura a declara nos casos da RF-106, e o endereço conferido em documento tem o registro da conferência fora do item. Patch pelo critério da D-078: texto de requisito, sem campo novo e sem mudança de estrutura. Nenhum item de conhecimento muda.
