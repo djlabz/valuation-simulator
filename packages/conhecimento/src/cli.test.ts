@@ -197,6 +197,25 @@ describe('segundo acréscimo à D-153, item 2: no modo arquivo, o que não carre
     expect(vezes(saida, 'que não está entre os playbooks lidos')).toBe(2)
   })
 
+  it('o playbook que não carrega e é também um dos alvos é reportado uma vez, em qualquer ordem dos alvos', () => {
+    const raiz = pastaDescartavel()
+    const quebrado = join(raiz, 'conhecimento', 'playbooks', 'quebrado.yaml')
+    writeFileSync(quebrado, 'id: [\n')
+    const nota = notaQueApontaParaQuebrado(raiz, 'NA-950')
+    const playbook = join('conhecimento', 'playbooks', 'quebrado.yaml')
+    for (const alvos of [
+      [playbook, nota],
+      [nota, playbook],
+    ]) {
+      const { saida, codigo } = rodar(alvos, raiz)
+      expect(codigo, alvos.join(' ')).toBe(1)
+      expect(saida, alvos.join(' ')).toContain('arquivos verificados: 2')
+      expect(saida, alvos.join(' ')).toContain('problemas encontrados: 2')
+      expect(vezes(saida, `  ${quebrado}\n`), alvos.join(' ')).toBe(1)
+      expect(vezes(saida, 'que não está entre os playbooks lidos'), alvos.join(' ')).toBe(1)
+    }
+  })
+
   it('mecanismo e heurística que não carregam são reportados quando o alvo é playbook', () => {
     const raiz = pastaDescartavel()
     const mecanismo = join(raiz, 'conhecimento', 'mecanismos', 'M-950.yaml')
