@@ -1633,6 +1633,56 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
       .toEqual([])
   })
 
+  // Classificação dos sobreviventes da mutação da etapa (D-153): a checagem fraca, da
+  // nota sem `playbook`, e a nota que a leitura mínima não lê não tinham exercício, e
+  // a diferença entre a lista do playbook e a união só aparecia pelo CLI
+  it('nota sem `playbook` que restringe modelos continua na checagem fraca, contra a união dos playbooks (D-153)', () => {
+    const nota = (modelo: string) => ({
+      id: 'NA-902',
+      sobreescreve: { modelos_habilitados: [modelo] },
+    })
+    const cruzar = (modelo: string) =>
+      validarNotasContraPlaybooks(
+        [{ caminho: 'memoria', documento: nota(modelo) }],
+        playbooksDoRepositorio(),
+      ).map((p) => p.mensagem)
+    // ddm não é de commodities-b3, e passa porque outro playbook do repositório o habilita
+    expect(cruzar('ddm')).toEqual([])
+    expect(cruzar('modelo_que_nao_existe')).toEqual([
+      'RF-109, D-020: nota inclui o modelo modelo_que_nao_existe, que nenhum playbook do ' +
+        'repositório habilita. Nota restringe a lista, nunca amplia',
+    ])
+  })
+
+  it('com `playbook` declarado a comparação é com a lista dele, e não com a união dos playbooks (D-153)', () => {
+    const nota = notaRestritiva('commodities-b3', 'ddm')
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], playbooksDoRepositorio()).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual([
+      'RF-109, D-020: nota inclui o modelo ddm, que o playbook commodities-b3 não habilita. ' +
+        'Nota restringe a lista, nunca amplia',
+    ])
+  })
+
+  it('nota que a leitura mínima não lê é pulada sem derrubar a checagem das outras, e quem a reprova é o schema (D-153)', () => {
+    const fixture = join(FIXTURES, 'notas', 'playbook-inexistente.yaml')
+    const boa = carregar(fixture) as Record<string, unknown>
+    // sem `playbook`, e com a lista de modelos escrita como texto, e não como lista
+    const torta = { ...boa, playbook: undefined, sobreescreve: { modelos_habilitados: 'ddm' } }
+    expect(Nota.safeParse(torta).success).toBe(false)
+    expect(
+      validarNotasContraPlaybooks(
+        [
+          { caminho: 'torta', documento: torta },
+          { caminho: fixture, documento: boa },
+        ],
+        playbooksDoRepositorio(),
+      ).map((p) => p.arquivo),
+    ).toEqual([fixture])
+  })
+
   it('a NA-001, que declara playbook e não restringe modelos, continua sem problema (D-153)', () => {
     const nota = join(CONHECIMENTO, 'notas', 'NA-001.yaml')
     const documento = carregar(nota) as Record<string, unknown>
