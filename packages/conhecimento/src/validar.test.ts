@@ -1477,6 +1477,50 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
         'Nota restringe a lista, nunca amplia',
     ])
   })
+
+  // D-153: a conferência de que o playbook existe vale para toda nota que declara
+  // `playbook`. Antes ela só rodava quando a nota restringia modelos
+  it('recusa nota que aponta para playbook inexistente sem restringir modelos, e a fixture quebra só essa regra (D-153)', () => {
+    const nota = join(FIXTURES, 'notas', 'playbook-inexistente.yaml')
+    expect(mensagens(nota, 'notas')).toEqual([])
+    const documento = carregar(nota) as Record<string, unknown>
+    expect(documento['sobreescreve']).toBeUndefined()
+    expect(
+      validarNotasContraPlaybooks([{ caminho: nota, documento }], playbooksDoRepositorio()),
+    ).toEqual([
+      {
+        arquivo: nota,
+        campo: 'playbook',
+        mensagem: 'RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe',
+      },
+    ])
+  })
+
+  it('a mesma nota com `sobreescreve` vazio também é recusada (D-153)', () => {
+    const nota = { id: 'NA-902', playbook: 'playbook-que-nao-existe', sobreescreve: {} }
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities()).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual(['RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe'])
+  })
+
+  it('nota sem `playbook` e sem restrição continua sem a conferência (D-153)', () => {
+    const nota = { id: 'NA-902' }
+    expect(validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], commodities()))
+      .toEqual([])
+  })
+
+  it('a NA-001, que declara playbook e não restringe modelos, continua sem problema (D-153)', () => {
+    const nota = join(CONHECIMENTO, 'notas', 'NA-001.yaml')
+    const documento = carregar(nota) as Record<string, unknown>
+    expect(documento['playbook']).toBe('bancos-b3')
+    expect(documento['sobreescreve']).toBeUndefined()
+    expect(mensagens(nota, 'notas')).toEqual([])
+    expect(
+      validarNotasContraPlaybooks([{ caminho: nota, documento }], playbooksDoRepositorio()),
+    ).toEqual([])
+  })
 })
 
 /** Os quatro playbooks do repositório, como a checagem cruzada os recebe. */

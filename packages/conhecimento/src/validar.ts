@@ -248,6 +248,9 @@ function examinarArquivo(
  * a lista do playbook, que a nota não carrega. Com `playbook` declarado, a
  * comparação é direta. Sem ele, sobra a checagem fraca: modelo que não existe em
  * playbook nenhum é necessariamente ampliação.
+ *
+ * O `playbook` que a nota declara tem que existir, restrinja ela modelos ou não
+ * (D-153). Nota sem `playbook` fica sem essa conferência.
  */
 export function validarNotasContraPlaybooks(
   notas: { caminho: string; documento: unknown }[],
@@ -279,14 +282,15 @@ export function validarNotasContraPlaybooks(
   for (const { caminho, documento } of notas) {
     const analisada = IdentidadeDeNota.safeParse(documento)
     if (!analisada.success) continue
-    const restricao = analisada.data.sobreescreve?.modelos_habilitados
-    if (restricao === undefined) continue
 
     const doPlaybook =
       analisada.data.playbook === undefined
         ? undefined
         : modelosPorPlaybook.get(analisada.data.playbook)
 
+    // Antes da saída por ausência de restrição, de propósito (D-153): a conferência
+    // vale para toda nota que declara `playbook`. Quando vinha depois, a nota que
+    // não restringe modelos apontava para playbook inexistente e passava
     if (analisada.data.playbook !== undefined && doPlaybook === undefined) {
       problemas.push({
         arquivo: caminho,
@@ -295,6 +299,9 @@ export function validarNotasContraPlaybooks(
       })
       continue
     }
+
+    const restricao = analisada.data.sobreescreve?.modelos_habilitados
+    if (restricao === undefined) continue
 
     const permitidos = doPlaybook ?? [...todosOsModelos]
     const origem =

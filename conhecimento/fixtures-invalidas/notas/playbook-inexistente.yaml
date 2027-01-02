@@ -1,0 +1,10 @@
+# Quebra RF-109 pela D-153: a nota declara um playbook que não existe e não restringe
+# modelos. Valida em todo o resto. Texto sintético, não afirma sobre setor nem empresa.
+id: NA-902
+ativo: FIXT3
+tipo: caracteristica_estrutural
+playbook: playbook-que-nao-existe
+justificativa: >
+  Fixture: a nota aponta para um playbook que nao existe e nao restringe modelos.
+confianca: alta
+fonte: "Fixture de teste"
