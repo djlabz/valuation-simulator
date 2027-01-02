@@ -46,6 +46,15 @@ describe('o CLI sai com exit code, que é o contrato da etapa', () => {
     expect(saida).toContain('não habilita')
   })
 
+  it('recusa, no modo arquivo, a nota que aponta para playbook inexistente sem restringir modelos (D-153)', () => {
+    const { saida, codigo } = rodar([
+      join('conhecimento', 'fixtures-invalidas', 'notas', 'playbook-inexistente.yaml'),
+    ])
+    expect(codigo).toBe(1)
+    expect(saida).toContain('RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe')
+    expect(saida).toContain('problemas encontrados: 1')
+  })
+
   it('checa mecanismo contra os playbooks da lista no modo arquivo, sem falso verde', () => {
     const { saida, codigo } = rodar([
       join('conhecimento', 'fixtures-invalidas', 'mecanismos', 'playbook-inexistente.yaml'),
