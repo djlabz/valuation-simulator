@@ -53,6 +53,10 @@ const IdentidadeDeVinculo = z.object({
  * separadas de propósito: a do id diz se ele existe, e a dos dois campos diz se dá
  * para conferir o mecanismo contra ele. Juntar as duas faria playbook com defeito
  * em outro lugar aparecer como inexistente, que é diagnóstico errado.
+ *
+ * A leitura do id serve também à checagem de RF-109 (segundo acréscimo à D-153,
+ * item 1): playbook com `id` legível e lista de modelos ilegível existe, e o
+ * defeito é da lista.
  */
 const IdDePlaybook = z.object({ id: identificador() })
 
@@ -251,6 +255,11 @@ function examinarArquivo(
  *
  * O `playbook` que a nota declara tem que existir, restrinja ela modelos ou não
  * (D-153). Nota sem `playbook` fica sem essa conferência.
+ *
+ * Existir é ter `id` legível (segundo acréscimo à D-153, item 1). Playbook com `id`
+ * legível e lista de modelos ilegível é reportado no próprio playbook, e a nota que
+ * aponta para ele não recebe mensagem nem tem os modelos comparados: não há lista
+ * contra a qual comparar, e a união dos outros playbooks não é a lista dele.
  */
 export function validarNotasContraPlaybooks(
   notas: { caminho: string; documento: unknown }[],
@@ -259,6 +268,8 @@ export function validarNotasContraPlaybooks(
   const problemas: Problema[] = []
   const modelosPorPlaybook = new Map<string, string[]>()
   const todosOsModelos = new Set<string>()
+  // os `id` legíveis, tenha o playbook lista de modelos legível ou não
+  const idsLidos = new Set<string>()
 
   for (const { caminho, documento } of playbooks) {
     // Leitura mínima de propósito. Se isto exigisse playbook inteiro válido, a
@@ -273,8 +284,11 @@ export function validarNotasContraPlaybooks(
           'RF-109: playbook sem id ou sem modelos_habilitados legíveis. ' +
           'Sem essa lista não há como verificar se alguma nota amplia os modelos',
       })
+      const soOId = IdDePlaybook.safeParse(documento)
+      if (soOId.success) idsLidos.add(soOId.data.id)
       continue
     }
+    idsLidos.add(identidade.data.id)
     modelosPorPlaybook.set(identidade.data.id, identidade.data.modelos_habilitados)
     for (const modelo of identidade.data.modelos_habilitados) todosOsModelos.add(modelo)
   }
@@ -292,6 +306,9 @@ export function validarNotasContraPlaybooks(
     // vale para toda nota que declara `playbook`. Quando vinha depois, a nota que
     // não restringe modelos apontava para playbook inexistente e passava
     if (analisada.data.playbook !== undefined && doPlaybook === undefined) {
+      // o playbook existe e a lista dele é ilegível: o defeito já está reportado no
+      // playbook, e sem a lista a comparação de modelos desta nota não roda
+      if (idsLidos.has(analisada.data.playbook)) continue
       problemas.push({
         arquivo: caminho,
         campo: 'playbook',

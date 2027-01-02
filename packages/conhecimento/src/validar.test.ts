@@ -1683,6 +1683,62 @@ describe('RF-109 e D-020, nota restringe mas não amplia nem altera regra dura',
     ).toEqual([fixture])
   })
 
+  // Segundo acréscimo à D-153, item 1: playbook com `id` legível e lista de modelos
+  // ilegível existe. O defeito é da lista, reportado no playbook, e a nota que aponta
+  // para ele não recebe a mensagem de que o playbook não existe
+  const DEFEITO_DA_LISTA =
+    'RF-109: playbook sem id ou sem modelos_habilitados legíveis. ' +
+    'Sem essa lista não há como verificar se alguma nota amplia os modelos'
+  const bancosComListaIlegivel = () => [
+    ...commodities(),
+    { caminho: 'bancos-b3.yaml', documento: { id: 'bancos-b3', modelos_habilitados: 'ddm' } },
+  ]
+
+  it('playbook com id legível e lista de modelos ilegível não vira "não existe" na nota, e o defeito continua no playbook (D-153)', () => {
+    const nota = { id: 'NA-902', playbook: 'bancos-b3' }
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], bancosComListaIlegivel()),
+    ).toEqual([{ arquivo: 'bancos-b3.yaml', campo: 'modelos_habilitados', mensagem: DEFEITO_DA_LISTA }])
+  })
+
+  it('a comparação de modelos não roda para a nota desse playbook, nem contra a união dos outros (D-153)', () => {
+    // nem o modelo que a união dos outros playbooks tem, nem o que ela não tem
+    for (const modelo of ['fcff_normalizado', 'modelo_que_nao_existe']) {
+      const nota = notaRestritiva('bancos-b3', modelo)
+      expect(
+        validarNotasContraPlaybooks(
+          [{ caminho: 'memoria', documento: nota }],
+          bancosComListaIlegivel(),
+        ).map((p) => p.mensagem),
+        modelo,
+      ).toEqual([DEFEITO_DA_LISTA])
+    }
+  })
+
+  it('playbook sem a chave da lista de modelos também existe, pelo id (D-153)', () => {
+    const playbooks = [...commodities(), { caminho: 'bancos-b3.yaml', documento: { id: ' bancos-b3 ' } }]
+    const nota = { id: 'NA-902', playbook: 'bancos-b3' }
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], playbooks).map(
+        (p) => p.mensagem,
+      ),
+    ).toEqual([DEFEITO_DA_LISTA])
+  })
+
+  it('com um playbook de lista ilegível na pasta, a nota que aponta para outro, que não existe, continua recusada (D-153)', () => {
+    const nota = { id: 'NA-902', playbook: 'playbook-que-nao-existe' }
+    expect(
+      validarNotasContraPlaybooks([{ caminho: 'memoria', documento: nota }], bancosComListaIlegivel()),
+    ).toEqual([
+      { arquivo: 'bancos-b3.yaml', campo: 'modelos_habilitados', mensagem: DEFEITO_DA_LISTA },
+      {
+        arquivo: 'memoria',
+        campo: 'playbook',
+        mensagem: 'RF-109: nota aponta para playbook playbook-que-nao-existe, que não existe',
+      },
+    ])
+  })
+
   it('a NA-001, que declara playbook e não restringe modelos, continua sem problema (D-153)', () => {
     const nota = join(CONHECIMENTO, 'notas', 'NA-001.yaml')
     const documento = carregar(nota) as Record<string, unknown>
