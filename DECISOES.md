@@ -5354,3 +5354,10 @@ Não foram abertos: a apresentação institucional do 2T25, os fatos relevantes 
 **Descartado.** Preencher a `fonte` nas dezesseis com os documentos da conferência: pelos dois efeitos acima, e porque põe empresa e trimestre em texto de setor. Criar o campo novo agora: pede schema, requisito e a reconstrução do documento e da página das onze heurísticas anteriores à D-151.
 
 **Versões.** Os requisitos vão de 2.12.3 a 2.12.4, patch pelo critério da D-078. Nenhum playbook, schema, regra ou item de conhecimento muda.
+
+**Acréscimo à D-152, de 01/01/2027, da abertura da etapa.** Aprovado pelo curador.
+
+1. No item 3, "registro que a cite pelo `id`" quer dizer registro de conferência. A H-001 é citada pelo `id` em `docs/pesquisa/estudo-camadas-geral-grupo-ativo-2026-12.md`, numa tabela de classificação, que não é registro de conferência. O resto da frase vale como está.
+2. O aceite da Etapa do Conhecimento, na seção 8 dos requisitos, usava o mesmo "se apoia" da RF-106, sem dizer o que quer dizer. Passa a dizer que declara a procedência o item cujo conteúdo vem de documento da companhia ou de norma, e que o item de material de autor não carrega registro de origem, ainda que o lugar do documento que ele aponta tenha sido conferido. Entra na mesma versão 2.12.4.
+3. O comentário do campo `fonte` em `packages/conhecimento/src/heuristica.ts` repetia a redação antiga da RF-106 e passa a repetir a nova. É a única mudança fora de documento, e nenhuma linha de código muda.
+4. O RF-309, que o item 5 cita, não existe nos requisitos: é o número previsto para o requisito da emenda de procedência desde a D-105.
