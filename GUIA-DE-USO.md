@@ -88,7 +88,7 @@ opções, porque elas mudam a cada versão da ferramenta (D-110).
 | `bun run test` | A suíte de testes (Vitest) | não | nada no repositório |
 | `bun run typecheck` | A conferência de tipos dos pacotes e de `tools/` | não | nada |
 | `bun run validar-conhecimento` | Valida `conhecimento/`: estrutura, filtros de texto e checagens cruzadas. Sai com 0 quando tudo passa e com 1 quando algo reprova | opcional: arquivos soltos, em vez da pasta inteira | nada |
-| `bun run mutation` | Mutation testing sobre os pacotes `shared`, `conhecimento` e `dominio`. Não tem limiar de aprovação: o valor vem de olhar cada mutante sobrevivente | não | `.stryker-tmp/` e `reports/`, fora do git |
+| `bun run mutation` | Mutation testing sobre os pacotes `shared`, `conhecimento` e `dominio` e sobre `tools/calcular/`. Não tem limiar de aprovação: o valor vem de olhar cada mutante sobrevivente | não | `.stryker-tmp/` e `reports/`, fora do git |
 
 ### 4.2. Cálculo
 
