@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -10,10 +12,10 @@ import { describe, expect, it } from 'vitest'
 const RAIZ = resolve(import.meta.dirname, '../../..')
 const CLI = join(RAIZ, 'tools', 'validar-conhecimento.ts')
 
-function rodar(argumentos: string[]): { saida: string; codigo: number } {
+function rodar(argumentos: string[], cwd: string = RAIZ): { saida: string; codigo: number } {
   try {
     const saida = execFileSync('bun', [CLI, ...argumentos], {
-      cwd: RAIZ,
+      cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -101,5 +103,110 @@ describe('o CLI sai com exit code, que é o contrato da etapa', () => {
     const { saida, codigo } = rodar([join('package.json')])
     expect(codigo).toBe(1)
     expect(saida).toContain('RF-101')
+  })
+})
+
+/**
+ * Uma `conhecimento/` descartável, fora do repositório, com o `bancos-b3` real e os
+ * mecanismos que apontam os conceitos dele. O CLI lê a pasta a partir de onde roda,
+ * e é assim que um arquivo que não carrega entra sem tocar em `conhecimento/`.
+ */
+function pastaDescartavel(): string {
+  const raiz = mkdtempSync(join(tmpdir(), 'cli-d153-'))
+  for (const tipo of ['playbooks', 'mecanismos', 'heuristicas', 'notas']) {
+    mkdirSync(join(raiz, 'conhecimento', tipo), { recursive: true })
+  }
+  copyFileSync(
+    join(RAIZ, 'conhecimento', 'playbooks', 'bancos-b3.yaml'),
+    join(raiz, 'conhecimento', 'playbooks', 'bancos-b3.yaml'),
+  )
+  for (const id of ['M-003', 'M-006', 'M-008', 'M-020']) {
+    copyFileSync(
+      join(RAIZ, 'conhecimento', 'mecanismos', `${id}.yaml`),
+      join(raiz, 'conhecimento', 'mecanismos', `${id}.yaml`),
+    )
+  }
+  return raiz
+}
+
+/** Nota válida em tudo, que aponta para o playbook `quebrado`. Texto sintético, da fixture. */
+function notaQueApontaParaQuebrado(raiz: string, id: string): string {
+  const fixture = readFileSync(
+    join(RAIZ, 'conhecimento', 'fixtures-invalidas', 'notas', 'playbook-inexistente.yaml'),
+    'utf8',
+  )
+  const relativo = join('conhecimento', 'notas', `${id}.yaml`)
+  writeFileSync(
+    join(raiz, relativo),
+    fixture
+      .replace('id: NA-902', `id: ${id}`)
+      .replace('playbook: playbook-que-nao-existe', 'playbook: quebrado'),
+  )
+  return relativo
+}
+
+const vezes = (texto: string, trecho: string) => texto.split(trecho).length - 1
+
+describe('segundo acréscimo à D-153, item 2: no modo arquivo, o que não carrega é reportado', () => {
+  it('a pasta descartável passa inteira antes de qualquer arquivo quebrado, para o único problema ser o do caso', () => {
+    const raiz = pastaDescartavel()
+    const { saida, codigo } = rodar([join('conhecimento', 'playbooks', 'bancos-b3.yaml')], raiz)
+    expect(saida).toContain('nenhum problema encontrado')
+    expect(codigo).toBe(0)
+  })
+
+  it('playbook de YAML malformado é reportado com o caminho, e a nota que aponta para ele não ouve "não existe"', () => {
+    const raiz = pastaDescartavel()
+    const quebrado = join(raiz, 'conhecimento', 'playbooks', 'quebrado.yaml')
+    writeFileSync(quebrado, 'id: [\n')
+    const { saida, codigo } = rodar([notaQueApontaParaQuebrado(raiz, 'NA-950')], raiz)
+    expect(codigo).toBe(1)
+    expect(saida).toContain('problemas encontrados: 2')
+    expect(saida).toContain(`  ${quebrado}\n    campo: (yaml)\n    RF-101: YAML malformado, `)
+    expect(saida).toContain(
+      'RF-109: nota aponta para playbook quebrado, que não está entre os playbooks lidos. ' +
+        'Há playbook que não pôde ser lido ou que não tem id legível',
+    )
+    expect(saida).not.toContain('que não existe')
+  })
+
+  it('playbook que não pôde ser aberto é reportado com o caminho, como arquivo', () => {
+    const raiz = pastaDescartavel()
+    // uma pasta com nome de YAML: a leitura falha antes de haver o que interpretar
+    const quebrado = join(raiz, 'conhecimento', 'playbooks', 'quebrado.yaml')
+    mkdirSync(quebrado)
+    const { saida, codigo } = rodar([notaQueApontaParaQuebrado(raiz, 'NA-950')], raiz)
+    expect(codigo).toBe(1)
+    expect(saida).toContain('problemas encontrados: 2')
+    expect(saida).toContain(`  ${quebrado}\n    campo: (arquivo)\n    RF-101: arquivo não pôde ser lido: `)
+    expect(saida).toContain('que não está entre os playbooks lidos')
+  })
+
+  it('com dois alvos, o arquivo que não carrega é reportado uma vez', () => {
+    const raiz = pastaDescartavel()
+    const quebrado = join(raiz, 'conhecimento', 'playbooks', 'quebrado.yaml')
+    writeFileSync(quebrado, 'id: [\n')
+    const { saida, codigo } = rodar(
+      [notaQueApontaParaQuebrado(raiz, 'NA-950'), notaQueApontaParaQuebrado(raiz, 'NA-951')],
+      raiz,
+    )
+    expect(codigo).toBe(1)
+    expect(saida).toContain('arquivos verificados: 2')
+    expect(saida).toContain('problemas encontrados: 3')
+    expect(vezes(saida, `  ${quebrado}\n`)).toBe(1)
+    expect(vezes(saida, 'que não está entre os playbooks lidos')).toBe(2)
+  })
+
+  it('mecanismo e heurística que não carregam são reportados quando o alvo é playbook', () => {
+    const raiz = pastaDescartavel()
+    const mecanismo = join(raiz, 'conhecimento', 'mecanismos', 'M-950.yaml')
+    const heuristica = join(raiz, 'conhecimento', 'heuristicas', 'H-950.yaml')
+    writeFileSync(mecanismo, 'id: [\n')
+    writeFileSync(heuristica, 'id: [\n')
+    const { saida, codigo } = rodar([join('conhecimento', 'playbooks', 'bancos-b3.yaml')], raiz)
+    expect(codigo).toBe(1)
+    expect(saida).toContain('problemas encontrados: 2')
+    expect(saida).toContain(`  ${mecanismo}\n    campo: (yaml)\n    RF-101: YAML malformado, `)
+    expect(saida).toContain(`  ${heuristica}\n    campo: (yaml)\n    RF-101: YAML malformado, `)
   })
 })

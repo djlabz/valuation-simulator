@@ -32,33 +32,61 @@ import {
  * "nenhum problema encontrado", porque a comparação precisa da lista do playbook.
  * Verde sem substrato é o que a D-052 manda não aceitar.
  */
-function carregarPlaybooks(): { caminho: string; documento: unknown }[] {
+function carregarPlaybooks(): PastaCarregada {
   return carregarPastaDeTipo('playbooks')
+}
+
+/** O que carregou de uma pasta de tipo, e o que não carregou, já como problema. */
+type PastaCarregada = {
+  carregados: { caminho: string; documento: unknown }[]
+  naoLidos: Problema[]
 }
 
 /**
  * Carrega uma pasta de tipo do repositório. Serve aos playbooks, e desde a D-139
  * também aos mecanismos e às heurísticas, que são o outro lado da checagem do
  * `conceito` de um playbook validado no modo arquivo.
+ *
+ * Arquivo que não pôde ser lido volta em `naoLidos`, com o caminho e as mensagens
+ * que a validação da pasta usa (segundo acréscimo à D-153, item 2). O modo arquivo
+ * não roda a validação da pasta: quando o arquivo era só descartado aqui, ninguém
+ * o reportava, e a nota que apontava para um playbook de YAML malformado recebia
+ * só a mensagem de que o playbook não existe.
  */
-function carregarPastaDeTipo(tipo: string): { caminho: string; documento: unknown }[] {
+function carregarPastaDeTipo(tipo: string): PastaCarregada {
   const pasta = resolve('conhecimento', tipo)
   let nomes: string[]
   try {
     nomes = readdirSync(pasta)
   } catch {
-    return []
+    return { carregados: [], naoLidos: [] }
   }
   const carregados: { caminho: string; documento: unknown }[] = []
+  const naoLidos: Problema[] = []
   for (const nome of nomes.filter((n) => n.endsWith('.yaml') || n.endsWith('.yml'))) {
     const caminho = join(pasta, nome)
+    let bruto: string
     try {
-      carregados.push({ caminho, documento: parseYaml(readFileSync(caminho, 'utf8')) })
-    } catch {
-      // arquivo ilegível é reportado pela validação normal da pasta
+      bruto = readFileSync(caminho, 'utf8')
+    } catch (erro) {
+      naoLidos.push({
+        arquivo: caminho,
+        campo: '(arquivo)',
+        mensagem: `RF-101: arquivo não pôde ser lido: ${(erro as Error).message}`,
+      })
+      continue
+    }
+    try {
+      carregados.push({ caminho, documento: parseYaml(bruto) })
+    } catch (erro) {
+      naoLidos.push({
+        arquivo: caminho,
+        campo: '(yaml)',
+        mensagem: `RF-101: YAML malformado, ${(erro as Error).message}`,
+      })
     }
   }
-  return carregados
+  return { carregados, naoLidos }
 }
 
 function imprimirProblemas(problemas: Problema[]): void {
@@ -72,6 +100,16 @@ function imprimirProblemas(problemas: Problema[]): void {
 function main(argumentos: string[]): number {
   if (argumentos.length > 0) {
     const problemas: Problema[] = []
+    // o arquivo que não carrega é reportado uma vez, por mais alvos que o carreguem
+    const reportados = new Set<string>()
+    const carregar = (pasta: PastaCarregada): PastaCarregada => {
+      for (const problema of pasta.naoLidos) {
+        if (reportados.has(problema.arquivo)) continue
+        reportados.add(problema.arquivo)
+        problemas.push(problema)
+      }
+      return pasta
+    }
     for (const alvo of argumentos) {
       const caminho = resolve(alvo)
       const tipo = tipoPeloCaminho(caminho)
@@ -95,8 +133,8 @@ function main(argumentos: string[]): number {
           problemas.push(
             ...validarConceitosDePlaybooks(
               playbook,
-              carregarPastaDeTipo('mecanismos'),
-              carregarPastaDeTipo('heuristicas'),
+              carregar(carregarPastaDeTipo('mecanismos')).carregados,
+              carregar(carregarPastaDeTipo('heuristicas')).carregados,
             ),
           )
         } catch {
@@ -105,9 +143,16 @@ function main(argumentos: string[]): number {
       } else {
         try {
           const item = [{ caminho, documento: parseYaml(readFileSync(caminho, 'utf8')) }]
-          const playbooks = carregarPlaybooks()
+          const lidos = carregar(carregarPlaybooks())
+          const playbooks = lidos.carregados
           if (tipo === 'notas') {
-            problemas.push(...validarNotasContraPlaybooks(item, playbooks))
+            problemas.push(
+              ...validarNotasContraPlaybooks(
+                item,
+                playbooks,
+                lidos.naoLidos.map((p) => p.arquivo),
+              ),
+            )
           } else if (tipo === 'mecanismos') {
             problemas.push(...validarMecanismosContraPlaybooks(item, playbooks))
           } else if (tipo === 'heuristicas') {
